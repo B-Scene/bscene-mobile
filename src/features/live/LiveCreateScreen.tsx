@@ -24,6 +24,10 @@ import type {
 import { uploadMediaAsset } from "@/api/media/media";
 import { LiveCoHostSelector } from "@/features/live/LiveCoHostSelector";
 import { LiveMicTestScreen } from "@/features/live/LiveMicTestScreen";
+import {
+  SessionDatePickerSheet,
+  SessionTimePickerSheet,
+} from "@/features/session/RecruitmentApplicationFormParts";
 import { useBandMembersQuery } from "@/hooks/api/band/useBandManagement";
 import {
   useCancelLiveReservationMutation,
@@ -202,6 +206,44 @@ const formatTimeInput = (
     );
 
   return `${hours}:${minutes}`;
+};
+
+const WEEKDAY_LABELS = [
+  "일",
+  "월",
+  "화",
+  "수",
+  "목",
+  "금",
+  "토",
+];
+
+// YYYY-MM-DD → "2026.05.24. (금)" (표시 전용, 제출 값은 YYYY-MM-DD 유지)
+const formatReservedDateLabel = (
+  dateValue: string,
+) => {
+  if (
+    !DATE_PATTERN.test(
+      dateValue,
+    )
+  ) {
+    return dateValue;
+  }
+
+  const [year, month, day] =
+    dateValue
+      .split("-")
+      .map(Number);
+  const weekday =
+    WEEKDAY_LABELS[
+      new Date(
+        year,
+        month - 1,
+        day,
+      ).getDay()
+    ];
+
+  return `${dateValue.replaceAll("-", ".")}. (${weekday})`;
 };
 
 const getTomorrowDateString =
@@ -416,6 +458,16 @@ export function LiveCreateScreen() {
   const [
     isLeaveConfirmOpen,
     setIsLeaveConfirmOpen,
+  ] = useState(false);
+
+  const [
+    isDatePickerOpen,
+    setIsDatePickerOpen,
+  ] = useState(false);
+
+  const [
+    isTimePickerOpen,
+    setIsTimePickerOpen,
   ] = useState(false);
 
   const [
@@ -1303,9 +1355,16 @@ export function LiveCreateScreen() {
                 styles.scheduleBox
               }
             >
-              <View
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="날짜 선택"
                 style={
                   styles.scheduleRow
+                }
+                onPress={() =>
+                  setIsDatePickerOpen(
+                    true,
+                  )
                 }
               >
                 <Image
@@ -1331,25 +1390,23 @@ export function LiveCreateScreen() {
                     날짜 선택
                   </Text>
 
-                  <TextInput
-                    value={
-                      reservedDate
-                    }
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={
-                      colors.neutral500
-                    }
-                    style={
-                      styles.scheduleInput
-                    }
-                    onChangeText={
-                      setReservedDate
-                    }
-                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.scheduleValue,
+                      !reservedDate &&
+                        styles.scheduleValuePlaceholder,
+                    ]}
+                  >
+                    {formatReservedDateLabel(
+                      reservedDate,
+                    ) ||
+                      "날짜를 선택해주세요"}
+                  </Text>
                 </View>
 
                 <ScheduleChevron />
-              </View>
+              </Pressable>
 
               <View
                 style={
@@ -1357,9 +1414,16 @@ export function LiveCreateScreen() {
                 }
               />
 
-              <View
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="시작 시간 선택"
                 style={
                   styles.scheduleRow
+                }
+                onPress={() =>
+                  setIsTimePickerOpen(
+                    true,
+                  )
                 }
               >
                 <Image
@@ -1385,25 +1449,21 @@ export function LiveCreateScreen() {
                     시작 시간
                   </Text>
 
-                  <TextInput
-                    value={
-                      reservedTime
-                    }
-                    placeholder="HH:mm"
-                    placeholderTextColor={
-                      colors.neutral500
-                    }
-                    style={
-                      styles.scheduleInput
-                    }
-                    onChangeText={
-                      setReservedTime
-                    }
-                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.scheduleValue,
+                      !reservedTime &&
+                        styles.scheduleValuePlaceholder,
+                    ]}
+                  >
+                    {reservedTime ||
+                      "시간을 선택해주세요"}
+                  </Text>
                 </View>
 
                 <ScheduleChevron />
-              </View>
+              </Pressable>
             </View>
 
             {scheduleError ? (
@@ -1599,6 +1659,48 @@ export function LiveCreateScreen() {
             false,
           );
           router.back();
+        }}
+      />
+
+      <SessionDatePickerSheet
+        open={
+          isDatePickerOpen
+        }
+        value={reservedDate}
+        minDate={formatDateInput(
+          new Date(),
+        )}
+        onClose={() =>
+          setIsDatePickerOpen(
+            false,
+          )
+        }
+        onSelect={(dateKey) => {
+          setReservedDate(
+            dateKey,
+          );
+          setIsDatePickerOpen(
+            false,
+          );
+        }}
+      />
+
+      <SessionTimePickerSheet
+        open={
+          isTimePickerOpen
+        }
+        value={reservedTime}
+        title="라이브 시작 시간"
+        onClose={() =>
+          setIsTimePickerOpen(
+            false,
+          )
+        }
+        onConfirm={(time) => {
+          setReservedTime(time);
+          setIsTimePickerOpen(
+            false,
+          );
         }}
       />
     </Screen>
@@ -1851,13 +1953,15 @@ const styles =
         colors.neutral600,
     },
 
-    scheduleInput: {
+    scheduleValue: {
       ...textStyles.body2,
-      height: 20,
       color:
         colors.neutral900,
-      paddingHorizontal: 0,
-      paddingVertical: 0,
+    },
+
+    scheduleValuePlaceholder: {
+      color:
+        colors.neutral500,
     },
 
     scheduleChevron: {
