@@ -40,6 +40,7 @@ import { Screen } from "@/shared/components/Screen";
 import {
   colors,
   radius,
+  shadows,
   textStyles,
 } from "@/shared/constants/theme";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -52,11 +53,25 @@ type LiveCreateMode =
   | "instant"
   | "reserve";
 
+type EditSnapshot = {
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  thumbnailImageUrl: string;
+};
+
 type ThumbnailAsset = {
   uri: string;
   fileName?: string | null;
   mimeType?: string | null;
 };
+
+const RADIO_ON_ICON = require("../../../assets/images/live/live-d-radio-on.svg");
+const RADIO_OFF_ICON = require("../../../assets/images/live/live-d-radio-off.svg");
+const DATE_RANGE_ICON = require("../../../assets/images/live/live-d-date-range.svg");
+const CLOCK_ICON = require("../../../assets/images/live/live-d-clock.svg");
+const CHEVRON_ICON = require("../../../assets/images/live/live-d-chevron.svg");
 
 const DATE_PATTERN =
   /^\d{4}-\d{2}-\d{2}$/;
@@ -398,6 +413,19 @@ export function LiveCreateScreen() {
     setIsCancelConfirmOpen,
   ] = useState(false);
 
+  const [
+    isLeaveConfirmOpen,
+    setIsLeaveConfirmOpen,
+  ] = useState(false);
+
+  const [
+    initialSnapshot,
+    setInitialSnapshot,
+  ] =
+    useState<EditSnapshot | null>(
+      null,
+    );
+
   const createMutation =
     useCreateLiveMutation();
 
@@ -584,6 +612,19 @@ export function LiveCreateScreen() {
         setInitialCoHostIds(
           coHostIds,
         );
+
+        setInitialSnapshot({
+          title:
+            reservation.title ?? "",
+          description:
+            reservation.description ??
+            "",
+          date:
+            schedule.date,
+          time:
+            schedule.time,
+          thumbnailImageUrl,
+        });
       }, 0);
 
     return () =>
@@ -679,18 +720,50 @@ export function LiveCreateScreen() {
       }
     };
 
+  const isEditDirty =
+    isEdit &&
+    initialSnapshot !== null &&
+    (title !==
+      initialSnapshot.title ||
+      description !==
+        initialSnapshot.description ||
+      reservedDate !==
+        initialSnapshot.date ||
+      reservedTime !==
+        initialSnapshot.time ||
+      thumbnailAsset !== null ||
+      savedThumbnailImageUrl !==
+        initialSnapshot.thumbnailImageUrl ||
+      !isSameIds(
+        selectedCoHostIds,
+        initialCoHostIds,
+      ));
+
+  // Figma "라이브 예약 편집취소": 저장하지 않은 변경 사항이 있으면 확인 모달
+  const requestLeave =
+    () => {
+      if (isEditDirty) {
+        setIsLeaveConfirmOpen(
+          true,
+        );
+        return;
+      }
+
+      router.back();
+    };
+
   const closeButton = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="닫기"
       hitSlop={12}
-      onPress={() =>
-        router.back()
+      onPress={
+        requestLeave
       }
     >
       <AppIcon
         name="closeHeader"
-        size={28}
+        size={24}
       />
     </Pressable>
   );
@@ -991,6 +1064,9 @@ export function LiveCreateScreen() {
         rightContent={
           closeButton
         }
+        onBack={
+          requestLeave
+        }
         style={
           styles.header
         }
@@ -1001,57 +1077,56 @@ export function LiveCreateScreen() {
           styles.content
         }
       >
-        {!isEdit ? (
-          <View
+        <View
+          style={
+            styles.formCard
+          }
+        >
+          <Text
             style={
-              styles.formCard
+              styles.cardTitle
             }
           >
-            <Text
-              style={
-                styles.cardTitle
-              }
-            >
-              라이브 시간 설정
-            </Text>
+            라이브 시간 설정
+          </Text>
 
-            <View
-              style={
-                styles.choiceList
+          <View
+            style={
+              styles.choiceList
+            }
+          >
+            <ScheduleChoice
+              selected={
+                mode ===
+                "instant"
               }
-            >
-              <ScheduleChoice
-                selected={
-                  mode ===
-                  "instant"
-                }
-                title="지금 바로 시작"
-                description="즉시 라이브를 시작합니다"
-                onPress={() =>
-                  setMode(
-                    "instant",
-                  )
-                }
-              />
+              title="지금 바로 시작"
+              description="즉시 라이브를 시작합니다"
+              disabled={isEdit}
+              onPress={() =>
+                setMode(
+                  "instant",
+                )
+              }
+            />
 
-              <ScheduleChoice
-                selected={
-                  mode ===
-                  "reserve"
-                }
-                title="예약 설정"
-                description={
-                  "원하는 시간에\n라이브를 시작합니다"
-                }
-                onPress={() =>
-                  setMode(
-                    "reserve",
-                  )
-                }
-              />
-            </View>
+            <ScheduleChoice
+              selected={
+                mode ===
+                "reserve"
+              }
+              title="예약 설정"
+              description={
+                "원하는 시간에\n라이브를 시작합니다"
+              }
+              onPress={() =>
+                setMode(
+                  "reserve",
+                )
+              }
+            />
           </View>
-        ) : null}
+        </View>
 
         <View
           style={
@@ -1098,7 +1173,7 @@ export function LiveCreateScreen() {
                 maxLength={50}
                 placeholder="라이브 제목을 입력해주세요"
                 placeholderTextColor={
-                  colors.neutral400
+                  colors.neutral500
                 }
                 style={
                   styles.input
@@ -1131,7 +1206,7 @@ export function LiveCreateScreen() {
                 textAlignVertical="top"
                 placeholder="라이브에 대해 소개해주세요 (선택)"
                 placeholderTextColor={
-                  colors.neutral400
+                  colors.neutral500
                 }
                 style={
                   styles.textArea
@@ -1178,7 +1253,7 @@ export function LiveCreateScreen() {
                   />
                 ) : (
                   <AppIcon
-                    name="imagePlaceholder"
+                    name="formAddImage"
                     size={24}
                   />
                 )}
@@ -1233,33 +1308,47 @@ export function LiveCreateScreen() {
                   styles.scheduleRow
                 }
               >
-                <AppIcon
-                  name="calendarDark"
+                <Image
+                  source={
+                    DATE_RANGE_ICON
+                  }
+                  contentFit="contain"
+                  style={
+                    styles.scheduleIcon
+                  }
                 />
 
-                <Text
+                <View
                   style={
-                    styles.scheduleLabel
+                    styles.scheduleTextWrap
                   }
                 >
-                  날짜 선택
-                </Text>
+                  <Text
+                    style={
+                      styles.scheduleLabel
+                    }
+                  >
+                    날짜 선택
+                  </Text>
 
-                <TextInput
-                  value={
-                    reservedDate
-                  }
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={
-                    colors.neutral400
-                  }
-                  style={
-                    styles.scheduleInput
-                  }
-                  onChangeText={
-                    setReservedDate
-                  }
-                />
+                  <TextInput
+                    value={
+                      reservedDate
+                    }
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={
+                      colors.neutral500
+                    }
+                    style={
+                      styles.scheduleInput
+                    }
+                    onChangeText={
+                      setReservedDate
+                    }
+                  />
+                </View>
+
+                <ScheduleChevron />
               </View>
 
               <View
@@ -1273,33 +1362,47 @@ export function LiveCreateScreen() {
                   styles.scheduleRow
                 }
               >
-                <AppIcon
-                  name="clockDark"
+                <Image
+                  source={
+                    CLOCK_ICON
+                  }
+                  contentFit="contain"
+                  style={
+                    styles.scheduleIcon
+                  }
                 />
 
-                <Text
+                <View
                   style={
-                    styles.scheduleLabel
+                    styles.scheduleTextWrap
                   }
                 >
-                  시작 시간
-                </Text>
+                  <Text
+                    style={
+                      styles.scheduleLabel
+                    }
+                  >
+                    시작 시간
+                  </Text>
 
-                <TextInput
-                  value={
-                    reservedTime
-                  }
-                  placeholder="HH:mm"
-                  placeholderTextColor={
-                    colors.neutral400
-                  }
-                  style={
-                    styles.scheduleInput
-                  }
-                  onChangeText={
-                    setReservedTime
-                  }
-                />
+                  <TextInput
+                    value={
+                      reservedTime
+                    }
+                    placeholder="HH:mm"
+                    placeholderTextColor={
+                      colors.neutral500
+                    }
+                    style={
+                      styles.scheduleInput
+                    }
+                    onChangeText={
+                      setReservedTime
+                    }
+                  />
+                </View>
+
+                <ScheduleChevron />
               </View>
             </View>
 
@@ -1335,54 +1438,56 @@ export function LiveCreateScreen() {
           }
         />
 
-        <View
-          style={
-            styles.micTestCard
-          }
-        >
+        {mode === "instant" ? (
           <View
             style={
-              styles.micTestText
+              styles.micTestCard
             }
           >
-            <Text
+            <View
               style={
-                styles.cardTitle
+                styles.micTestText
               }
             >
-              마이크 테스트
-            </Text>
+              <Text
+                style={
+                  styles.cardTitle
+                }
+              >
+                마이크 테스트
+              </Text>
 
-            <Text
+              <Text
+                style={
+                  styles.micTestDescription
+                }
+              >
+                방송 전에 음질과 마이크를{"\n"}
+                테스트해보세요
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
               style={
-                styles.micTestDescription
+                styles.micTestButton
+              }
+              onPress={() =>
+                setIsMicTestOpen(
+                  true,
+                )
               }
             >
-              방송 전에 음질과 마이크를{"\n"}
-              테스트해보세요
-            </Text>
+              <Text
+                style={
+                  styles.micTestButtonText
+                }
+              >
+                테스트 시작
+              </Text>
+            </Pressable>
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            style={
-              styles.micTestButton
-            }
-            onPress={() =>
-              setIsMicTestOpen(
-                true,
-              )
-            }
-          >
-            <Text
-              style={
-                styles.micTestButtonText
-              }
-            >
-              테스트 시작
-            </Text>
-          </Pressable>
-        </View>
+        ) : null}
 
         <View
           style={[
@@ -1401,25 +1506,29 @@ export function LiveCreateScreen() {
               isEdit &&
                 styles.footerRowButton,
               !canSubmit &&
-                styles.buttonDisabled,
+                styles.submitButtonDisabled,
             ]}
             onPress={() =>
               void submit()
             }
           >
             <Text
-              style={
-                mode === "reserve"
-                  ? styles.submitReserveText
-                  : styles.submitButtonText
-              }
+              style={[
+                isEdit
+                  ? styles.submitEditText
+                  : styles.submitButtonText,
+                !canSubmit &&
+                  styles.submitButtonTextDisabled,
+              ]}
             >
               {isPending
                 ? "저장 중"
-                : mode ===
-                    "reserve"
+                : isEdit
                   ? "저장"
-                  : "라이브 시작하기"}
+                  : mode ===
+                      "reserve"
+                    ? "라이브 예약하기"
+                    : "라이브 시작"}
             </Text>
           </Pressable>
 
@@ -1470,7 +1579,49 @@ export function LiveCreateScreen() {
           void cancelReservation()
         }
       />
+
+      <ConfirmModal
+        open={
+          isLeaveConfirmOpen
+        }
+        tone="orange"
+        title="수정을 취소할까요?"
+        description={
+          "저장하지 않은 변경 사항은\n모두 사라집니다"
+        }
+        onCancel={() =>
+          setIsLeaveConfirmOpen(
+            false,
+          )
+        }
+        onConfirm={() => {
+          setIsLeaveConfirmOpen(
+            false,
+          );
+          router.back();
+        }}
+      />
     </Screen>
+  );
+}
+
+function ScheduleChevron() {
+  return (
+    <View
+      style={
+        styles.scheduleChevron
+      }
+    >
+      <Image
+        source={
+          CHEVRON_ICON
+        }
+        contentFit="contain"
+        style={
+          styles.scheduleChevronIcon
+        }
+      />
+    </View>
   );
 }
 
@@ -1478,16 +1629,23 @@ function ScheduleChoice({
   selected,
   title,
   description,
+  disabled = false,
   onPress,
 }: {
   selected: boolean;
   title: string;
   description: string;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="radio"
+      accessibilityState={{
+        selected,
+        disabled,
+      }}
+      disabled={disabled}
       style={({
         pressed,
       }) => [
@@ -1501,22 +1659,17 @@ function ScheduleChoice({
       ]}
       onPress={onPress}
     >
-      <View
-        style={[
-          styles.radio,
+      <Image
+        source={
           selected
-            ? styles.radioSelected
-            : null,
-        ]}
-      >
-        {selected ? (
-          <View
-            style={
-              styles.radioDot
-            }
-          />
-        ) : null}
-      </View>
+            ? RADIO_ON_ICON
+            : RADIO_OFF_ICON
+        }
+        contentFit="contain"
+        style={
+          styles.radio
+        }
+      />
 
       <View
         style={
@@ -1524,17 +1677,23 @@ function ScheduleChoice({
         }
       >
         <Text
-          style={
-            styles.choiceTitle
-          }
+          style={[
+            styles.choiceTitle,
+            selected
+              ? styles.choiceTitleSelected
+              : null,
+          ]}
         >
           {title}
         </Text>
 
         <Text
-          style={
-            styles.choiceDescription
-          }
+          style={[
+            styles.choiceDescription,
+            selected
+              ? styles.choiceDescriptionSelected
+              : null,
+          ]}
         >
           {description}
         </Text>
@@ -1542,6 +1701,14 @@ function ScheduleChoice({
     </Pressable>
   );
 }
+
+// Figma color/primary/yellow/0 (theme.ts에 없는 값)
+const CHOICE_SELECTED_BACKGROUND =
+  "#fff6e5";
+
+// Figma color/secondary_ppt/neutral/300 (theme.ts에 없는 값)
+const SCHEDULE_DIVIDER_COLOR =
+  "#e4e4e7";
 
 const styles =
   StyleSheet.create({
@@ -1554,26 +1721,26 @@ const styles =
     },
 
     header: {
-      paddingHorizontal: 20,
+      paddingLeft: 15,
+      paddingRight: 20,
     },
 
     content: {
       flexGrow: 1,
       gap: 12,
       paddingHorizontal: 20,
-      paddingTop: 12,
+      paddingTop: 24,
       paddingBottom: 24,
     },
 
     formCard: {
-      gap: 16,
-      borderRadius: 14,
+      ...shadows.card,
+      gap: 12,
+      borderRadius: 16,
       backgroundColor:
         colors.white,
       paddingHorizontal: 18,
       paddingVertical: 12,
-      boxShadow:
-        "0px 4px 15px 0px rgba(20, 20, 20, 0.08)",
     },
 
     cardTitle: {
@@ -1589,13 +1756,13 @@ const styles =
 
     choiceCard: {
       flex: 1,
-      height: 66,
+      minHeight: 60,
       flexDirection: "row",
       alignItems: "flex-start",
       gap: 12,
       borderWidth: 1,
       borderColor:
-        colors.neutral300,
+        colors.neutral400,
       borderRadius:
         radius.sm,
       backgroundColor:
@@ -1610,48 +1777,30 @@ const styles =
 
     choiceCardSelected: {
       borderColor:
-        colors.secondary500,
+        colors.secondary300,
       backgroundColor:
-        colors.secondary0,
+        CHOICE_SELECTED_BACKGROUND,
     },
 
     radio: {
       width: 12,
       height: 12,
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 2,
-      borderWidth: 1,
-      borderColor:
-        colors.neutral300,
-      borderRadius:
-        radius.pill,
-      backgroundColor:
-        colors.white,
-    },
-
-    radioSelected: {
-      borderColor:
-        colors.secondary500,
-      backgroundColor:
-        colors.secondary0,
-    },
-
-    radioDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor:
-        colors.secondary500,
+      marginTop: 3,
     },
 
     choiceTextWrap: {
       flex: 1,
       minWidth: 0,
+      gap: 4,
     },
 
     choiceTitle: {
       ...textStyles.caption3,
+      color:
+        colors.neutral600,
+    },
+
+    choiceTitleSelected: {
       color:
         colors.neutral900,
     },
@@ -1659,48 +1808,79 @@ const styles =
     choiceDescription: {
       ...textStyles.caption4,
       color:
-        colors.neutral500,
-      lineHeight: 12,
-      marginTop: 2,
+        colors.neutral400,
+    },
+
+    choiceDescriptionSelected: {
+      color:
+        colors.neutral700,
     },
 
     scheduleBox: {
+      gap: 8,
       borderWidth: 1,
       borderColor:
-        colors.neutral300,
+        colors.neutral400,
       borderRadius: 8,
-      paddingHorizontal: 16,
+      backgroundColor:
+        colors.white,
+      paddingHorizontal: 18,
       paddingVertical: 12,
     },
 
     scheduleRow: {
-      height: 36,
       flexDirection: "row",
       alignItems: "center",
-      gap: 16,
+      gap: 12,
+    },
+
+    scheduleIcon: {
+      width: 24,
+      height: 24,
+    },
+
+    scheduleTextWrap: {
+      flex: 1,
+      minWidth: 0,
+      gap: 4,
     },
 
     scheduleLabel: {
       ...textStyles.caption2,
       color:
-        colors.neutral500,
+        colors.neutral600,
     },
 
     scheduleInput: {
       ...textStyles.body2,
-      flex: 1,
-      minWidth: 0,
+      height: 20,
       color:
         colors.neutral900,
+      paddingHorizontal: 0,
       paddingVertical: 0,
-      textAlign: "right",
+    },
+
+    scheduleChevron: {
+      width: 10.486,
+      height: 6.247,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    scheduleChevronIcon: {
+      width: 6.247,
+      height: 10.486,
+      transform: [
+        {
+          rotate: "90deg",
+        },
+      ],
     },
 
     scheduleDivider: {
       height: 1,
       backgroundColor:
-        colors.neutral300,
-      marginVertical: 8,
+        SCHEDULE_DIVIDER_COLOR,
     },
 
     errorText: {
@@ -1722,7 +1902,6 @@ const styles =
     fieldLabel: {
       ...textStyles.caption3,
       width: 76,
-      paddingTop: 4,
       color:
         colors.neutral900,
     },
@@ -1747,13 +1926,13 @@ const styles =
       minWidth: 0,
       borderWidth: 1,
       borderColor:
-        colors.neutral300,
-      borderRadius: 4,
+        colors.neutral400,
+      borderRadius: 5,
       backgroundColor:
         colors.white,
       color:
         colors.neutral900,
-      paddingHorizontal: 16,
+      paddingHorizontal: 15,
       paddingVertical: 0,
     },
 
@@ -1764,20 +1943,21 @@ const styles =
       minWidth: 0,
       borderWidth: 1,
       borderColor:
-        colors.neutral300,
-      borderRadius: 4,
+        colors.neutral400,
+      borderRadius: 5,
       backgroundColor:
         colors.white,
       color:
         colors.neutral900,
-      paddingHorizontal: 16,
-      paddingVertical: 4,
+      paddingHorizontal: 15,
+      paddingTop: 5,
+      paddingBottom: 5,
     },
 
     thumbnailRow: {
       minHeight: 56,
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
     },
 
     thumbnailLabel: {
@@ -1795,10 +1975,10 @@ const styles =
       overflow: "hidden",
       borderWidth: 1,
       borderColor:
-        colors.neutral300,
-      borderRadius: 4,
+        colors.neutral400,
+      borderRadius: 5,
       backgroundColor:
-        colors.white,
+        colors.neutral100,
     },
 
     thumbnailImage: {
@@ -1809,7 +1989,7 @@ const styles =
     thumbnailDescriptionWrap: {
       flex: 1,
       minWidth: 0,
-      marginLeft: 12,
+      marginLeft: 10,
     },
 
     thumbnailDescription: {
@@ -1822,22 +2002,21 @@ const styles =
       ...textStyles.caption4,
       color:
         colors.neutral500,
-      marginTop: 2,
+      marginTop: 18,
     },
 
     micTestCard: {
+      ...shadows.card,
       minHeight: 88,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: 12,
-      borderRadius: 14,
+      borderRadius: 16,
       backgroundColor:
         colors.white,
       paddingHorizontal: 18,
       paddingVertical: 12,
-      boxShadow:
-        "0px 4px 15px 0px rgba(20, 20, 20, 0.08)",
     },
 
     micTestText: {
@@ -1848,7 +2027,7 @@ const styles =
     micTestDescription: {
       ...textStyles.caption2,
       color:
-        colors.neutral600,
+        colors.neutral500,
       marginTop: 8,
     },
 
@@ -1859,7 +2038,7 @@ const styles =
       justifyContent: "center",
       borderRadius: 8,
       backgroundColor:
-        colors.secondary0,
+        CHOICE_SELECTED_BACKGROUND,
     },
 
     micTestButtonText: {
@@ -1868,27 +2047,35 @@ const styles =
         colors.secondary500,
     },
 
+    // Figma: 하단 버튼은 콘텐츠가 짧을 때 화면 아래쪽에 고정
     footer: {
-      marginTop: 16,
+      marginTop: "auto",
+      paddingTop: 12,
     },
 
     footerRow: {
       flexDirection: "row",
-      gap: 20,
+      gap: 19,
     },
 
     footerRowButton: {
       flex: 1,
       height: 48,
+      borderRadius: 10,
     },
 
     submitButton: {
       height: 52,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor:
         colors.secondary500,
+    },
+
+    submitButtonDisabled: {
+      backgroundColor:
+        colors.neutral300,
     },
 
     buttonDisabled: {
@@ -1901,10 +2088,15 @@ const styles =
         colors.white,
     },
 
-    submitReserveText: {
+    submitEditText: {
       ...textStyles.label2,
       color:
         colors.white,
+    },
+
+    submitButtonTextDisabled: {
+      color:
+        colors.neutral600,
     },
 
     cancelButton: {
@@ -1913,7 +2105,7 @@ const styles =
       alignItems: "center",
       justifyContent: "center",
       borderRadius: 10,
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderColor:
         colors.secondary500,
       backgroundColor:

@@ -1,3 +1,4 @@
+import { Image as ExpoImage } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -25,7 +26,7 @@ import {
   useToggleLiveAlarmMutation,
 } from "@/hooks/api/live/useLive";
 import { AppIcon } from "@/shared/components/AppIcon";
-import { colors, textStyles } from "@/shared/constants/theme";
+import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import type {
   LiveNowItem,
@@ -162,7 +163,7 @@ export function FanLiveListScreen({ kind }: FanLiveListScreenProps) {
 
       <FilterTabs value={filter} onChange={setFilter} />
 
-      {kind === "replays" ? (
+      {kind === "replays" && items.length > 0 ? (
         <ReplaySortBar sort={sort} onChange={setSort} />
       ) : null}
 
@@ -321,7 +322,6 @@ function LiveList({
       keyExtractor={(item) => `${kind}-${item.liveId}`}
       contentContainerStyle={[
         styles.listContent,
-        kind !== "replays" && styles.listContentTopGap,
         items.length === 0 && styles.listEmptyContent,
       ]}
       renderItem={({ item }) => {
@@ -442,14 +442,22 @@ function ReplayListCard({ replay }: { replay: LiveReplayItem }) {
       </View>
 
       <View style={styles.replayInfo}>
-        <Text numberOfLines={1} style={styles.replayTitle}>
-          {replay.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.replayBand}>
-          {replay.bandName}
-        </Text>
+        <View>
+          <Text numberOfLines={1} style={styles.replayTitle}>
+            {replay.title}
+          </Text>
+          <Text numberOfLines={1} style={styles.replayBand}>
+            {replay.bandName}
+          </Text>
+        </View>
         <View style={styles.replayMetaRow}>
-          <AppIcon name="playMuted" size={9} />
+          <View style={styles.viewsIconSlot}>
+            <ExpoImage
+              source={require("../../../assets/images/live/live-a-views-10.svg")}
+              style={styles.viewsIcon}
+              contentFit="contain"
+            />
+          </View>
           <Text style={styles.replayMeta}>
             {replay.viewCount.toLocaleString()}
           </Text>
@@ -481,7 +489,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     ...textStyles.label2,
-    color: colors.neutral900,
+    color: "#1D1A1A",
   },
   searchButton: {
     position: "absolute",
@@ -506,7 +514,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   tabs: {
-    height: 48,
+    height: 52,
     flexDirection: "row",
     borderBottomWidth: 2,
     borderBottomColor: colors.neutral400,
@@ -515,13 +523,15 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-end",
+    paddingBottom: 6,
   },
   tabText: {
     ...textStyles.body1,
     color: colors.neutral400,
   },
   tabTextSelected: {
+    ...textStyles.body6,
     color: colors.primary400,
   },
   tabIndicator: {
@@ -530,14 +540,16 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: -2,
     height: 2,
+    borderRadius: 1,
     backgroundColor: colors.primary400,
   },
   sortBar: {
-    height: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    gap: 32,
+    paddingHorizontal: 23,
+    paddingTop: 16,
   },
   replayHint: {
     ...textStyles.caption2,
@@ -561,6 +573,7 @@ const styles = StyleSheet.create({
   sortButtonText: {
     ...textStyles.caption3,
     color: colors.neutral600,
+    textAlign: "center",
   },
   sortButtonTextSelected: {
     color: colors.primary400,
@@ -593,11 +606,9 @@ const styles = StyleSheet.create({
   },
   listContent: {
     gap: 12,
-    paddingHorizontal: 23,
-    paddingBottom: 24,
-  },
-  listContentTopGap: {
+    paddingHorizontal: 22.5,
     paddingTop: 24,
+    paddingBottom: 24,
   },
   listEmptyContent: {
     flexGrow: 1,
@@ -608,11 +619,12 @@ const styles = StyleSheet.create({
     height: 86,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
+    gap: 16,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    boxShadow: "0px 4px 8px 0px rgba(20, 20, 20, 0.1)",
+    ...shadows.card,
   },
   replayThumb: {
     width: 110,
@@ -622,7 +634,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     borderRadius: 8,
-    backgroundColor: colors.neutral200,
+    backgroundColor: "#EBEBEB",
   },
   replayImage: {
     width: "100%",
@@ -632,13 +644,12 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 7,
     bottom: 5,
+    width: 32,
     height: 10,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 2,
     backgroundColor: colors.neutral900,
-    paddingLeft: 3,
-    paddingRight: 2,
   },
   replayDurationText: {
     ...textStyles.caption5,
@@ -647,7 +658,7 @@ const styles = StyleSheet.create({
   replayInfo: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 10,
+    gap: 5,
   },
   replayTitle: {
     ...textStyles.body1,
@@ -656,17 +667,25 @@ const styles = StyleSheet.create({
   replayBand: {
     ...textStyles.caption2,
     color: colors.neutral700,
-    marginTop: 2,
   },
   replayMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginTop: 4,
+    gap: 6,
+  },
+  viewsIconSlot: {
+    width: 10,
+    height: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  viewsIcon: {
+    width: 8.24,
+    height: 8.25,
   },
   replayMeta: {
     ...textStyles.body5,
-    color: colors.neutral500,
+    color: "#A1A1AA",
   },
   emptyWrap: {
     width: 219,
@@ -676,7 +695,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     ...textStyles.label1,
-    color: colors.neutral900,
+    color: "#000000",
     textAlign: "center",
   },
   emptyDescription: {

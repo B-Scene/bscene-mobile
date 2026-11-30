@@ -1832,12 +1832,12 @@ export function LiveRoomScreen({
         }
         description={
           isOwner
-            ? "라이브를 종료하면 청취자들도\n자동으로 나가게 돼요."
+            ? "라이브를 종료하면 청취자들이\n자동으로 퇴장해요"
             : "진행 중인 라이브에서 나가게 돼요.\n언제든 다시 입장할 수 있어요."
         }
         confirmLabel={
           isOwner
-            ? "종료"
+            ? "확인"
             : "나가기"
         }
         onCancel={() =>

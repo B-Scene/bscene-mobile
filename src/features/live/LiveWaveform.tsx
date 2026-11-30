@@ -9,9 +9,19 @@ const BAR_WIDTH = 3;
 
 type WaveTone = "band" | "fan";
 
-const WAVE_COLORS: Record<WaveTone, readonly [string, string, string]> = {
-  band: [colors.secondary100, colors.secondary300, colors.secondary500],
-  fan: [colors.primary100, colors.primary300, colors.primary400],
+// Figma F_Audio 막대 그라데이션 (위 → 아래)
+const WAVE_STOPS: Record<WaveTone, readonly (readonly [number, string])[]> = {
+  band: [
+    [0.0645, "#FFF8E9"],
+    [0.2766, "#FFE9B8"],
+    [0.7315, "#FFD45B"],
+    [1, colors.secondary500],
+  ],
+  fan: [
+    [0.0645, "#FFD6D7"],
+    [0.3335, "#FFB5B6"],
+    [1, "#F0477A"],
+  ],
 };
 
 function WaveBar({
@@ -68,15 +78,14 @@ function WaveBar({
         inputRange: [0, 0.38, 0.68, 1],
         outputRange: [0.32, 0.82, 0.48, 1.08],
       })
-    : 0.45;
+    : 1;
   const opacity = isActive
     ? progress.interpolate({
         inputRange: [0, 0.38, 0.68, 1],
         outputRange: [0.62, 0.9, 0.72, 1],
       })
-    : 0.55;
+    : 1;
   const gradientId = `wave-${tone}-${side}-${index}`;
-  const [topColor, middleColor, bottomColor] = WAVE_COLORS[tone];
 
   return (
     <Animated.View
@@ -85,14 +94,15 @@ function WaveBar({
       <Svg width={BAR_WIDTH} height={height}>
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={topColor} />
-            <Stop offset="0.5" stopColor={middleColor} />
-            <Stop offset="1" stopColor={bottomColor} />
+            {WAVE_STOPS[tone].map(([offset, color]) => (
+              <Stop key={offset} offset={offset} stopColor={color} />
+            ))}
           </LinearGradient>
         </Defs>
         <Rect
           width={BAR_WIDTH}
           height={height}
+          rx={BAR_WIDTH / 2}
           fill={`url(#${gradientId})`}
         />
       </Svg>
