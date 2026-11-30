@@ -1256,6 +1256,21 @@ export function LiveRoomScreen({
       mode,
     );
 
+  // 채팅을 올리면 멤버·마이크 하단 바를 숨기고 채팅 목록과 입력창만 보여 준다.
+  const expandChat =
+    useCallback(() => {
+      setIsChatExpanded(true);
+      setIsComposerOpen(true);
+    }, []);
+
+  const collapseChat =
+    useCallback(() => {
+      Keyboard.dismiss();
+      setIsComposerFocused(false);
+      setIsComposerOpen(false);
+      setIsChatExpanded(false);
+    }, []);
+
   const confirmExitLive =
     useCallback(() => {
       if (
@@ -1292,6 +1307,11 @@ export function LiveRoomScreen({
             return false;
           }
 
+          if (isChatExpanded) {
+            collapseChat();
+            return true;
+          }
+
           confirmExitLive();
           return true;
         },
@@ -1301,8 +1321,10 @@ export function LiveRoomScreen({
       subscription.remove();
     };
   }, [
+    collapseChat,
     confirmExitLive,
     endSummary,
+    isChatExpanded,
     live,
     mode,
   ]);
@@ -1744,10 +1766,7 @@ export function LiveRoomScreen({
         onPress={() => {
           if (!isChatExpanded && !isComposerOpen) return;
 
-          Keyboard.dismiss();
-          setIsComposerFocused(false);
-          setIsComposerOpen(false);
-          setIsChatExpanded(false);
+          collapseChat();
         }}
       />
 
@@ -1761,11 +1780,13 @@ export function LiveRoomScreen({
           isComposerOpen
         }
         expanded={isChatExpanded}
-        onToggleExpanded={() =>
-          setIsChatExpanded(
-            (current) => !current,
-          )
-        }
+        onExpandedChange={(next) => {
+          if (next) {
+            expandChat();
+          } else {
+            collapseChat();
+          }
+        }}
         onMessageLongPress={
           mode === "fan"
             ? (message) => {
@@ -1790,7 +1811,8 @@ export function LiveRoomScreen({
       isBroadcastProtocol &&
       mediaConnected &&
       isMicMuted &&
-      isStartGuideVisible ? (
+      isStartGuideVisible &&
+      !isChatExpanded ? (
         <LiveRoomStartGuide
           onClose={() =>
             setIsStartGuideVisible(
@@ -1819,6 +1841,7 @@ export function LiveRoomScreen({
         />
       ) : null}
 
+      {isChatExpanded ? null : (
       <LiveRoomActionBar
         tone={tone}
         center={
@@ -1854,25 +1877,11 @@ export function LiveRoomScreen({
             true,
           )
         }
-        onToggleChat={() =>
-          setIsComposerOpen(
-            (current) => {
-              const next =
-                !current;
-
-              setIsChatExpanded(
-                next,
-              );
-
-              if (!next) {
-                setIsComposerFocused(false);
-              }
-
-              return next;
-            },
-          )
+        onToggleChat={
+          expandChat
         }
       />
+      )}
 
       <LiveRoomMemberSheet
         tone={tone}
