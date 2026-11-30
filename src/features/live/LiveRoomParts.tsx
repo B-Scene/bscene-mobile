@@ -297,7 +297,7 @@ export function LiveRoomChatList({
   messages,
   composerOpen,
   expanded,
-  onToggleExpanded,
+  onExpandedChange,
   onMessageLongPress,
   isHighlighted,
 }: {
@@ -305,7 +305,8 @@ export function LiveRoomChatList({
   messages: LiveChatMessage[];
   composerOpen: boolean;
   expanded: boolean;
-  onToggleExpanded: () => void;
+  /** 손잡이를 탭하거나 끌어서 놓았을 때 펼침 여부를 알린다. */
+  onExpandedChange: (expanded: boolean) => void;
   onMessageLongPress?: (message: LiveChatMessage) => void;
   isHighlighted: (message: LiveChatMessage) => boolean;
 }) {
@@ -324,6 +325,7 @@ export function LiveRoomChatList({
     expanded ? minChatTop : maxChatTop,
   );
   const dragStartTopRef = useRef(chatTop);
+  const dragTopRef = useRef(chatTop);
   const dragStartYRef = useRef(0);
   const didDragRef = useRef(false);
 
@@ -350,27 +352,37 @@ export function LiveRoomChatList({
         accessibilityLabel={expanded ? "댓글창 줄이기" : "댓글창 늘리기"}
         hitSlop={10}
         style={styles.chatHandleButton}
-        onAccessibilityTap={onToggleExpanded}
+        onAccessibilityTap={() => onExpandedChange(!expanded)}
         onStartShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
         onResponderGrant={(event) => {
           didDragRef.current = false;
           dragStartTopRef.current = chatTop;
+          dragTopRef.current = chatTop;
           dragStartYRef.current = event.nativeEvent.pageY;
         }}
         onResponderMove={(event) => {
           const distance = event.nativeEvent.pageY - dragStartYRef.current;
           if (Math.abs(distance) > 3) didDragRef.current = true;
 
-          setChatTop(
-            Math.min(
-              maxChatTop,
-              Math.max(minChatTop, dragStartTopRef.current + distance),
-            ),
+          const nextTop = Math.min(
+            maxChatTop,
+            Math.max(minChatTop, dragStartTopRef.current + distance),
           );
+          dragTopRef.current = nextTop;
+          setChatTop(nextTop);
         }}
         onResponderRelease={() => {
-          if (!didDragRef.current) onToggleExpanded();
+          if (!didDragRef.current) {
+            onExpandedChange(!expanded);
+            return;
+          }
+
+          // 끌다 놓으면 가까운 쪽(펼침/접힘)으로 붙인다.
+          const nextExpanded =
+            dragTopRef.current < (minChatTop + maxChatTop) / 2;
+          setChatTop(nextExpanded ? minChatTop : maxChatTop);
+          if (nextExpanded !== expanded) onExpandedChange(nextExpanded);
         }}
       >
         <View
@@ -399,7 +411,7 @@ export function LiveRoomChatList({
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.chatList,
-            { paddingBottom: composerOpen ? 190 : 110 },
+            { paddingBottom: composerOpen ? 100 : 110 },
           ]}
           onContentSizeChange={() =>
             scrollRef.current?.scrollToEnd({ animated: true })
@@ -1229,7 +1241,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    bottom: 110,
+    // 채팅을 펼치면 하단 바가 사라지므로 입력창이 화면 하단에 붙는다.
+    bottom: 24,
     zIndex: 30,
   },
   composerError: {
