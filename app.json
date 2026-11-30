@@ -68,6 +68,16 @@
           "cameraPermission": "B:Scene에서 사진을 촬영하기 위해 카메라 권한이 필요합니다."
         }
       ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraMavenRepos": [
+              "https://devrepo.kakao.com/nexus/content/groups/public/"
+            ]
+          }
+        }
+      ],
       "@config-plugins/react-native-webrtc",
       "expo-asset",
       "expo-apple-authentication"
