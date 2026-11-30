@@ -2,8 +2,32 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { Platform } from "react-native";
 
 import type { AppleSdkCredential } from "@/features/auth/socialSdk";
+import { config } from "@/shared/constants/config";
+
+let kakaoSdkInitialization: Promise<void> | null = null;
+
+const initializeKakaoSdkOnce = async () => {
+  const nativeAppKey = config.kakaoNativeAppKey.trim();
+
+  if (!nativeAppKey) {
+    throw new Error("카카오 Native App Key가 설정되지 않았습니다.");
+  }
+
+  if (!kakaoSdkInitialization) {
+    kakaoSdkInitialization = import("@react-native-kakao/core")
+      .then(({ initializeKakaoSDK }) => initializeKakaoSDK(nativeAppKey))
+      .catch((error: unknown) => {
+        kakaoSdkInitialization = null;
+        throw error;
+      });
+  }
+
+  await kakaoSdkInitialization;
+};
 
 export const loginWithKakaoSdk = async () => {
+  await initializeKakaoSdkOnce();
+
   const { login } = await import("@react-native-kakao/user");
   const token = await login();
 
