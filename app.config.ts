@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+const KAKAO_CUSTOM_SCHEME = "bscenemobile";
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const kakaoNativeAppKey =
     process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY?.trim();
@@ -10,6 +12,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "@react-native-kakao/core",
       {
         nativeAppKey: kakaoNativeAppKey,
+        customScheme: KAKAO_CUSTOM_SCHEME,
         android: {
           authCodeHandlerActivity: true,
         },
