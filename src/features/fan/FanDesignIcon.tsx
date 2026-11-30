@@ -27,6 +27,7 @@ const icons = {
   tabLive: [require("../../../assets/images/fan/nav-live.svg"), 24, 24],
   tabMy: [require("../../../assets/images/fan/nav-my.svg"), 24, 24],
   guideCircleGlow: [require("../../../assets/images/fan/guide-explore-search-glow.svg"), 62, 62],
+  guideCircleGlowBand: [require("../../../assets/images/band/guide-circle-glow.svg"), 62, 62],
   exploreGuideSearchArrow: [require("../../../assets/images/fan/guide-explore-search-arrow.svg"), 18, 14.7279],
   homeGuideDot: [require("../../../assets/images/fan/home-guide-dot.svg"), 12, 12],
   homeGuideDotActive: [require("../../../assets/images/fan/home-guide-dot-active.svg"), 12, 12],

@@ -48,11 +48,19 @@ type Highlight = {
   exploreArrow?: boolean;
   arrowOffsetY?: number;
   concertArrow?: boolean;
+  glowBlur?: number;
+};
+
+type GuideTone = "fan" | "band";
+
+const GLOW_COLORS: Record<GuideTone, string> = {
+  fan: "rgba(240, 69, 121, 0.8)",
+  band: "rgba(251, 177, 14, 0.8)",
 };
 
 const seenGuides = new Set<string>();
 
-export function useFanEntryGuide(screen: "home" | "explore", ready: boolean, preview: boolean) {
+export function useFanEntryGuide(screen: "home" | "explore" | "band", ready: boolean, preview: boolean) {
   const userId = useAuthStore((state) => state.user?.userId);
   const key = preview ? `preview.${screen}` : userId == null ? null : `bscene.guide.${userId}.${screen}`;
   const [unseenKey, setUnseenKey] = useState<string | null>(null);
@@ -198,9 +206,17 @@ function roundedCutout({ x, y, width, height }: Area, radius: number) {
 export function FanEntryGuide({
   steps,
   onClose,
+  tone = "fan",
+  title,
+  showClose,
 }: {
   steps: readonly (readonly Highlight[])[];
   onClose: () => void;
+  tone?: GuideTone;
+  /** 축약 안내(작은 화면·큰 글꼴)의 제목. 기본값은 기존 팬 화면 문구. */
+  title?: string;
+  /** 한 장짜리 안내에도 우측 상단 X 버튼을 보여 준다. 여러 장이면 항상 보인다. */
+  showClose?: boolean;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const canvas = useFanGuideAnchor();
@@ -210,6 +226,8 @@ export function FanEntryGuide({
   const insets = useSafeAreaInsets();
   const step = steps[stepIndex];
   const hasPages = steps.length > 1;
+  const guideTitle = title ?? (hasPages ? "홈 안내" : "탐색 안내");
+  const glowColor = GLOW_COLORS[tone];
 
   const captureViewport = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
     const { width, height } = layout;
@@ -306,7 +324,7 @@ export function FanEntryGuide({
             <View style={styles.compactPanel}>
               <ScrollView style={styles.compactScroll} contentContainerStyle={styles.compactContent}>
                 <Text accessibilityRole="header" style={styles.compactTitle}>
-                  {hasPages ? `홈 안내 ${stepIndex + 1}/${steps.length}` : "탐색 안내"}
+                  {hasPages ? `${guideTitle} ${stepIndex + 1}/${steps.length}` : guideTitle}
                 </Text>
                 {step.map(({ label }) => (
                   <Text key={label} style={styles.compactLabel}>{label.replace("\n", " ")}</Text>
@@ -334,7 +352,7 @@ export function FanEntryGuide({
             {!hasPages ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="탐색 안내 닫기"
+                accessibilityLabel={`${guideTitle} 닫기`}
                 style={StyleSheet.absoluteFill}
                 onPress={onClose}
               />
@@ -362,7 +380,7 @@ export function FanEntryGuide({
                     {spot.circleIcon ? (
                       <>
                         <FanDesignIcon
-                          name="guideCircleGlow"
+                          name={tone === "band" ? "guideCircleGlowBand" : "guideCircleGlow"}
                           style={[styles.arrow, { left: area.x - 12, top: area.y - 12 }]}
                         />
                         <FanDesignIcon
@@ -374,7 +392,14 @@ export function FanEntryGuide({
                       <View
                         style={[
                           styles.glow,
-                          { left: area.x, top: area.y, width: area.width, height: area.height, borderRadius: spot.radius },
+                          {
+                            left: area.x,
+                            top: area.y,
+                            width: area.width,
+                            height: area.height,
+                            borderRadius: spot.radius,
+                            boxShadow: `0px 0px ${spot.glowBlur ?? 12}px ${glowColor}`,
+                          },
                         ]}
                       />
                     )}
@@ -390,17 +415,20 @@ export function FanEntryGuide({
               })}
             </View>
 
+            {hasPages || showClose ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${guideTitle} 닫기`}
+                hitSlop={12}
+                style={[styles.close, { top: closeTop, right: 26 + insets.right }]}
+                onPress={onClose}
+              >
+                <FanDesignIcon name="guideClose" />
+              </Pressable>
+            ) : null}
+
             {hasPages ? (
               <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="홈 안내 닫기"
-                  hitSlop={12}
-                  style={[styles.close, { top: closeTop, right: 26 + insets.right }]}
-                  onPress={onClose}
-                >
-                  <FanDesignIcon name="guideClose" />
-                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={stepIndex === 0 ? "다음 안내" : "이전 안내"}
@@ -432,10 +460,7 @@ export function FanEntryGuide({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  glow: {
-    position: "absolute",
-    boxShadow: "0px 0px 12px rgba(240, 69, 121, 0.8)",
-  },
+  glow: { position: "absolute" },
   label: {
     ...fanDesignText.caption3,
     color: colors.white,
