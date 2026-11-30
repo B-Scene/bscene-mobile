@@ -1,4 +1,4 @@
-import Constants from "expo-constants";
+import { isRunningInExpoGo } from "expo";
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 
@@ -42,11 +43,6 @@ WebBrowser.maybeCompleteAuthSession();
 
 type OAuthProvider = RecentOAuthProvider;
 
-const QA_LOGIN_IDS = Array.from(
-  { length: 5 },
-  (_, index) => `qa${index + 1}@bscene.test`,
-);
-
 const NATIVE_OAUTH_REDIRECT_ORIGIN = "bscenemobile://";
 const NATIVE_OAUTH_CALLBACK_URL = "bscenemobile://oauth/callback";
 
@@ -77,8 +73,11 @@ export function LoginScreen() {
   const kakaoLoginMutation = useKakaoMobileLogin();
   const appleChallengeMutation = useAppleLoginChallenge();
   const appleLoginMutation = useAppleMobileLogin();
-  const qaLoginMutation = useLogin();
-  const [qaPendingLoginId, setQaPendingLoginId] = useState<string | null>(null);
+  const localLoginMutation = useLogin();
+  const [localLoginOpen, setLocalLoginOpen] = useState(false);
+  const [localLoginId, setLocalLoginId] = useState("");
+  const [localLoginPassword, setLocalLoginPassword] = useState("");
+  const [localLoginPending, setLocalLoginPending] = useState(false);
   const setSession = useAuthStore((state) => state.setSession);
   const enableDesignPreview = useDesignPreviewStore((state) => state.enable);
   const disableDesignPreview = useDesignPreviewStore((state) => state.disable);
@@ -174,23 +173,24 @@ export function LoginScreen() {
     router.replace(nextPath as Parameters<typeof router.replace>[0]);
   };
 
-  const handleQaLogin = async (loginId: string) => {
-    if (!config.isDevelopmentApi || qaPendingLoginId) return;
+  const handleLocalLogin = async () => {
+    if (!config.isDevelopmentApi || localLoginPending) return;
 
-    const password = config.qaLoginPassword.trim();
+    const loginId = localLoginId.trim();
+    const password = localLoginPassword;
 
-    if (!password) {
+    if (!loginId || !password) {
       Alert.alert(
-        "QA 로그인 설정 필요",
-        "EXPO_PUBLIC_QA_LOGIN_PASSWORD를 .env에 설정해 주세요.",
+        "로컬 로그인",
+        "아이디와 비밀번호를 모두 입력해 주세요.",
       );
       return;
     }
 
-    setQaPendingLoginId(loginId);
+    setLocalLoginPending(true);
 
     try {
-      const session = await qaLoginMutation.mutateAsync({
+      const session = await localLoginMutation.mutateAsync({
         loginId,
         password,
       });
@@ -211,7 +211,7 @@ export function LoginScreen() {
 
       Alert.alert("QA 로그인 실패", message);
     } finally {
-      setQaPendingLoginId(null);
+      setLocalLoginPending(false);
     }
   };
 
@@ -223,7 +223,7 @@ export function LoginScreen() {
       return;
     }
 
-    if (Constants.expoGoConfig) {
+    if (isRunningInExpoGo()) {
       Alert.alert(
         "Expo Go 디자인 확인",
         "화면 디자인은 확인할 수 있지만 카카오 SDK 로그인은 개발 빌드에서만 동작합니다.",
@@ -265,7 +265,7 @@ export function LoginScreen() {
       return;
     }
 
-    if (Constants.expoGoConfig) {
+    if (isRunningInExpoGo()) {
       Alert.alert(
         "Expo Go 디자인 확인",
         "화면 디자인은 확인할 수 있지만 Apple SDK 로그인은 B:Scene 개발 빌드에서 최종 확인해야 합니다.",
@@ -313,12 +313,17 @@ export function LoginScreen() {
     <ScrollView
       style={styles.root}
       contentContainerStyle={styles.scrollContent}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
       <View
         style={[
           styles.content,
-          config.isDevelopmentApi && styles.contentWithQaLogin,
+          config.isDevelopmentApi &&
+            (__DEV__ || localLoginOpen) &&
+            styles.contentWithLocalLogin,
         ]}
       >
         <View style={styles.logoFrame}>
@@ -390,37 +395,64 @@ export function LoginScreen() {
         ) : null}
 
         {config.isDevelopmentApi ? (
-          <View style={styles.qaLoginSection}>
-            <Text style={styles.qaLoginTitle}>개발 서버 QA 로그인</Text>
-            <Text style={styles.qaLoginDescription}>
-              테스트할 계정을 선택해 주세요
-            </Text>
-            <View style={styles.qaAccountRow}>
-              {QA_LOGIN_IDS.map((loginId, index) => {
-                const isPending = qaPendingLoginId === loginId;
+          <View style={styles.localLoginSection}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="로컬 로그인 입력 열기"
+              style={({ pressed }) => [
+                styles.localLoginToggle,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => setLocalLoginOpen((open) => !open)}
+            >
+              <Text style={styles.localLoginToggleText}>
+                {localLoginOpen ? "로컬 로그인 닫기" : "로컬 로그인"}
+              </Text>
+            </Pressable>
 
-                return (
-                  <Pressable
-                    key={loginId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${loginId}로 로그인`}
-                    disabled={qaPendingLoginId !== null}
-                    style={({ pressed }) => [
-                      styles.qaAccountButton,
-                      pressed && styles.pressed,
-                      qaPendingLoginId !== null &&
-                        !isPending &&
-                        styles.disabled,
-                    ]}
-                    onPress={() => void handleQaLogin(loginId)}
-                  >
-                    <Text style={styles.qaAccountButtonText}>
-                      {isPending ? "로그인 중" : `QA ${index + 1}`}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {localLoginOpen ? (
+              <View style={styles.localLoginForm}>
+                <TextInput
+                  accessibilityLabel="로컬 로그인 아이디"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  placeholder="아이디"
+                  placeholderTextColor={colors.neutral500}
+                  style={styles.localLoginInput}
+                  value={localLoginId}
+                  onChangeText={setLocalLoginId}
+                />
+                <TextInput
+                  accessibilityLabel="로컬 로그인 비밀번호"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="비밀번호"
+                  placeholderTextColor={colors.neutral500}
+                  secureTextEntry
+                  style={styles.localLoginInput}
+                  textContentType="password"
+                  value={localLoginPassword}
+                  onChangeText={setLocalLoginPassword}
+                  onSubmitEditing={() => void handleLocalLogin()}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="로컬 계정으로 로그인"
+                  disabled={localLoginPending}
+                  style={({ pressed }) => [
+                    styles.localLoginSubmit,
+                    pressed && styles.pressed,
+                    localLoginPending && styles.disabled,
+                  ]}
+                  onPress={() => void handleLocalLogin()}
+                >
+                  <Text style={styles.localLoginSubmitText}>
+                    {localLoginPending ? "로그인 중" : "로그인"}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         ) : null}
 
@@ -432,7 +464,9 @@ export function LoginScreen() {
               style={({ pressed }) => [
                 styles.onboardingPreviewButton,
                 config.isDevelopmentApi &&
-                  styles.onboardingPreviewButtonWithQa,
+                  (localLoginOpen
+                    ? styles.onboardingPreviewButtonWithLocalOpen
+                    : styles.onboardingPreviewButtonWithLocalClosed),
                 pressed && styles.pressed,
               ]}
               onPress={() => router.push("/onboarding/agreement")}
@@ -446,7 +480,10 @@ export function LoginScreen() {
               accessibilityLabel="페이지 확인하기"
               style={({ pressed }) => [
                 styles.homePreviewButton,
-                config.isDevelopmentApi && styles.homePreviewButtonWithQa,
+                config.isDevelopmentApi &&
+                  (localLoginOpen
+                    ? styles.homePreviewButtonWithLocalOpen
+                    : styles.homePreviewButtonWithLocalClosed),
                 pressed && styles.pressed,
               ]}
               onPress={() => {
@@ -513,8 +550,8 @@ const styles = StyleSheet.create({
     minHeight: 852,
     backgroundColor: colors.white,
   },
-  contentWithQaLogin: {
-    minHeight: 1010,
+  contentWithLocalLogin: {
+    minHeight: 1080,
   },
   logoFrame: {
     position: "absolute",
@@ -603,44 +640,55 @@ const styles = StyleSheet.create({
     width: 345,
     height: 52,
   },
-  qaLoginSection: {
+  localLoginSection: {
     position: "absolute",
     top: 750,
     left: 24,
     width: 345,
-    gap: 6,
+    gap: 12,
   },
-  qaLoginTitle: {
-    color: colors.neutral900,
+  localLoginToggle: {
+    width: 345,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: colors.primary400,
+  },
+  localLoginToggleText: {
+    color: colors.white,
     fontFamily: "Pretendard-SemiBold",
     fontSize: 14,
     lineHeight: 20,
-    textAlign: "center",
   },
-  qaLoginDescription: {
-    color: colors.neutral600,
+  localLoginForm: {
+    gap: 10,
+  },
+  localLoginInput: {
+    width: 345,
+    height: 48,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+    color: colors.neutral900,
     fontFamily: "Pretendard-Medium",
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: "center",
+    fontSize: 14,
   },
-  qaAccountRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  qaAccountButton: {
-    width: 64,
-    height: 36,
+  localLoginSubmit: {
+    width: 345,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: colors.primary400,
   },
-  qaAccountButtonText: {
+  localLoginSubmitText: {
     color: colors.white,
     fontFamily: "Pretendard-SemiBold",
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
   },
   onboardingPreviewButton: {
     position: "absolute",
@@ -655,8 +703,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.white,
   },
-  onboardingPreviewButtonWithQa: {
-    top: 874,
+  onboardingPreviewButtonWithLocalClosed: {
+    top: 814,
+  },
+  onboardingPreviewButtonWithLocalOpen: {
+    top: 960,
   },
   homePreviewButton: {
     position: "absolute",
@@ -671,8 +722,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.white,
   },
-  homePreviewButtonWithQa: {
-    top: 930,
+  homePreviewButtonWithLocalClosed: {
+    top: 870,
+  },
+  homePreviewButtonWithLocalOpen: {
+    top: 1016,
   },
   previewButtonText: {
     color: colors.primary400,
