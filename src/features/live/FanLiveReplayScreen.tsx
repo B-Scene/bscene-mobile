@@ -499,11 +499,11 @@ const styles = StyleSheet.create({
   },
   bandName: {
     ...textStyles.label1,
-    color: "#18181b",
+    color: colors.neutral900,
   },
   title: {
     ...textStyles.h4,
-    color: "#000000",
+    color: colors.neutral900,
     textAlign: "center",
   },
   controls: {

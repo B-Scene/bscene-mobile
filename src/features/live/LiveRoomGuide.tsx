@@ -268,6 +268,7 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
   );
 }
 
+// 7699:89476 P_라이브 방 _ 서비스설명(팬)
 function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -301,7 +302,13 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             },
           ]}
         >
-          <View style={[styles.exitPreview, { left: 321, top: 73 + topShift }]}>
+          <View
+            style={[
+              styles.exitPreview,
+              styles.fanGlow,
+              { left: 321, top: 73 + topShift },
+            ]}
+          >
             <Text style={styles.exitPreviewText}>나가기</Text>
           </View>
           <View style={[styles.closePreview, { top: 49 + topShift }]}>
@@ -317,8 +324,14 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             style={{ left: 334, top: 107 + topShift }}
           />
 
-          <View style={[styles.handlePreview, { left: 160, top: 431, width: 73 }]}>
-            <View style={styles.handle} />
+          <View
+            style={[
+              styles.handlePreview,
+              styles.fanGlow,
+              { left: 160, top: 431, width: 73 },
+            ]}
+          >
+            <View style={[styles.handle, styles.handleFan]} />
           </View>
           <Text
             numberOfLines={1}
@@ -328,7 +341,13 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
           </Text>
           <Arrow direction="up" height={18} style={{ left: 191, top: 476 }} />
 
-          <GuideAction icon="users" label="멤버" left={51} top={770 - bottomShift} />
+          <GuideAction
+            icon="users"
+            label="멤버"
+            left={51}
+            top={770 - bottomShift}
+            glowStyle={styles.fanGlow}
+          />
           <Text style={[styles.guideText, { left: 28, top: 680 - bottomShift, width: 96 }]}>
             라이브에 참여한{"\n"}밴드 멤버를{"\n"}확인할 수 있어요
           </Text>
@@ -345,7 +364,13 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
           </Text>
           <Arrow height={48} style={{ left: 191, top: 692 - bottomShift }} />
 
-          <GuideAction icon="chat" label="채팅" left={292} top={770 - bottomShift} />
+          <GuideAction
+            icon="chat"
+            label="채팅"
+            left={292}
+            top={770 - bottomShift}
+            glowStyle={styles.fanGlow}
+          />
           <Text style={[styles.guideText, { left: 271, top: 680 - bottomShift, width: 90 }]}>
             채팅으로{"\n"}밴드와 실시간으로{"\n"}소통할 수 있어요
           </Text>
@@ -377,6 +402,7 @@ function GuideAction({
   );
 }
 
+// 7699:88604 라이브 다시보기_서비스 안내 페이지
 export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -409,7 +435,7 @@ export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
             },
           ]}
         >
-          <View style={[styles.exitPreview, { left: 321, top: 73 }]}>
+          <View style={[styles.exitPreview, styles.fanGlow, { left: 321, top: 73 }]}>
             <Text style={styles.exitPreviewText}>나가기</Text>
           </View>
           <View style={styles.closePreview}>
@@ -546,6 +572,14 @@ const styles = StyleSheet.create({
   bandGlow: {
     boxShadow: "0px 0px 12px 0px rgba(251, 177, 14, 0.8)",
   },
+  fanGlow: {
+    boxShadow: "0px 0px 12px 0px rgba(240, 69, 121, 0.8)",
+  },
+  // 7699:89560 Header mixin tab — #D4D4D4 · opacity 85%
+  handleFan: {
+    backgroundColor: colors.neutral400,
+    opacity: 0.85,
+  },
   micPreview: {
     position: "absolute",
     width: 66,
@@ -568,9 +602,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 33,
-    backgroundColor: colors.white,
+    // 7699:89552 Group 16 — #FFF5F8 · glow 12px rgba(240,69,121,0.8)
+    backgroundColor: colors.primary0,
     opacity: 1,
-    boxShadow: "0px 0px 20px rgba(240, 69, 121, 0.7)",
+    boxShadow: "0px 0px 12px 0px rgba(240, 69, 121, 0.8)",
   },
   soundPreviewSolidFill: {
     position: "absolute",
@@ -579,7 +614,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: 33,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.primary0,
   },
   soundPreviewIcon: {
     zIndex: 1,

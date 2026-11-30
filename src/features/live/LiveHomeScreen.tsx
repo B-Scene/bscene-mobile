@@ -391,7 +391,7 @@ function FanLiveHome({
                       live.viewerCount ??
                       live.viewCount ??
                       0
-                    ).toLocaleString()}명 시청 중`}
+                    ).toLocaleString()}명 청취 중`}
                   />
                 ))
               )}
@@ -653,12 +653,12 @@ function ReplayPreviewCard({
           />
         ) : (
           <View style={styles.replayFallback}>
-            <AppIcon name="bandDefaultProfile" size={100} />
+            <AppIcon name="bandDefaultProfile" size={110} />
           </View>
         )}
 
         <View style={styles.replayDuration}>
-          <Text style={styles.replayDurationText}>
+          <Text numberOfLines={1} style={styles.replayDurationText}>
             {formatReplayDuration(
               replay.durationSeconds ?? replay.durationSec,
             )}
@@ -666,25 +666,27 @@ function ReplayPreviewCard({
         </View>
       </View>
 
-      <Text numberOfLines={1} style={styles.replayTitle}>
-        {replay.title}
-      </Text>
-
-      <Text numberOfLines={1} style={styles.replayBand}>
-        {replay.bandName}
-      </Text>
-
-      <View style={styles.replayMetaRow}>
-        <View style={styles.replayViewsSlot}>
-          <Image
-            source={require("../../../assets/images/live/live-a-views-9.svg")}
-            style={styles.replayViewsIcon}
-            contentFit="contain"
-          />
-        </View>
-        <Text style={styles.replayMetaText}>
-          {replay.viewCount.toLocaleString()}
+      <View style={styles.replayInfo}>
+        <Text numberOfLines={1} style={styles.replayTitle}>
+          {replay.title}
         </Text>
+
+        <Text numberOfLines={1} style={styles.replayBand}>
+          {replay.bandName}
+        </Text>
+
+        <View style={styles.replayMetaRow}>
+          <View style={styles.replayViewsSlot}>
+            <Image
+              source={require("../../../assets/images/live/live-a-views-10.svg")}
+              style={styles.replayViewsIcon}
+              contentFit="contain"
+            />
+          </View>
+          <Text style={styles.replayMetaText}>
+            {replay.viewCount.toLocaleString()}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -1141,15 +1143,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22.5,
   },
 
+  // Figma 11/13 팬모드 홈 다시보기 카드(7699:88897): 110 폭, 썸네일 68, 정보 gap 2
   replayCard: {
-    width: 100,
+    width: 110,
     flexShrink: 0,
-    gap: 5,
+    gap: 8,
   },
 
   replayThumb: {
-    width: 100,
-    height: 62,
+    width: 110,
+    height: 68,
     overflow: "hidden",
     borderRadius: 12,
     backgroundColor: colors.neutral200,
@@ -1170,8 +1173,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 7,
     bottom: 5,
-    width: 30,
-    height: 8,
+    width: 49,
+    height: 13,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -1180,44 +1183,44 @@ const styles = StyleSheet.create({
   },
 
   replayDurationText: {
-    // Figma: Pretendard Medium 5/6, letterSpacing 0.25 (theme 토큰 없음)
-    fontSize: 5,
-    fontWeight: "500",
-    lineHeight: 6,
-    letterSpacing: 0.25,
+    ...textStyles.body5,
     color: colors.white,
   },
 
+  replayInfo: {
+    gap: 2,
+  },
+
   replayTitle: {
-    ...textStyles.body4,
-    color: "#000000",
+    ...textStyles.body1,
+    color: colors.neutral900,
   },
 
   replayBand: {
-    ...textStyles.body5,
+    ...textStyles.caption2,
     color: colors.neutral500,
   },
 
   replayMetaRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 3,
+    alignItems: "center",
+    gap: 4,
   },
 
   replayViewsSlot: {
-    width: 9,
-    height: 9,
+    width: 10,
+    height: 10,
     alignItems: "center",
     justifyContent: "center",
   },
 
   replayViewsIcon: {
-    width: 7.41,
-    height: 7.43,
+    width: 8.24,
+    height: 8.25,
   },
 
   replayMetaText: {
-    ...textStyles.caption4,
+    ...textStyles.body5,
     color: colors.neutral500,
   },
 

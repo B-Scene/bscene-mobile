@@ -373,7 +373,9 @@ export function LiveRoomChatList({
           if (!didDragRef.current) onToggleExpanded();
         }}
       >
-        <View style={styles.chatHandle} />
+        <View
+          style={[styles.chatHandle, tone === "fan" && styles.chatHandleFan]}
+        />
       </View>
 
       {messages.length === 0 && tone === "fan" ? (
@@ -1074,8 +1076,9 @@ const styles = StyleSheet.create({
   chatAreaBand: {
     backgroundColor: "rgba(254, 242, 215, 0.8)",
   },
+  // 7699:89659 BG_Yellow — #FFF5F8 · opacity 85%
   chatAreaFan: {
-    backgroundColor: "rgba(255, 245, 248, 0.7)",
+    backgroundColor: "rgba(255, 245, 248, 0.85)",
   },
   chatList: {
     alignSelf: "center",
@@ -1097,6 +1100,10 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 4,
     backgroundColor: colors.neutral400,
+  },
+  // Header mixin(85%) inside BG_Yellow(85%) → effective 72%
+  chatHandleFan: {
+    opacity: 0.72,
   },
   chatRow: {
     flexDirection: "row",
@@ -1317,7 +1324,8 @@ const styles = StyleSheet.create({
   },
   centerButtonFan: {
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
+    // 7699:89659 Group 15 — Ellipse fill #FFF5F8
+    backgroundColor: colors.primary0,
     opacity: 1,
     boxShadow: "0px 0px 20px 0px rgba(240, 69, 121, 0.5)",
   },
@@ -1328,7 +1336,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: 33,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.primary0,
   },
   centerButtonIcon: {
     zIndex: 1,
