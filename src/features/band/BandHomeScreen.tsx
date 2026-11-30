@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   Image,
@@ -17,6 +17,12 @@ import Svg, {
   Path,
 } from "react-native-svg";
 
+import {
+  FanEntryGuide,
+  useFanEntryGuide,
+  useFanGuideAnchor,
+  type FanGuideAnchor,
+} from "@/features/fan/FanEntryGuide";
 import {
   BSceneLogo,
 } from "@/features/onboarding/BSceneBrandAssets";
@@ -322,6 +328,81 @@ export function BandHomeScreen() {
       );
     };
 
+  const hasBand =
+    Boolean(bandId && band);
+
+  // 밴드모드 첫 진입 서비스 설명(피그마 P_밴드모드 첫화면_서비스 설명).
+  const swapAnchor =
+    useFanGuideAnchor();
+  const registrationAnchor =
+    useFanGuideAnchor();
+  const bandCreateAnchor =
+    useFanGuideAnchor();
+  const [
+    guideTargetsLaidOut,
+    setGuideTargetsLaidOut,
+  ] =
+    useState(false);
+
+  const guide =
+    useFanEntryGuide(
+      "band",
+      guideTargetsLaidOut &&
+        !isLoading &&
+        !isError &&
+        !isModeSwitchOpen,
+      false,
+    );
+
+  const guideSteps =
+    useMemo(() => {
+      const spots = [
+        {
+          anchor: swapAnchor,
+          padding: 7,
+          radius: 19,
+          labelPosition: "below",
+          label: "팬 모드와 밴드 모드를\n전환할 수 있어요",
+          labelWidth: 120,
+          labelOffsetX: 32,
+          labelOffsetY: 8,
+          arrowOffsetY: 1,
+          circleIcon: "swap",
+        },
+        {
+          anchor: registrationAnchor,
+          padding: 12,
+          radius: 12,
+          glowBlur: 6,
+          labelPosition: "below",
+          label: "밴드의 콘텐츠, 공연 일정, 음원을\n등록하고 홍보할 수 있어요",
+          labelWidth: 180,
+          labelOffsetY: 8,
+          arrowOffsetY: 1,
+        },
+        ...(hasBand
+          ? []
+          : [
+              {
+                anchor: bandCreateAnchor,
+                radius: 8,
+                labelPosition: "below",
+                label: "밴드를 등록하고\n밴드 공간을 만들어보세요!",
+                labelWidth: 150,
+                labelOffsetY: 8,
+                arrowOffsetY: 1,
+              } as const,
+            ]),
+      ] as const;
+
+      return [spots];
+    }, [
+      bandCreateAnchor,
+      hasBand,
+      registrationAnchor,
+      swapAnchor,
+    ]);
+
   return (
     <SafeAreaView
       edges={["top"]}
@@ -336,11 +417,17 @@ export function BandHomeScreen() {
         onModeSwitch={() =>
           setIsModeSwitchOpen(true)
         }
+        swapAnchor={
+          swapAnchor
+        }
       />
 
       <ScrollView
         showsVerticalScrollIndicator={
           false
+        }
+        scrollEnabled={
+          !guide.open
         }
         contentContainerStyle={
           styles.scrollContent
@@ -394,6 +481,13 @@ export function BandHomeScreen() {
             />
 
             <View
+              ref={
+                registrationAnchor
+              }
+              collapsable={false}
+              onLayout={() =>
+                setGuideTargetsLaidOut(true)
+              }
               style={
                 styles.registrationButtons
               }
@@ -524,6 +618,15 @@ export function BandHomeScreen() {
             onTabChange={
               setActiveTab
             }
+            registrationAnchor={
+              registrationAnchor
+            }
+            bandCreateAnchor={
+              bandCreateAnchor
+            }
+            onGuideTargetsLayout={() =>
+              setGuideTargetsLaidOut(true)
+            }
           />
         )}
       </ScrollView>
@@ -538,6 +641,20 @@ export function BandHomeScreen() {
           )
         }
       />
+
+      {guide.open ? (
+        <FanEntryGuide
+          tone="band"
+          title="밴드 모드 안내"
+          showClose
+          steps={
+            guideSteps
+          }
+          onClose={
+            guide.dismiss
+          }
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -545,11 +662,14 @@ export function BandHomeScreen() {
 function HomeHeader({
   hasUnreadNotification,
   onModeSwitch,
+  swapAnchor,
 }: {
   hasUnreadNotification:
     boolean;
   onModeSwitch:
     () => void;
+  swapAnchor:
+    FanGuideAnchor;
 }) {
   return (
     <View
@@ -558,6 +678,10 @@ function HomeHeader({
       }
     >
       <Pressable
+        ref={
+          swapAnchor
+        }
+        collapsable={false}
         accessibilityRole="button"
         accessibilityLabel="모드 전환"
         hitSlop={12}
@@ -1807,12 +1931,15 @@ function EmptyState({
   description,
   actionLabel,
   onAction,
+  actionAnchor,
 }: {
   title: string;
   description: string;
   actionLabel: string;
   onAction:
     () => void;
+  actionAnchor?:
+    FanGuideAnchor;
 }) {
   return (
     <View
@@ -1837,6 +1964,11 @@ function EmptyState({
       </Text>
 
       <Pressable
+        ref={
+          actionAnchor
+        }
+        collapsable={false}
+        accessibilityRole="button"
         style={
           styles.emptyButton
         }
@@ -1861,6 +1993,9 @@ function EmptyState({
 function NoBandState({
   activeTab,
   onTabChange,
+  registrationAnchor,
+  bandCreateAnchor,
+  onGuideTargetsLayout,
 }: {
   activeTab:
     BandHomeTab;
@@ -1869,6 +2004,12 @@ function NoBandState({
       tab:
         BandHomeTab,
     ) => void;
+  registrationAnchor:
+    FanGuideAnchor;
+  bandCreateAnchor:
+    FanGuideAnchor;
+  onGuideTargetsLayout:
+    () => void;
 }) {
   const openBandCreate =
     () => {
@@ -1923,6 +2064,13 @@ function NoBandState({
       />
 
       <View
+        ref={
+          registrationAnchor
+        }
+        collapsable={false}
+        onLayout={
+          onGuideTargetsLayout
+        }
         style={
           styles.registrationButtons
         }
@@ -1971,6 +2119,9 @@ function NoBandState({
           actionLabel="밴드 등록하기"
           onAction={
             openBandCreate
+          }
+          actionAnchor={
+            bandCreateAnchor
           }
         />
       </View>
