@@ -24,6 +24,7 @@ import {
   useAppleLoginChallenge,
   useAppleMobileLogin,
   useKakaoMobileLogin,
+  useLogin,
 } from "@/hooks/api/auth/useAuth";
 import { config } from "@/shared/constants/config";
 import { colors } from "@/shared/constants/theme";
@@ -40,6 +41,11 @@ import type { MobileOAuthResponse } from "@/types/auth/auth";
 WebBrowser.maybeCompleteAuthSession();
 
 type OAuthProvider = RecentOAuthProvider;
+
+const QA_LOGIN_IDS = Array.from(
+  { length: 5 },
+  (_, index) => `qa${index + 1}@bscene.test`,
+);
 
 const NATIVE_OAUTH_REDIRECT_ORIGIN = "bscenemobile://";
 const NATIVE_OAUTH_CALLBACK_URL = "bscenemobile://oauth/callback";
@@ -71,8 +77,11 @@ export function LoginScreen() {
   const kakaoLoginMutation = useKakaoMobileLogin();
   const appleChallengeMutation = useAppleLoginChallenge();
   const appleLoginMutation = useAppleMobileLogin();
+  const qaLoginMutation = useLogin();
+  const [qaPendingLoginId, setQaPendingLoginId] = useState<string | null>(null);
   const setSession = useAuthStore((state) => state.setSession);
   const enableDesignPreview = useDesignPreviewStore((state) => state.enable);
+  const disableDesignPreview = useDesignPreviewStore((state) => state.disable);
   const setMode = useModeStore((state) => state.setMode);
   const setOAuthSignup = useOAuthSignupStore(
     (state) => state.setOAuthSignup,
@@ -153,6 +162,7 @@ export function LoginScreen() {
       throw new Error("로그인 토큰을 받지 못했습니다.");
     }
 
+    disableDesignPreview();
     await setSession(data.token);
     await secureTokenStorage.setLastOAuthProvider(provider);
     setRecentProvider(provider);
@@ -162,6 +172,47 @@ export function LoginScreen() {
       : "/onboarding/agreement";
 
     router.replace(nextPath as Parameters<typeof router.replace>[0]);
+  };
+
+  const handleQaLogin = async (loginId: string) => {
+    if (!config.isDevelopmentApi || qaPendingLoginId) return;
+
+    const password = config.qaLoginPassword.trim();
+
+    if (!password) {
+      Alert.alert(
+        "QA 로그인 설정 필요",
+        "EXPO_PUBLIC_QA_LOGIN_PASSWORD를 .env에 설정해 주세요.",
+      );
+      return;
+    }
+
+    setQaPendingLoginId(loginId);
+
+    try {
+      const session = await qaLoginMutation.mutateAsync({
+        loginId,
+        password,
+      });
+
+      disableDesignPreview();
+      await setSession(session);
+
+      const nextPath = session.user.onboardingCompleted
+        ? getHomePathForMode(session.user.currentMode)
+        : "/onboarding/agreement";
+
+      router.replace(nextPath as Parameters<typeof router.replace>[0]);
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "개발 서버 로그인에 실패했어요.";
+
+      Alert.alert("QA 로그인 실패", message);
+    } finally {
+      setQaPendingLoginId(null);
+    }
   };
 
   const handleKakaoLogin = async () => {
@@ -264,7 +315,12 @@ export function LoginScreen() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.content}>
+      <View
+        style={[
+          styles.content,
+          config.isDevelopmentApi && styles.contentWithQaLogin,
+        ]}
+      >
         <View style={styles.logoFrame}>
           <Image
             source={require("../../../assets/images/auth/login-logo.svg")}
@@ -333,6 +389,41 @@ export function LoginScreen() {
           <RecentLoginBubble provider="apple" />
         ) : null}
 
+        {config.isDevelopmentApi ? (
+          <View style={styles.qaLoginSection}>
+            <Text style={styles.qaLoginTitle}>개발 서버 QA 로그인</Text>
+            <Text style={styles.qaLoginDescription}>
+              테스트할 계정을 선택해 주세요
+            </Text>
+            <View style={styles.qaAccountRow}>
+              {QA_LOGIN_IDS.map((loginId, index) => {
+                const isPending = qaPendingLoginId === loginId;
+
+                return (
+                  <Pressable
+                    key={loginId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${loginId}로 로그인`}
+                    disabled={qaPendingLoginId !== null}
+                    style={({ pressed }) => [
+                      styles.qaAccountButton,
+                      pressed && styles.pressed,
+                      qaPendingLoginId !== null &&
+                        !isPending &&
+                        styles.disabled,
+                    ]}
+                    onPress={() => void handleQaLogin(loginId)}
+                  >
+                    <Text style={styles.qaAccountButtonText}>
+                      {isPending ? "로그인 중" : `QA ${index + 1}`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
         {__DEV__ ? (
           <>
             <Pressable
@@ -340,6 +431,8 @@ export function LoginScreen() {
               accessibilityLabel="온보딩 화면 확인하기"
               style={({ pressed }) => [
                 styles.onboardingPreviewButton,
+                config.isDevelopmentApi &&
+                  styles.onboardingPreviewButtonWithQa,
                 pressed && styles.pressed,
               ]}
               onPress={() => router.push("/onboarding/agreement")}
@@ -353,6 +446,7 @@ export function LoginScreen() {
               accessibilityLabel="페이지 확인하기"
               style={({ pressed }) => [
                 styles.homePreviewButton,
+                config.isDevelopmentApi && styles.homePreviewButtonWithQa,
                 pressed && styles.pressed,
               ]}
               onPress={() => {
@@ -418,6 +512,9 @@ const styles = StyleSheet.create({
     maxWidth: 393,
     minHeight: 852,
     backgroundColor: colors.white,
+  },
+  contentWithQaLogin: {
+    minHeight: 1010,
   },
   logoFrame: {
     position: "absolute",
@@ -506,6 +603,45 @@ const styles = StyleSheet.create({
     width: 345,
     height: 52,
   },
+  qaLoginSection: {
+    position: "absolute",
+    top: 750,
+    left: 24,
+    width: 345,
+    gap: 6,
+  },
+  qaLoginTitle: {
+    color: colors.neutral900,
+    fontFamily: "Pretendard-SemiBold",
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+  },
+  qaLoginDescription: {
+    color: colors.neutral600,
+    fontFamily: "Pretendard-Medium",
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: "center",
+  },
+  qaAccountRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  qaAccountButton: {
+    width: 64,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: colors.primary400,
+  },
+  qaAccountButtonText: {
+    color: colors.white,
+    fontFamily: "Pretendard-SemiBold",
+    fontSize: 11,
+    lineHeight: 16,
+  },
   onboardingPreviewButton: {
     position: "absolute",
     top: 742,
@@ -519,6 +655,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.white,
   },
+  onboardingPreviewButtonWithQa: {
+    top: 874,
+  },
   homePreviewButton: {
     position: "absolute",
     top: 798,
@@ -531,6 +670,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.white,
+  },
+  homePreviewButtonWithQa: {
+    top: 930,
   },
   previewButtonText: {
     color: colors.primary400,
