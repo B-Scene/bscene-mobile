@@ -1,22 +1,26 @@
+import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AppIcon } from "@/shared/components/AppIcon";
+import { LiveAlarmBellIcon } from "@/features/live/icons/LiveAlarmBellIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
-import { colors, textStyles } from "@/shared/constants/theme";
+import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type { LiveNowItem, ScheduledLiveItem } from "@/types/live/live";
 
+const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
+
+// Figma 표기: "5.28. (화) 오후 8:00"
 export const formatScheduledAt = (value: string) => {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) return value;
 
-  return date.toLocaleString("ko-KR", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const hours = date.getHours();
+  const meridiem = hours < 12 ? "오전" : "오후";
+  const displayHour = hours % 12 === 0 ? 12 : hours % 12;
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+
+  return `${date.getMonth() + 1}.${date.getDate()}. (${WEEKDAY_LABELS[date.getDay()]}) ${meridiem} ${displayHour}:${minutes}`;
 };
 
 export const formatReplayDuration = (totalSeconds?: number) => {
@@ -57,14 +61,20 @@ export function FanLiveNowCard({
       </View>
 
       <View style={styles.liveInfo}>
-        <Text numberOfLines={1} style={styles.title}>
-          {live.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.bandName}>
-          {live.bandName}
-        </Text>
+        <View>
+          <Text numberOfLines={1} style={styles.title}>
+            {live.title}
+          </Text>
+          <Text numberOfLines={1} style={styles.bandName}>
+            {live.bandName}
+          </Text>
+        </View>
         <View style={styles.listenerRow}>
-          <AppIcon name="headsetPink" width={12} height={13} />
+          <Image
+            source={require("../../../assets/images/live/live-a-headset-pink.svg")}
+            style={styles.headsetIcon}
+            contentFit="contain"
+          />
           <Text numberOfLines={1} style={styles.listenerText}>
             {listenerLabel}
           </Text>
@@ -100,12 +110,14 @@ export function FanScheduledCard({
       />
 
       <View style={styles.scheduledInfo}>
-        <Text numberOfLines={1} style={styles.title}>
-          {live.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.scheduledBand}>
-          {live.bandName}
-        </Text>
+        <View>
+          <Text numberOfLines={1} style={styles.title}>
+            {live.title}
+          </Text>
+          <Text numberOfLines={1} style={styles.scheduledBand}>
+            {live.bandName}
+          </Text>
+        </View>
         <Text numberOfLines={1} style={styles.scheduledAt}>
           {formatScheduledAt(live.scheduledAt)}
         </Text>
@@ -123,8 +135,10 @@ export function FanScheduledCard({
           ]}
           onPress={onToggleNotification}
         >
-          <AppIcon name="notification" size={notified ? 14 : 18} />
-          <Text style={notified ? styles.alarmTextCompact : styles.alarmText}>
+          <View style={styles.bellSlot}>
+            <LiveAlarmBellIcon active={notified} />
+          </View>
+          <Text style={styles.alarmText}>
             {notified ? "알림 받는 중" : "알림 받기"}
           </Text>
         </Pressable>
@@ -139,31 +153,33 @@ const styles = StyleSheet.create({
     height: 86,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    boxShadow: "0px 4px 8px 0px rgba(20, 20, 20, 0.1)",
+    paddingVertical: 9,
+    ...shadows.card,
   },
   scheduledCard: {
-    gap: 10,
+    gap: 16,
+    paddingVertical: 12,
   },
   profileGlow: {
     width: 62,
     height: 62,
     flexShrink: 0,
     borderRadius: 31,
+    marginBottom: 5,
     boxShadow: "0px 0px 18px 0px rgba(240, 69, 121, 0.8)",
   },
   liveBadge: {
     position: "absolute",
     left: 17.5,
-    bottom: -2,
+    bottom: -5,
     width: 27,
     height: 12,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
+    borderRadius: 30,
     backgroundColor: colors.primary400,
   },
   liveBadgeText: {
@@ -173,7 +189,8 @@ const styles = StyleSheet.create({
   liveInfo: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 10,
+    gap: 5,
+    marginLeft: 16,
     paddingRight: 66,
   },
   title: {
@@ -183,30 +200,32 @@ const styles = StyleSheet.create({
   bandName: {
     ...textStyles.caption2,
     color: colors.neutral700,
-    marginTop: 2,
   },
   listenerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 4,
+    gap: 4,
+  },
+  headsetIcon: {
+    width: 16,
+    height: 16,
   },
   listenerText: {
     ...textStyles.caption2,
     flexShrink: 1,
-    color: colors.primary400,
+    color: colors.primary300,
   },
   enterButton: {
     position: "absolute",
     right: 16,
-    bottom: 12,
+    bottom: 9,
     width: 51,
     height: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.primary400,
-    borderRadius: 999,
+    borderRadius: 100,
     backgroundColor: colors.white,
   },
   enterText: {
@@ -215,18 +234,16 @@ const styles = StyleSheet.create({
   },
   scheduledInfo: {
     flex: 1,
-    height: 62,
     minWidth: 0,
+    gap: 5,
   },
   scheduledBand: {
-    ...textStyles.body5,
+    ...textStyles.caption2,
     color: colors.neutral700,
-    marginTop: 3,
   },
   scheduledAt: {
-    ...textStyles.body5,
+    ...textStyles.caption2,
     color: colors.primary300,
-    marginTop: 3,
   },
   alarmButton: {
     width: 81,
@@ -238,26 +255,28 @@ const styles = StyleSheet.create({
     gap: 4,
     borderWidth: 1,
     borderRadius: 100,
+    paddingHorizontal: 8,
   },
   alarmSoft: {
+    width: 93,
     borderColor: "transparent",
     backgroundColor: colors.primary50,
-    paddingHorizontal: 2,
   },
   alarmOutline: {
     borderColor: colors.primary400,
     backgroundColor: colors.white,
-    paddingHorizontal: 4,
   },
   alarmDisabled: {
     opacity: 0.6,
   },
+  bellSlot: {
+    width: 10,
+    height: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   alarmText: {
     ...textStyles.caption3,
-    color: colors.primary400,
-  },
-  alarmTextCompact: {
-    ...textStyles.body5,
     color: colors.primary400,
   },
 });

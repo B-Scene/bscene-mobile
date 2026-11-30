@@ -82,7 +82,7 @@ export function LiveCoHostSelector({
           setIsOpen(true)
         }
       >
-        <AppIcon name="coHostIcon" size={36} />
+        <AppIcon name="coHostIcon" size={35} />
 
         <View style={styles.cardText}>
           <Text style={styles.cardTitle}>
@@ -93,7 +93,11 @@ export function LiveCoHostSelector({
           </Text>
         </View>
 
-        <Text style={styles.chevron}>›</Text>
+        <AppIcon
+          name="homeArrowRight"
+          width={8}
+          height={15}
+        />
       </Pressable>
 
       {isLoading ? (
@@ -123,7 +127,7 @@ export function LiveCoHostSelector({
               >
                 <AppIcon
                   name="closeHeader"
-                  size={28}
+                  size={24}
                 />
               </Pressable>
             }
@@ -203,7 +207,7 @@ function CandidateRow({
         imageUrl={
           candidate.bandMemberProfileImageUrl
         }
-        size={36}
+        size={38}
         variant="band"
       />
 
@@ -259,17 +263,17 @@ function CandidateRow({
 const styles =
   StyleSheet.create({
     card: {
-      minHeight: 64,
+      minHeight: 65,
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      borderRadius: 14,
+      gap: 20,
+      borderRadius: 12,
       backgroundColor:
         colors.white,
       paddingHorizontal: 18,
-      paddingVertical: 8,
+      paddingVertical: 12,
       boxShadow:
-        "0px 4px 15px 0px rgba(20, 20, 20, 0.08)",
+        "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
     },
 
     pressed: {
@@ -278,7 +282,7 @@ const styles =
 
     cardText: {
       flex: 1,
-      gap: 2,
+      gap: 6,
     },
 
     cardTitle: {
@@ -291,13 +295,6 @@ const styles =
       ...textStyles.caption2,
       color:
         colors.neutral600,
-    },
-
-    chevron: {
-      color:
-        colors.neutral300,
-      fontSize: 32,
-      lineHeight: 32,
     },
 
     countLoading: {
@@ -323,14 +320,15 @@ const styles =
     },
 
     modalHeader: {
-      height: 52,
-      paddingHorizontal: 20,
+      paddingLeft: 15,
+      paddingRight: 20,
     },
 
     list: {
-      gap: 16,
-      paddingHorizontal: 28,
-      paddingTop: 36,
+      gap: 12,
+      paddingHorizontal: 31.5,
+      paddingTop: 34,
+      paddingBottom: 12,
     },
 
     message: {
@@ -356,14 +354,14 @@ const styles =
       borderRadius: 8,
       backgroundColor:
         colors.white,
-      paddingHorizontal: 12,
+      padding: 12,
       boxShadow:
-        "0px 0px 8px 0px rgba(20, 20, 20, 0.08)",
+        "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
     },
 
     rowText: {
       flex: 1,
-      gap: 2,
+      gap: 3,
       marginLeft: 12,
     },
 
@@ -388,7 +386,9 @@ const styles =
     inviteLabel: {
       ...textStyles.caption3,
       color:
-        colors.secondary500,
+        colors.error,
+      minWidth: 42,
+      textAlign: "right",
     },
 
     inviteLabelSelected: {
@@ -399,22 +399,20 @@ const styles =
     footer: {
       paddingHorizontal: 20,
       paddingTop: 12,
-      paddingBottom: 20,
+      paddingBottom: 46,
     },
 
     confirmButton: {
       height: 52,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor:
         colors.secondary500,
-      boxShadow:
-        "0px 4px 12px 0px rgba(251, 177, 14, 0.24)",
     },
 
     confirmText: {
-      ...textStyles.label2,
+      ...textStyles.label1,
       color:
         colors.white,
     },

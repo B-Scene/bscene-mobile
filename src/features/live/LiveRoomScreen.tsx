@@ -88,6 +88,12 @@ import {
 import { LiveRoomStartGuide } from "@/features/live/LiveRoomStartGuide";
 
 import {
+    getLiveDurationSec,
+    LiveEndResult,
+    type LiveEndSummary,
+} from "@/features/live/LiveEndResult";
+
+import {
     liveDesignPreviewMessages,
     liveDesignPreviewRoom,
 } from "@/features/live/liveDesignPreview";
@@ -335,6 +341,16 @@ export function LiveRoomScreen({
     isStartGuideVisible,
     setIsStartGuideVisible,
   ] = useState(true);
+
+  const [
+    endSummary,
+    setEndSummary,
+  ] = useState<LiveEndSummary | null>(
+    null,
+  );
+
+  const hasShownEndSummaryRef =
+    useRef(false);
 
   const isMicMutedRef =
     useRef(true);
@@ -723,6 +739,12 @@ export function LiveRoomScreen({
       },
 
       onEnded: () => {
+        if (
+          hasShownEndSummaryRef.current
+        ) {
+          return;
+        }
+
         Alert.alert(
           "라이브 종료",
           "라이브가 종료되었어요.",
@@ -1079,7 +1101,42 @@ export function LiveRoomScreen({
 
   const exitLive =
     useCallback(async () => {
+      const showEndSummary = (
+        endedAt?: string | null,
+      ) => {
+        if (
+          mode !== "band" ||
+          !isOwner ||
+          !live
+        ) {
+          return false;
+        }
+
+        hasShownEndSummaryRef.current =
+          true;
+
+        setEndSummary({
+          title: live.title,
+          durationSec:
+            getLiveDurationSec(
+              live.startedAt,
+              endedAt,
+            ),
+          // 누적 청취자 수는 LiveEndResult 에서 서버 요약(GET /lives/{id}/summary)으로 채운다.
+          totalListeners: null,
+        });
+
+        setMediaConnected(false);
+        setLive(null);
+
+        return true;
+      };
+
       if (isDesignPreview) {
+        if (showEndSummary()) {
+          return;
+        }
+
         router.replace(
           `/${mode}/live` as Parameters<
             typeof router.replace
@@ -1095,11 +1152,20 @@ export function LiveRoomScreen({
         return;
       }
 
+      let endedAt:
+        | string
+        | null = null;
+
       try {
         if (isOwner) {
-          await closeMutation.mutateAsync(
-            liveId,
-          );
+          const closed =
+            await closeMutation.mutateAsync(
+              liveId,
+            );
+
+          endedAt =
+            closed?.endedAt ??
+            null;
         } else {
           await leaveMutation.mutateAsync(
             liveId,
@@ -1121,6 +1187,12 @@ export function LiveRoomScreen({
 
       audioPlayer.pause();
 
+      if (
+        showEndSummary(endedAt)
+      ) {
+        return;
+      }
+
       router.replace(
         `/${mode}/live` as Parameters<
           typeof router.replace
@@ -1132,6 +1204,7 @@ export function LiveRoomScreen({
       isOwner,
       isDesignPreview,
       leaveMutation,
+      live,
       liveId,
       mode,
     ]);
@@ -1178,8 +1251,9 @@ export function LiveRoomScreen({
 
   const liveRoomGuide =
     useLiveRoomGuide(
-      mode === "fan" && Boolean(live),
+      Boolean(live) && (mode === "fan" || isOwner),
       isDesignPreview,
+      mode,
     );
 
   const confirmExitLive =
@@ -1204,6 +1278,16 @@ export function LiveRoomScreen({
       BackHandler.addEventListener(
         "hardwareBackPress",
         () => {
+          if (endSummary) {
+            router.replace(
+              `/${mode}/live` as Parameters<
+                typeof router.replace
+              >[0],
+            );
+
+            return true;
+          }
+
           if (!live) {
             return false;
           }
@@ -1218,7 +1302,9 @@ export function LiveRoomScreen({
     };
   }, [
     confirmExitLive,
+    endSummary,
     live,
+    mode,
   ]);
 
   const requestCoHost =
@@ -1397,6 +1483,22 @@ export function LiveRoomScreen({
         ),
       [messages],
     );
+
+  if (endSummary) {
+    return (
+      <LiveEndResult
+        liveId={liveId}
+        summary={endSummary}
+        onGoLiveTab={() =>
+          router.replace(
+            `/${mode}/live` as Parameters<
+              typeof router.replace
+            >[0],
+          )
+        }
+      />
+    );
+  }
 
   if (
     isInvitePending &&
@@ -1815,7 +1917,10 @@ export function LiveRoomScreen({
       />
 
       {liveRoomGuide.open ? (
-        <LiveRoomGuide onClose={liveRoomGuide.dismiss} />
+        <LiveRoomGuide
+          tone={mode}
+          onClose={liveRoomGuide.dismiss}
+        />
       ) : null}
 
       <ConfirmModal
@@ -1832,12 +1937,12 @@ export function LiveRoomScreen({
         }
         description={
           isOwner
-            ? "라이브를 종료하면 청취자들도\n자동으로 나가게 돼요."
+            ? "라이브를 종료하면 청취자들이\n자동으로 퇴장해요"
             : "진행 중인 라이브에서 나가게 돼요.\n언제든 다시 입장할 수 있어요."
         }
         confirmLabel={
           isOwner
-            ? "종료"
+            ? "확인"
             : "나가기"
         }
         onCancel={() =>

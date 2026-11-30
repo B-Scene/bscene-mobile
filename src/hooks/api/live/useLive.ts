@@ -17,8 +17,10 @@ import {
     getReplayPlayback,
     getScheduledLiveList,
     getLiveHome,
+    getLiveSummary,
     leaveLive,
     requestCoHostUpgrade,
+    requestLiveReplay,
     respondCoHostInvitation,
     toggleLiveAlarm,
     updateLiveReservation,
@@ -91,7 +93,64 @@ export const liveKeys = {
     "reservation",
     liveId,
   ] as const,
+
+  summary: (
+    liveId: number | null,
+  ) => [
+    ...liveKeys.all,
+    "summary",
+    liveId,
+  ] as const,
 };
+
+export const useLiveSummaryQuery =
+  (
+    liveId: number | null,
+  ) => {
+    return useQuery({
+      queryKey:
+        liveKeys.summary(
+          liveId,
+        ),
+      queryFn: () =>
+        getLiveSummary(
+          liveId as number,
+        ),
+      enabled:
+        liveId !== null,
+      staleTime: 0,
+      refetchOnWindowFocus: false,
+    });
+  };
+
+export const useRequestLiveReplayMutation =
+  () => {
+    const queryClient =
+      useQueryClient();
+
+    return useMutation({
+      mutationFn:
+        requestLiveReplay,
+      onSuccess: (
+        _,
+        liveId,
+      ) => {
+        void queryClient.invalidateQueries({
+          queryKey:
+            liveKeys.replayPlayback(
+              liveId,
+            ),
+        });
+
+        void queryClient.invalidateQueries({
+          queryKey: [
+            ...liveKeys.all,
+            "replays",
+          ],
+        });
+      },
+    });
+  };
 
 export const useLiveHomeQuery =
   (enabled = true) => {

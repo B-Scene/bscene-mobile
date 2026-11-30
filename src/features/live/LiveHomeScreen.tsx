@@ -1,17 +1,14 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-
-import LiveActiveIcon from "@/features/live/icons/LiveActiveIcon";
-import LiveBadgeIcon from "@/features/live/icons/LiveBadgeIcon";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-
 
 import { BandLiveStartCard } from "@/features/live/BandLiveStartCard";
 import {
@@ -29,7 +26,7 @@ import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
-import { colors, textStyles } from "@/shared/constants/theme";
+import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import type {
   LiveNowItem,
@@ -394,7 +391,7 @@ function FanLiveHome({
                       live.viewerCount ??
                       live.viewCount ??
                       0
-                    ).toLocaleString()}명 시청 중`}
+                    ).toLocaleString()}명 청취 중`}
                   />
                 ))
               )}
@@ -412,14 +409,19 @@ function FanLiveHome({
             />
 
             {data.replays.length > 0 ? (
-              <View style={styles.replayRow}>
-                {data.replays.slice(0, 3).map((replay) => (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.replayScroll}
+                contentContainerStyle={styles.replayRow}
+              >
+                {data.replays.map((replay) => (
                   <ReplayPreviewCard
                     key={replay.liveId}
                     replay={replay}
                   />
                 ))}
-              </View>
+              </ScrollView>
             ) : (
               <Text style={styles.fanEmpty}>다시보기가 없어요.</Text>
             )}
@@ -524,30 +526,32 @@ function BandLiveNowCard({ live }: { live: LiveNowItem }) {
 
   return (
     <View style={styles.bandLiveCard}>
-<View style={styles.liveProfileWrap}>
-  <LiveActiveIcon
-    width={62}
-    height={62}
-  />
-
-  <LiveBadgeIcon
-    width={36}
-    height={16}
-    style={styles.liveBadgeIcon}
-  />
-</View>
+      <View style={styles.liveProfileGlow}>
+        <ProfileImage
+          imageUrl={live.bandProfileImageUrl ?? live.thumbnailImageUrl}
+          size={62}
+          variant="band"
+        />
+        <View style={styles.liveBadge}>
+          <Text style={styles.liveBadgeText}>LIVE</Text>
+        </View>
+      </View>
 
       <View style={[styles.bandCardInfo, styles.bandLiveInfo]}>
-        <Text numberOfLines={1} style={styles.bandCardTitle}>
-          {live.isMine ? "내 라이브 진행 중" : live.bandName}
-        </Text>
+        <View>
+          <Text numberOfLines={1} style={styles.bandCardTitle}>
+            {live.isMine ? "내 라이브 진행 중" : live.bandName}
+          </Text>
 
-        <Text numberOfLines={1} style={styles.bandCardSubtitle}>
-          {live.title}
-        </Text>
+          <Text numberOfLines={1} style={styles.bandCardSubtitle}>
+            {live.title}
+          </Text>
+        </View>
 
         <View style={styles.listenerRow}>
-          <AppIcon name="headsetGold" width={12} height={13} />
+          <View style={styles.headsetSlot}>
+            <AppIcon name="headsetGold" width={12} height={13} />
+          </View>
           <Text style={styles.listenerText}>{listeners}명 청취 중</Text>
         </View>
       </View>
@@ -590,13 +594,15 @@ function BandScheduledLiveCard({
       />
 
       <View style={styles.bandCardInfo}>
-        <Text numberOfLines={1} style={styles.bandCardTitle}>
-          {live.isMine ? "내 예정 라이브" : live.bandName}
-        </Text>
+        <View>
+          <Text numberOfLines={1} style={styles.bandCardTitle}>
+            {live.isMine ? "내 예정 라이브" : live.bandName}
+          </Text>
 
-        <Text numberOfLines={1} style={styles.bandCardSubtitle}>
-          {live.title}
-        </Text>
+          <Text numberOfLines={1} style={styles.bandCardSubtitle}>
+            {live.title}
+          </Text>
+        </View>
 
         <Text numberOfLines={1} style={styles.scheduleText}>
           {formatScheduledAt(live.scheduledAt)}
@@ -652,7 +658,7 @@ function ReplayPreviewCard({
         )}
 
         <View style={styles.replayDuration}>
-          <Text style={styles.replayDurationText}>
+          <Text numberOfLines={1} style={styles.replayDurationText}>
             {formatReplayDuration(
               replay.durationSeconds ?? replay.durationSec,
             )}
@@ -660,19 +666,27 @@ function ReplayPreviewCard({
         </View>
       </View>
 
-      <Text numberOfLines={1} style={styles.replayTitle}>
-        {replay.title}
-      </Text>
-
-      <Text numberOfLines={1} style={styles.replayBand}>
-        {replay.bandName}
-      </Text>
-
-      <View style={styles.replayMetaRow}>
-        <AppIcon name="playMuted" size={10} />
-        <Text style={styles.replayMetaText}>
-          {replay.viewCount.toLocaleString()}
+      <View style={styles.replayInfo}>
+        <Text numberOfLines={1} style={styles.replayTitle}>
+          {replay.title}
         </Text>
+
+        <Text numberOfLines={1} style={styles.replayBand}>
+          {replay.bandName}
+        </Text>
+
+        <View style={styles.replayMetaRow}>
+          <View style={styles.replayViewsSlot}>
+            <Image
+              source={require("../../../assets/images/live/live-a-views-10.svg")}
+              style={styles.replayViewsIcon}
+              contentFit="contain"
+            />
+          </View>
+          <Text style={styles.replayMetaText}>
+            {replay.viewCount.toLocaleString()}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -805,7 +819,7 @@ const styles = StyleSheet.create({
   },
 
   bandContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22.5,
   },
 
   bandSection: {
@@ -827,17 +841,17 @@ const styles = StyleSheet.create({
   moreButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 2,
   },
 
   moreText: {
-    ...textStyles.body2,
+    ...textStyles.body1,
     color: colors.neutral400,
   },
 
   bandCardList: {
     gap: 12,
-    marginTop: 12,
+    marginTop: 16,
   },
 
   bandListContent: {
@@ -847,49 +861,62 @@ const styles = StyleSheet.create({
   },
 
   bandLiveCard: {
-    height: 88,
+    height: 86,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 16,
-    boxShadow: "0px 4px 15px 0px rgba(20, 20, 20, 0.08)",
+    paddingVertical: 9,
+    ...shadows.card,
   },
 
   bandScheduledCard: {
-    height: 88,
+    height: 86,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 16,
-    boxShadow: "0px 4px 15px 0px rgba(20, 20, 20, 0.08)",
+    paddingVertical: 12,
+    ...shadows.card,
   },
 
-  liveProfileWrap: {
+  liveProfileGlow: {
     width: 62,
     height: 62,
     flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: 31,
+    marginBottom: 5,
+    boxShadow: "0px 0px 18px 0px rgba(251, 177, 14, 0.8)",
   },
 
-  liveBadgeIcon: {
+  liveBadge: {
     position: "absolute",
-    left: 13,
+    left: 17.5,
     bottom: -5,
-    width: 36,
-    height: 16,
+    width: 27,
+    height: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 30,
+    backgroundColor: colors.secondary500,
+  },
+
+  liveBadgeText: {
+    ...textStyles.label4,
+    color: colors.white,
   },
 
   bandCardInfo: {
     flex: 1,
     minWidth: 0,
+    gap: 5,
     marginLeft: 16,
   },
 
   bandLiveInfo: {
-    paddingRight: 62,
+    paddingRight: 66,
   },
 
   bandCardTitle: {
@@ -898,27 +925,32 @@ const styles = StyleSheet.create({
   },
 
   bandCardSubtitle: {
-    ...textStyles.body3,
+    ...textStyles.caption2,
     color: colors.neutral700,
-    marginTop: 2,
   },
 
   listenerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 4,
+    gap: 4,
+  },
+
+  headsetSlot: {
+    width: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   listenerText: {
     ...textStyles.caption2,
-    color: colors.secondary500,
+    color: colors.secondary300,
   },
 
   enterButton: {
     position: "absolute",
     right: 16,
-    bottom: 12,
+    bottom: 9,
     width: 51,
     height: 22,
     alignItems: "center",
@@ -936,17 +968,18 @@ const styles = StyleSheet.create({
 
   scheduleText: {
     ...textStyles.caption2,
-    color: colors.secondary500,
-    marginTop: 4,
+    color: colors.secondary400,
   },
 
   scheduledAction: {
     minWidth: 69,
     height: 32,
+    flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
-    backgroundColor: colors.secondary0,
+    // Figma color/primary/yellow/0 (#FFF6E5): theme 토큰 없음
+    backgroundColor: "#FFF6E5",
     paddingHorizontal: 8,
   },
 
@@ -1036,7 +1069,7 @@ const styles = StyleSheet.create({
   },
 
   fanContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22.5,
   },
 
   fanLoadingText: {
@@ -1064,11 +1097,11 @@ const styles = StyleSheet.create({
   },
 
   fanFirstSection: {
-    paddingTop: 20,
+    paddingTop: 24,
   },
 
   fanSection: {
-    marginTop: 28,
+    marginTop: 32,
   },
 
   fanSectionHeader: {
@@ -1086,6 +1119,7 @@ const styles = StyleSheet.create({
   fanMoreButton: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 2,
   },
 
   fanMoreText: {
@@ -1096,18 +1130,24 @@ const styles = StyleSheet.create({
   fanCardList: {
     alignItems: "center",
     gap: 12,
-    marginTop: 12,
+    marginTop: 16,
+  },
+
+  replayScroll: {
+    marginTop: 16,
+    marginHorizontal: -22.5,
   },
 
   replayRow: {
-    flexDirection: "row",
     gap: 12,
-    marginTop: 12,
+    paddingHorizontal: 22.5,
   },
 
+  // Figma 11/13 팬모드 홈 다시보기 카드(7699:88897): 110 폭, 썸네일 68, 정보 gap 2
   replayCard: {
     width: 110,
     flexShrink: 0,
+    gap: 8,
   },
 
   replayThumb: {
@@ -1133,14 +1173,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 7,
     bottom: 5,
+    width: 49,
     height: 13,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     borderRadius: 2,
     backgroundColor: colors.neutral900,
-    paddingLeft: 4,
-    paddingRight: 3,
-    paddingBottom: 1,
   },
 
   replayDurationText: {
@@ -1148,23 +1187,36 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
 
+  replayInfo: {
+    gap: 2,
+  },
+
   replayTitle: {
     ...textStyles.body1,
     color: colors.neutral900,
-    marginTop: 8,
   },
 
   replayBand: {
     ...textStyles.caption2,
     color: colors.neutral500,
-    marginTop: 2,
   },
 
   replayMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
-    marginTop: 4,
+    gap: 4,
+  },
+
+  replayViewsSlot: {
+    width: 10,
+    height: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  replayViewsIcon: {
+    width: 8.24,
+    height: 8.25,
   },
 
   replayMetaText: {

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import {
   useEffect,
   useRef,
@@ -101,7 +102,7 @@ export function LiveRoomHeader({
     <View style={styles.header}>
       <View style={styles.headerInfo}>
         <View style={[styles.liveBadge, { backgroundColor: getAccent(tone) }]}>
-          <Text style={styles.liveBadgeText}>· LIVE</Text>
+          <Text style={styles.liveBadgeText}>• LIVE</Text>
         </View>
         <ElapsedTime startedAt={startedAt} />
         <View style={styles.listeners}>
@@ -209,6 +210,11 @@ export function LiveRoomStage({
   );
 }
 
+const MIC_BADGE = {
+  band: require("../../../assets/images/live/live-c-mic-badge-band.svg"),
+  fan: require("../../../assets/images/live/live-room-mic-badge-fan.svg"),
+} as const;
+
 function ChatRow({
   tone,
   message,
@@ -222,7 +228,7 @@ function ChatRow({
 
   if (highlighted) {
     return (
-      <View style={styles.chatRow}>
+      <View style={styles.highlightRow}>
         <View>
           <View
             style={[
@@ -238,12 +244,11 @@ function ChatRow({
               variant="band"
             />
           </View>
-          <View style={styles.micBadge}>
-            <AppIcon
-              name={tone === "band" ? "micBand" : "volume"}
-              size={10}
-            />
-          </View>
+          <Image
+            source={MIC_BADGE[tone]}
+            style={styles.micBadge}
+            contentFit="contain"
+          />
         </View>
 
         <View
@@ -254,10 +259,14 @@ function ChatRow({
               : styles.highlightBubbleFan,
           ]}
         >
-          <Text numberOfLines={1} style={styles.chatName}>
-            {message.senderName}
-          </Text>
-          <Text style={styles.chatBody}>{message.content}</Text>
+          <View style={styles.highlightCopy}>
+            <Text numberOfLines={1} style={styles.chatName}>
+              {message.senderName}
+            </Text>
+            <Text style={[styles.chatBody, styles.highlightBody]}>
+              {message.content}
+            </Text>
+          </View>
           <Text style={styles.highlightTime}>{time}</Text>
         </View>
       </View>
@@ -272,12 +281,13 @@ function ChatRow({
         <Text numberOfLines={1} style={styles.chatName}>
           {message.senderName}
         </Text>
-        <View style={styles.bubble}>
-          <Text style={styles.chatBody}>{message.content}</Text>
+        <View style={styles.chatLine}>
+          <View style={styles.bubble}>
+            <Text style={styles.chatBody}>{message.content}</Text>
+          </View>
+          <Text style={styles.chatTime}>{time}</Text>
         </View>
       </View>
-
-      <Text style={styles.chatTime}>{time}</Text>
     </View>
   );
 }
@@ -363,14 +373,18 @@ export function LiveRoomChatList({
           if (!didDragRef.current) onToggleExpanded();
         }}
       >
-        <View style={styles.chatHandle} />
+        <View
+          style={[styles.chatHandle, tone === "fan" && styles.chatHandleFan]}
+        />
       </View>
 
       {messages.length === 0 && tone === "fan" ? (
         <View style={styles.chatEmpty}>
-          <View style={styles.chatEmptyIcon}>
-            <AppIcon name="chat" size={52} />
-          </View>
+          <Image
+            source={require("../../../assets/images/live/live-room-chat-empty.svg")}
+            style={styles.chatEmptyIcon}
+            contentFit="contain"
+          />
           <View>
             <Text style={styles.chatEmptyTitle}>아직 채팅이 없어요</Text>
             <Text style={styles.chatEmptyDescription}>
@@ -455,9 +469,7 @@ export function LiveRoomComposer({
           maxLength={500}
           accessibilityLabel="메시지 입력"
           placeholder="메시지 입력하기"
-          placeholderTextColor={
-            tone === "band" ? colors.neutral400 : colors.neutral500
-          }
+          placeholderTextColor={colors.neutral500}
           returnKeyType="send"
           style={[
             styles.composerInput,
@@ -485,15 +497,16 @@ export function LiveRoomComposer({
           style={[styles.sendButton, !canSend && styles.dimmed]}
           onPress={onSend}
         >
-          <View
-            style={[
-              styles.sendBackground,
-              tone === "fan" && styles.sendBackgroundFan,
-            ]}
-          >
+          <View style={styles.sendBackground}>
             {tone === "band" ? (
               <AppIcon name="sendButton" size={36} />
-            ) : null}
+            ) : (
+              <Image
+                source={require("../../../assets/images/live/live-room-send-fan.svg")}
+                style={styles.sendBackground}
+                contentFit="contain"
+              />
+            )}
           </View>
           <View style={styles.sendIcon}>
             <AppIcon name="airplane" size={32} />
@@ -505,12 +518,10 @@ export function LiveRoomComposer({
 }
 
 function ActionItem({
-  tone,
   icon,
   label,
   onPress,
 }: {
-  tone: LiveRoomTone;
   icon: "users" | "chat";
   label: string;
   onPress: () => void;
@@ -519,17 +530,16 @@ function ActionItem({
     <Pressable
       accessibilityRole="button"
       hitSlop={8}
-      style={tone === "band" ? styles.actionBand : styles.actionFan}
+      style={styles.actionItem}
       onPress={onPress}
     >
-      <AppIcon name={icon} size={tone === "band" ? 23 : 24} />
+      <AppIcon name={icon} size={24} />
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );
 }
 
 export function LiveRoomActionBar({
-  tone,
   center,
   onOpenMembers,
   onToggleChat,
@@ -543,13 +553,11 @@ export function LiveRoomActionBar({
     <View pointerEvents="box-none" style={styles.actionBarLayer}>
       <View style={styles.actionBar}>
         <ActionItem
-          tone={tone}
           icon="users"
           label="멤버"
           onPress={onOpenMembers}
         />
         <ActionItem
-          tone={tone}
           icon="chat"
           label="채팅"
           onPress={onToggleChat}
@@ -587,8 +595,16 @@ export function LiveRoomMicButton({
       ]}
       onPress={onPress}
     >
-      <View style={isLive ? undefined : styles.micIdle}>
-        <AppIcon name={isMuted ? "micMuted" : "micBand"} size={42} />
+      <View style={!isLive && !isMuted ? styles.micIdle : undefined}>
+        {isMuted ? (
+          <Image
+            source={require("../../../assets/images/live/live-c-mic-muted.svg")}
+            style={styles.micMutedIcon}
+            contentFit="contain"
+          />
+        ) : (
+          <AppIcon name="micBand" size={42} />
+        )}
       </View>
     </Pressable>
   );
@@ -656,7 +672,7 @@ export function LiveRoomMessageActions({
 const REPORT_REASONS = [
   ["SPAM", "스팸 또는 홍보성 게시물", "의도와 관계없이 반복적인 홍보, 광고, 도배성 메시지"],
   ["ABUSE", "욕설 및 혐오 표현", "특정 개인이나 집단에 대한 욕설, 비하, 혐오 표현"],
-  ["SEXUAL", "성적으로 불쾌한 내용", "성적이거나 선정적으로 불쾌감을 주는 표현"],
+  ["SEXUAL", "성적으로 불쾌한 내용", "선정적이거나 성적으로 불쾌감을 주는 표현"],
   ["DANGER", "폭력적이거나 위험한 내용", "폭력, 자해, 범죄 조장 등 위험한 행동을 유도하는 내용"],
   ["COPYRIGHT", "저작권 침해", "무단으로 사용된 음원, 영상, 이미지 등 저작권 침해"],
   ["OTHER", "기타", "위 항목에 해당하지 않는 기타 문제"],
@@ -694,8 +710,12 @@ export function LiveRoomReportModal({
         >
           {submitted ? (
             <View style={styles.reportSuccessContent}>
-              <View style={styles.reportSuccessCheck}>
-                <Text style={styles.reportSuccessCheckText}>✓</Text>
+              <View style={styles.reportSuccessIconFrame}>
+                <Image
+                  source={require("../../../assets/images/live/live-room-report-approve.svg")}
+                  style={styles.reportSuccessIcon}
+                  contentFit="contain"
+                />
               </View>
               <Text style={styles.reportSuccessTitle}>신고가 접수됐어요</Text>
               <Text style={styles.reportSuccessDescription}>
@@ -739,8 +759,23 @@ export function LiveRoomReportModal({
 
                   return (
                     <Pressable key={id} style={styles.reasonRow} onPress={() => setReason(id)}>
-                      <View style={[styles.radio, selected && styles.radioSelected]}>
-                        {selected ? <View style={styles.radioDot} /> : null}
+                      <View style={styles.radio}>
+                        <Image
+                          source={
+                            selected
+                              ? require("../../../assets/images/live/live-c-radio-on-ring.svg")
+                              : require("../../../assets/images/live/live-c-radio-off.svg")
+                          }
+                          style={styles.radioRing}
+                          contentFit="contain"
+                        />
+                        {selected ? (
+                          <Image
+                            source={require("../../../assets/images/live/live-c-radio-on-dot.svg")}
+                            style={styles.radioDot}
+                            contentFit="contain"
+                          />
+                        ) : null}
                       </View>
                       <View style={styles.reasonCopy}>
                         <Text style={styles.reasonTitle}>{title}</Text>
@@ -799,7 +834,6 @@ export function LiveRoomReportModal({
 }
 
 export function LiveRoomMemberSheet({
-  tone,
   liveId,
   open,
   isDesignPreview = false,
@@ -863,38 +897,22 @@ export function LiveRoomMemberSheet({
                   imageUrl={
                     member.profileImageUrl ?? member.bandProfileImageUrl
                   }
-                  size={36}
+                  size={38}
                   variant="band"
                 />
                 <View style={styles.memberText}>
-                  <View style={styles.memberNameRow}>
-                    <Text numberOfLines={1} style={styles.memberName}>
-                      {member.nickname}
-                    </Text>
-                    {member.isLeader ? (
-                      <View
-                        style={[
-                          styles.leaderBadge,
-                          tone === "fan" && styles.leaderBadgeFan,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.leaderText,
-                            tone === "fan" && styles.leaderTextFan,
-                          ]}
-                        >
-                          리더
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
+                  <Text numberOfLines={1} style={styles.memberName}>
+                    {member.nickname}
+                  </Text>
                   <Text numberOfLines={1} style={styles.memberPart}>
                     {member.part.length > 0
                       ? member.part.map(getPartLabel).join(" · ")
                       : "포지션 미정"}
                   </Text>
                 </View>
+                {member.isLeader ? (
+                  <Text style={styles.memberRole}>진행자</Text>
+                ) : null}
               </View>
             ))}
           </ScrollView>
@@ -949,11 +967,11 @@ const styles = StyleSheet.create({
   exitButton: {
     zIndex: 61,
     flexShrink: 0,
-    borderRadius: 999,
+    borderRadius: 100,
     backgroundColor: colors.white,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    boxShadow: "0px 2px 8px 0px rgba(198, 40, 40, 0.18)",
+    boxShadow: "0px 0px 8px 0px rgba(198, 40, 40, 0.25)",
   },
   exitText: {
     ...textStyles.caption3,
@@ -1044,7 +1062,7 @@ const styles = StyleSheet.create({
   },
   description: {
     ...textStyles.caption2,
-    color: colors.neutral600,
+    color: colors.neutral700,
     textAlign: "center",
   },
   chatArea: {
@@ -1056,32 +1074,43 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   chatAreaBand: {
-    backgroundColor: "rgba(255, 250, 240, 0.7)",
+    backgroundColor: "rgba(254, 242, 215, 0.8)",
   },
+  // 7699:89659 BG_Yellow — #FFF5F8 · opacity 85%
   chatAreaFan: {
-    backgroundColor: "rgba(255, 245, 248, 0.7)",
+    backgroundColor: "rgba(255, 245, 248, 0.85)",
   },
   chatList: {
     alignSelf: "center",
     width: "100%",
-    maxWidth: 386,
+    maxWidth: 393,
     gap: 12,
-    paddingHorizontal: 24,
-    paddingTop: 4,
+    paddingLeft: 28,
+    paddingRight: 27,
   },
   chatHandleButton: {
-    height: 28,
+    height: 16,
     flexShrink: 0,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
+    paddingTop: 8,
   },
   chatHandle: {
-    width: 42,
+    width: 44,
     height: 4,
     borderRadius: 4,
-    backgroundColor: colors.neutral300,
+    backgroundColor: colors.neutral400,
+  },
+  // Header mixin(85%) inside BG_Yellow(85%) → effective 72%
+  chatHandleFan: {
+    opacity: 0.72,
   },
   chatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 15,
+  },
+  highlightRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 15,
@@ -1089,21 +1118,28 @@ const styles = StyleSheet.create({
   chatContent: {
     flex: 1,
     minWidth: 0,
-    alignItems: "flex-start",
+    alignItems: "stretch",
+    gap: 4,
+  },
+  chatLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
   },
   chatName: {
     ...textStyles.caption3,
     color: colors.neutral900,
   },
   bubble: {
+    width: 191,
+    flexShrink: 1,
     minHeight: 28,
-    maxWidth: 191,
     justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.white,
-    marginTop: 4,
     paddingHorizontal: 11,
-    paddingVertical: 4,
+    paddingVertical: 5,
   },
   chatBody: {
     ...textStyles.body3,
@@ -1111,16 +1147,15 @@ const styles = StyleSheet.create({
   },
   chatTime: {
     ...textStyles.caption4,
-    width: 28,
     color: colors.neutral600,
-    marginRight: 11,
-    marginTop: 13,
+    marginRight: 10,
   },
   highlightAvatar: {
     width: 40,
     height: 40,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     borderWidth: 1,
     borderRadius: 20,
   },
@@ -1132,28 +1167,32 @@ const styles = StyleSheet.create({
   },
   micBadge: {
     position: "absolute",
-    top: -2,
-    left: -2,
+    right: 0,
+    bottom: 0,
     width: 14,
     height: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 7,
-    backgroundColor: colors.white,
   },
   highlightBubble: {
     flex: 1,
     minWidth: 0,
-    minHeight: 73,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     borderWidth: 1,
     borderRadius: 16,
-    paddingLeft: 11,
-    paddingRight: 44,
+    paddingHorizontal: 11,
     paddingVertical: 7,
+  },
+  highlightCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  highlightBody: {
+    marginTop: 3,
   },
   highlightBubbleBand: {
     borderColor: colors.secondary300,
-    backgroundColor: colors.secondary100,
+    backgroundColor: "rgba(254, 226, 165, 0.25)",
   },
   highlightBubbleFan: {
     borderColor: colors.primary300,
@@ -1161,9 +1200,6 @@ const styles = StyleSheet.create({
   },
   highlightTime: {
     ...textStyles.caption4,
-    position: "absolute",
-    right: 11,
-    top: "50%",
     color: colors.neutral600,
   },
   chatEmpty: {
@@ -1171,11 +1207,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 24,
-    paddingBottom: 110,
+    paddingBottom: 142,
     paddingHorizontal: 48,
   },
   chatEmptyIcon: {
-    opacity: 0.15,
+    width: 52,
+    height: 52,
   },
   chatEmptyTitle: {
     ...textStyles.label1,
@@ -1192,7 +1229,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    bottom: 112,
+    bottom: 110,
     zIndex: 30,
   },
   composerError: {
@@ -1207,16 +1244,17 @@ const styles = StyleSheet.create({
     gap: 17,
   },
   composerInput: {
-    ...textStyles.caption2,
+    ...textStyles.caption3,
     flex: 1,
     height: 36,
     minWidth: 0,
     borderWidth: 1,
     borderColor: colors.neutral400,
-    borderRadius: 999,
+    borderRadius: 100,
     backgroundColor: colors.white,
     color: colors.neutral900,
-    paddingHorizontal: 20,
+    paddingLeft: 18,
+    paddingRight: 18,
     paddingVertical: 0,
   },
   sendButton: {
@@ -1231,10 +1269,6 @@ const styles = StyleSheet.create({
     left: 0,
     width: 36,
     height: 36,
-  },
-  sendBackgroundFan: {
-    borderRadius: 18,
-    backgroundColor: colors.primary400,
   },
   sendIcon: {
     transform: [{ translateX: 2 }],
@@ -1258,12 +1292,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     paddingVertical: 12,
   },
-  actionBand: {
-    width: 40,
-    alignItems: "center",
-    gap: 4,
-  },
-  actionFan: {
+  actionItem: {
     width: 32,
     alignItems: "center",
     gap: 2,
@@ -1295,7 +1324,8 @@ const styles = StyleSheet.create({
   },
   centerButtonFan: {
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
+    // 7699:89659 Group 15 — Ellipse fill #FFF5F8
+    backgroundColor: colors.primary0,
     opacity: 1,
     boxShadow: "0px 0px 20px 0px rgba(240, 69, 121, 0.5)",
   },
@@ -1306,7 +1336,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: 33,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.primary0,
   },
   centerButtonIcon: {
     zIndex: 1,
@@ -1317,29 +1347,34 @@ const styles = StyleSheet.create({
   micIdle: {
     opacity: 0.45,
   },
+  micMutedIcon: {
+    width: 36,
+    height: 36,
+  },
   messageActionSheet: {
     gap: 8,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
     paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingTop: 8,
     paddingBottom: 48,
   },
   messageActionGroup: {
     overflow: "hidden",
-    borderRadius: 12,
-    backgroundColor: colors.neutral100,
-    marginTop: 20,
+    borderRadius: 13,
+    marginTop: 36,
   },
   messageAction: {
     height: 56,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "rgba(245, 245, 245, 0.7)",
+    paddingHorizontal: 16,
   },
   messageActionDivider: {
-    height: 1,
-    backgroundColor: colors.neutral300,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.neutral400,
   },
   reportActionText: {
     ...textStyles.label2,
@@ -1347,17 +1382,17 @@ const styles = StyleSheet.create({
   },
   blockActionText: {
     ...textStyles.label2,
-    color: colors.error,
+    color: "#FF3B30",
   },
   cancelAction: {
     height: 52,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: colors.neutral300,
+    backgroundColor: colors.neutral400,
   },
   cancelActionText: {
-    ...textStyles.label2,
+    ...textStyles.label1,
     color: colors.neutral700,
   },
   reportScreen: {
@@ -1368,102 +1403,106 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   reportHeader: {
-    height: 60,
+    height: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    marginTop: 10,
+    paddingHorizontal: 15,
   },
   reportHeaderTitle: {
     ...textStyles.label2,
-    color: colors.neutral900,
+    color: "#1D1A1A",
   },
   reportHeaderSpacer: {
     width: 24,
   },
   reportContent: {
     paddingHorizontal: 20,
+    paddingTop: 24,
     paddingBottom: 40,
   },
   reportTitle: {
-    ...textStyles.h4,
-    color: colors.neutral900,
+    ...textStyles.body1,
+    color: "#1D1A1A",
   },
   reportCaption: {
     ...textStyles.caption2,
     color: colors.neutral600,
-    marginTop: 4,
+    marginTop: 3,
   },
   reasonList: {
-    marginTop: 28,
+    gap: 10,
+    marginTop: 37,
   },
   reasonRow: {
-    minHeight: 55,
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 15,
     borderBottomWidth: 1,
-    borderBottomColor: colors.neutral300,
+    borderBottomColor: colors.neutral400,
+    paddingBottom: 10,
   },
   radio: {
-    width: 20,
-    height: 20,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: colors.neutral500,
-    borderRadius: 10,
   },
-  radioSelected: {
-    borderColor: colors.primary400,
+  radioRing: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: 24,
+    height: 24,
   },
   radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.primary400,
+    width: 14,
+    height: 14,
   },
   reasonCopy: {
     flex: 1,
     minWidth: 0,
-    paddingVertical: 9,
+    gap: 2,
   },
   reasonTitle: {
     ...textStyles.body1,
-    color: colors.neutral900,
+    color: "#000000",
   },
   reasonDescription: {
-    ...textStyles.caption4,
+    ...textStyles.body5,
+    color: colors.neutral600,
+  },
+  detailTitle: {
+    ...textStyles.body1,
+    color: "#000000",
+    marginTop: 16,
+  },
+  detailCaption: {
+    ...textStyles.body5,
     color: colors.neutral600,
     marginTop: 2,
   },
-  detailTitle: {
-    ...textStyles.label2,
-    color: colors.neutral900,
-    marginTop: 18,
-  },
-  detailCaption: {
-    ...textStyles.caption4,
-    color: colors.neutral600,
-    marginTop: 4,
-  },
   detailBox: {
-    height: 96,
+    height: 97,
     borderWidth: 1,
     borderColor: colors.neutral400,
     borderRadius: 8,
-    marginTop: 12,
-    padding: 12,
+    marginTop: 10,
+    paddingLeft: 12,
+    paddingRight: 10,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
   detailInput: {
-    ...textStyles.caption2,
+    ...textStyles.body5,
     flex: 1,
     color: colors.neutral900,
     padding: 0,
     textAlignVertical: "top",
   },
   detailCount: {
-    ...textStyles.caption5,
+    ...textStyles.caption4,
     color: colors.neutral600,
     textAlign: "right",
   },
@@ -1473,40 +1512,38 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.primary400,
-    marginTop: 38,
+    marginTop: 37,
   },
   reportSubmitText: {
-    ...textStyles.label2,
+    ...textStyles.label1,
     color: colors.white,
   },
   reportSuccessContent: {
     flex: 1,
     alignItems: "center",
-    paddingHorizontal: 28,
-    paddingTop: 110,
+    paddingHorizontal: 20,
+    paddingTop: 136,
   },
-  reportSuccessCheck: {
-    width: 72,
-    height: 72,
+  reportSuccessIconFrame: {
+    width: 120,
+    height: 120,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 36,
-    backgroundColor: colors.primary400,
   },
-  reportSuccessCheckText: {
-    color: colors.white,
-    fontSize: 42,
-    fontWeight: "700",
-    lineHeight: 48,
+  reportSuccessIcon: {
+    width: 100,
+    height: 100,
   },
   reportSuccessTitle: {
-    ...textStyles.h3,
-    color: colors.neutral900,
-    marginTop: 28,
+    fontSize: 32,
+    fontWeight: "700",
+    lineHeight: 38,
+    color: "#1D1A1A",
+    marginTop: 24,
     textAlign: "center",
   },
   reportSuccessDescription: {
-    ...textStyles.caption1,
+    ...textStyles.body2,
     color: colors.neutral700,
     marginTop: 12,
     textAlign: "center",
@@ -1514,36 +1551,36 @@ const styles = StyleSheet.create({
   reportSuccessHint: {
     ...textStyles.caption2,
     color: colors.neutral600,
-    marginTop: 48,
+    marginTop: 42,
     textAlign: "center",
   },
   reportSuccessActions: {
     width: "100%",
-    gap: 10,
-    marginTop: 20,
+    gap: 12,
+    marginTop: 18,
   },
   reportBlockButton: {
-    height: 48,
+    height: 52,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.primary400,
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: colors.white,
   },
   reportBlockButtonText: {
-    ...textStyles.body1,
+    ...textStyles.label1,
     color: colors.primary400,
   },
   reportReturnButton: {
-    height: 48,
+    height: 52,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: colors.primary400,
   },
   reportReturnButtonText: {
-    ...textStyles.body1,
+    ...textStyles.label1,
     color: colors.white,
   },
   sheet: {
@@ -1554,19 +1591,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     paddingBottom: 32,
     paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingTop: 8,
   },
   sheetHandle: {
     alignSelf: "center",
-    width: 42,
+    width: 44,
     height: 4,
     borderRadius: 4,
-    backgroundColor: colors.neutral300,
+    backgroundColor: "#DEDEDE",
   },
   sheetTitle: {
     ...textStyles.label1,
-    color: colors.neutral900,
-    marginTop: 16,
+    color: "#252525",
+    marginTop: 20,
     textAlign: "center",
   },
   sheetMessage: {
@@ -1576,50 +1613,33 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   sheetList: {
-    gap: 12,
+    gap: 8,
     paddingTop: 16,
-    paddingHorizontal: 4,
+    paddingHorizontal: 12,
     paddingBottom: 4,
   },
   member: {
-    height: 52,
+    height: 60,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderRadius: 8,
     backgroundColor: colors.white,
-    paddingHorizontal: 16,
-    boxShadow: "0px 2px 8px 0px rgba(20, 20, 20, 0.1)",
+    padding: 12,
+    boxShadow: "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
   },
   memberText: {
     flex: 1,
     minWidth: 0,
-  },
-  memberNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
+    gap: 3,
   },
   memberName: {
     ...textStyles.caption3,
-    flexShrink: 1,
     color: colors.neutral900,
   },
-  leaderBadge: {
-    borderRadius: 999,
-    backgroundColor: colors.secondary100,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  leaderBadgeFan: {
-    backgroundColor: colors.primary50,
-  },
-  leaderText: {
-    ...textStyles.caption4,
-    color: colors.secondary600,
-  },
-  leaderTextFan: {
-    color: colors.primary400,
+  memberRole: {
+    ...textStyles.caption3,
+    color: colors.neutral900,
   },
   memberPart: {
     ...textStyles.caption2,

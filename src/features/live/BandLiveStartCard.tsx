@@ -6,33 +6,36 @@ import {
     View,
 } from "react-native";
 
+import { useBandQuery } from "@/hooks/api/band/useBand";
+import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
+import { ProfileImage } from "@/shared/components/ProfileImage";
 import {
     colors,
+    shadows,
     textStyles,
 } from "@/shared/constants/theme";
 
-import LiveIcon from "./icons/LiveIcon";
-
+// Figma "Band_Card" (7699:100587) — 밴드모드_라이브 라이브 시작 카드
 export function BandLiveStartCard() {
+  const { activeBandId, activeBand } = useActiveBandId();
+  const bandQuery = useBandQuery(activeBandId);
+  const profileImageUrl =
+    bandQuery.data?.profileImageUrl ?? activeBand?.profileImageUrl ?? null;
+
   return (
     <View style={styles.card}>
-      <LiveIcon
-        width={62}
-        height={62}
+      <ProfileImage
+        imageUrl={profileImageUrl}
+        size={62}
+        variant="band"
       />
 
-      <View style={styles.copy}>
-        <Text
-          numberOfLines={1}
-          style={styles.title}
-        >
+      <View style={styles.headline}>
+        <Text numberOfLines={1} style={styles.title}>
           오디오 라이브
         </Text>
 
-        <Text
-          numberOfLines={1}
-          style={styles.description}
-        >
+        <Text numberOfLines={1} style={styles.description}>
           팬들과 실시간으로 소통해요
         </Text>
       </View>
@@ -62,23 +65,22 @@ export function BandLiveStartCard() {
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: 86,
     flexDirection: "row",
     alignItems: "center",
+    gap: 16,
+    // Figma Band_Card radius 16: theme 토큰 없음
     borderRadius: 16,
     backgroundColor: colors.white,
-    marginTop: 20,
+    marginTop: 24,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    boxShadow:
-      "0px 0px 8px 0px rgba(0, 0, 0, 0.10)",
+    ...shadows.card,
   },
 
-  copy: {
+  headline: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 16,
-    marginRight: 10,
+    gap: 6,
   },
 
   title: {
@@ -88,23 +90,23 @@ const styles = StyleSheet.create({
 
   description: {
     ...textStyles.caption2,
-    color: colors.neutral600,
-    marginTop: 4,
+    color: colors.neutral700,
   },
 
   button: {
-    width: 96,
-    height: 40,
+    height: 32,
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: colors.secondary500,
+    paddingHorizontal: 18,
   },
 
   buttonText: {
     ...textStyles.caption3,
     color: colors.white,
+    textAlign: "center",
   },
 
   pressed: {

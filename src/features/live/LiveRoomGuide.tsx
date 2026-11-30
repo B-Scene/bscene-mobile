@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Line, Polyline } from "react-native-svg";
@@ -19,7 +21,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 const seenInSession = new Set<string>();
 
 function useFirstEntryGuide(
-  kind: "room" | "replay",
+  kind: "room" | "band-room" | "replay",
   ready: boolean,
   preview = false,
 ) {
@@ -82,8 +84,12 @@ function useFirstEntryGuide(
   return { open, dismiss };
 }
 
-export function useLiveRoomGuide(ready: boolean, preview = false) {
-  return useFirstEntryGuide("room", ready, preview);
+export function useLiveRoomGuide(
+  ready: boolean,
+  preview = false,
+  tone: "fan" | "band" = "fan",
+) {
+  return useFirstEntryGuide(tone === "band" ? "band-room" : "room", ready, preview);
 }
 
 export function useLiveReplayGuide(ready: boolean, preview = false) {
@@ -133,7 +139,20 @@ function Arrow({
   );
 }
 
-export function LiveRoomGuide({ onClose }: { onClose: () => void }) {
+export function LiveRoomGuide({
+  tone = "fan",
+  onClose,
+}: {
+  tone?: "fan" | "band";
+  onClose: () => void;
+}) {
+  if (tone === "band") return <BandLiveRoomGuide onClose={onClose} />;
+
+  return <FanLiveRoomGuide onClose={onClose} />;
+}
+
+// 7699:100596 P_라이브 방 _ 첫진입_서비스설명(밴드)
+function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = Math.min(width / 393, height / 852);
@@ -166,7 +185,130 @@ export function LiveRoomGuide({ onClose }: { onClose: () => void }) {
             },
           ]}
         >
-          <View style={[styles.exitPreview, { left: 321, top: 73 + topShift }]}>
+          <View
+            style={[
+              styles.exitPreview,
+              styles.bandGlow,
+              { left: 298, top: 73 + topShift },
+            ]}
+          >
+            <Text style={styles.exitPreviewText}>라이브 종료</Text>
+          </View>
+          <View style={[styles.closePreview, { top: 49 + topShift }]}>
+            <View style={[styles.closeLine, styles.closeLineForward]} />
+            <View style={[styles.closeLine, styles.closeLineBackward]} />
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[styles.guideText, { left: 227.5, top: 133 + topShift, width: 160 }]}
+          >
+            라이브를 종료할 수 있어요
+          </Text>
+          <Arrow
+            direction="up"
+            height={18}
+            style={{ left: 333, top: 107 + topShift }}
+          />
+
+          <View
+            style={[
+              styles.handlePreview,
+              styles.bandGlow,
+              { left: 160, top: 431, width: 73 },
+            ]}
+          >
+            <View style={styles.handle} />
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[styles.guideText, { left: 101, top: 502, width: 191 }]}
+          >
+            댓글창을 늘리고 줄일 수 있어요
+          </Text>
+          <Arrow direction="up" height={18} style={{ left: 190, top: 476 }} />
+
+          <GuideAction
+            icon="users"
+            label="멤버"
+            left={51}
+            top={770 - bottomShift}
+            glowStyle={styles.bandGlow}
+          />
+          <Text style={[styles.guideText, { left: 26.5, top: 680 - bottomShift, width: 100 }]}>
+            밴드 멤버를{"\n"}라이브에{"\n"}초대할 수 있어요
+          </Text>
+          <Arrow height={20} style={{ left: 70, top: 742 - bottomShift }} />
+
+          <View style={[styles.micPreview, { left: 163.5, top: 748 - bottomShift }]}>
+            <Image
+              source={require("../../../assets/images/live/live-c-mic-muted.svg")}
+              style={styles.micPreviewIcon}
+              contentFit="contain"
+            />
+          </View>
+          <Text style={[styles.guideText, { left: 141, top: 630 - bottomShift, width: 110 }]}>
+            스피커 버튼을 눌러{"\n"}라이브 소리를{"\n"}켜거나 끌 수 있어요
+          </Text>
+          <Arrow height={48} style={{ left: 190, top: 692 - bottomShift }} />
+
+          <GuideAction
+            icon="chat"
+            label="채팅"
+            left={292}
+            top={770 - bottomShift}
+            glowStyle={styles.bandGlow}
+          />
+          <Text style={[styles.guideText, { left: 262, top: 680 - bottomShift, width: 110 }]}>
+            채팅으로{"\n"}팬들과 실시간으로{"\n"}소통할 수 있어요
+          </Text>
+          <Arrow height={20} style={{ left: 312, top: 742 - bottomShift }} />
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+// 7699:89476 P_라이브 방 _ 서비스설명(팬)
+function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scale = Math.min(width / 393, height / 852);
+  const bottomShift = insets.bottom / scale;
+  const topShift = Math.max(0, insets.top - 52) / scale;
+
+  return (
+    <Modal
+      visible
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="라이브 안내 닫기"
+        style={styles.guideBackdrop}
+        onPress={onClose}
+      >
+        <View
+          pointerEvents="none"
+          style={[
+            styles.guideCanvas,
+            {
+              left: (width - 393) / 2,
+              top: (height - 852) / 2,
+              transform: [{ scale }],
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.exitPreview,
+              styles.fanGlow,
+              { left: 321, top: 73 + topShift },
+            ]}
+          >
             <Text style={styles.exitPreviewText}>나가기</Text>
           </View>
           <View style={[styles.closePreview, { top: 49 + topShift }]}>
@@ -182,8 +324,14 @@ export function LiveRoomGuide({ onClose }: { onClose: () => void }) {
             style={{ left: 334, top: 107 + topShift }}
           />
 
-          <View style={[styles.handlePreview, { left: 160, top: 431, width: 73 }]}>
-            <View style={styles.handle} />
+          <View
+            style={[
+              styles.handlePreview,
+              styles.fanGlow,
+              { left: 160, top: 431, width: 73 },
+            ]}
+          >
+            <View style={[styles.handle, styles.handleFan]} />
           </View>
           <Text
             numberOfLines={1}
@@ -193,7 +341,13 @@ export function LiveRoomGuide({ onClose }: { onClose: () => void }) {
           </Text>
           <Arrow direction="up" height={18} style={{ left: 191, top: 476 }} />
 
-          <GuideAction icon="users" label="멤버" left={51} top={770 - bottomShift} />
+          <GuideAction
+            icon="users"
+            label="멤버"
+            left={51}
+            top={770 - bottomShift}
+            glowStyle={styles.fanGlow}
+          />
           <Text style={[styles.guideText, { left: 28, top: 680 - bottomShift, width: 96 }]}>
             라이브에 참여한{"\n"}밴드 멤버를{"\n"}확인할 수 있어요
           </Text>
@@ -210,7 +364,13 @@ export function LiveRoomGuide({ onClose }: { onClose: () => void }) {
           </Text>
           <Arrow height={48} style={{ left: 191, top: 692 - bottomShift }} />
 
-          <GuideAction icon="chat" label="채팅" left={292} top={770 - bottomShift} />
+          <GuideAction
+            icon="chat"
+            label="채팅"
+            left={292}
+            top={770 - bottomShift}
+            glowStyle={styles.fanGlow}
+          />
           <Text style={[styles.guideText, { left: 271, top: 680 - bottomShift, width: 90 }]}>
             채팅으로{"\n"}밴드와 실시간으로{"\n"}소통할 수 있어요
           </Text>
@@ -226,20 +386,23 @@ function GuideAction({
   label,
   left,
   top,
+  glowStyle,
 }: {
   icon: "users" | "chat";
   label: string;
   left: number;
   top: number;
+  glowStyle?: ViewStyle;
 }) {
   return (
-    <View style={[styles.actionPreview, { left, top }]}>
+    <View style={[styles.actionPreview, glowStyle, { left, top }]}>
       <AppIcon name={icon} size={24} />
       <Text style={styles.actionLabel}>{label}</Text>
     </View>
   );
 }
 
+// 7699:88604 라이브 다시보기_서비스 안내 페이지
 export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -272,7 +435,7 @@ export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
             },
           ]}
         >
-          <View style={[styles.exitPreview, { left: 321, top: 73 }]}>
+          <View style={[styles.exitPreview, styles.fanGlow, { left: 321, top: 73 }]}>
             <Text style={styles.exitPreviewText}>나가기</Text>
           </View>
           <View style={styles.closePreview}>
@@ -406,6 +569,31 @@ const styles = StyleSheet.create({
     ...textStyles.label4,
     color: colors.neutral900,
   },
+  bandGlow: {
+    boxShadow: "0px 0px 12px 0px rgba(251, 177, 14, 0.8)",
+  },
+  fanGlow: {
+    boxShadow: "0px 0px 12px 0px rgba(240, 69, 121, 0.8)",
+  },
+  // 7699:89560 Header mixin tab — #D4D4D4 · opacity 85%
+  handleFan: {
+    backgroundColor: colors.neutral400,
+    opacity: 0.85,
+  },
+  micPreview: {
+    position: "absolute",
+    width: 66,
+    height: 66,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 33,
+    backgroundColor: colors.secondary0,
+    boxShadow: "0px 0px 12px 0px rgba(251, 177, 14, 0.8)",
+  },
+  micPreviewIcon: {
+    width: 36,
+    height: 36,
+  },
   soundPreview: {
     position: "absolute",
     width: 66,
@@ -414,9 +602,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 33,
-    backgroundColor: colors.white,
+    // 7699:89552 Group 16 — #FFF5F8 · glow 12px rgba(240,69,121,0.8)
+    backgroundColor: colors.primary0,
     opacity: 1,
-    boxShadow: "0px 0px 20px rgba(240, 69, 121, 0.7)",
+    boxShadow: "0px 0px 12px 0px rgba(240, 69, 121, 0.8)",
   },
   soundPreviewSolidFill: {
     position: "absolute",
@@ -425,7 +614,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: 33,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.primary0,
   },
   soundPreviewIcon: {
     zIndex: 1,

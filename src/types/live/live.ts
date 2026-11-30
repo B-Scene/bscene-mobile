@@ -381,6 +381,14 @@ export interface CloseLiveResponse {
   endedAt: string;
 }
 
+export interface LiveSummaryResponse {
+  title: string;
+
+  durationSec: number;
+
+  closedViewerCount: number;
+}
+
 export interface LiveChatTicketResponse {
   ticket: string;
 

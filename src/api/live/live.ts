@@ -33,6 +33,7 @@ import type {
     LiveNowListResponse,
     LiveMembersResponse,
   LiveReservationResponse,
+    LiveSummaryResponse,
     ReplayListFilter,
     ReplayListResponse,
     ReplayPlaybackResponse,
@@ -362,6 +363,38 @@ export const closeLive =
         LiveApiResponse<CloseLiveResponse | null>
       >(
         `/lives/${liveId}/close`,
+      );
+
+    return assertNullableSuccess(
+      response,
+    );
+  };
+
+export const getLiveSummary =
+  async (
+    liveId: number,
+  ) => {
+    const response =
+      await axiosInstance.get<
+        LiveApiResponse<LiveSummaryResponse>
+      >(
+        `/lives/${liveId}/summary`,
+      );
+
+    return assertSuccess(
+      response,
+    );
+  };
+
+export const requestLiveReplay =
+  async (
+    liveId: number,
+  ) => {
+    const response =
+      await axiosInstance.post<
+        LiveApiResponse<null>
+      >(
+        `/lives/${liveId}/replay`,
       );
 
     return assertNullableSuccess(

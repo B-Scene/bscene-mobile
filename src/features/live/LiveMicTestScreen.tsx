@@ -2,9 +2,12 @@ import {
     AudioModule,
     RecordingPresets,
     setAudioModeAsync,
+    useAudioPlayer,
+    useAudioPlayerStatus,
     useAudioRecorder,
     useAudioRecorderState,
 } from "expo-audio";
+import { Image } from "expo-image";
 import {
     useEffect,
     useMemo,
@@ -16,6 +19,7 @@ import {
     Text,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
@@ -26,11 +30,72 @@ import {
     textStyles,
 } from "@/shared/constants/theme";
 
+const micIcon = require("../../../assets/images/live/live-e-mic.svg");
+const playCircleIcon = require("../../../assets/images/live/live-e-play-circle.svg");
+const pauseCircleIcon = require("../../../assets/images/live/live-e-pause-circle.svg");
+
 const TEST_DURATION_SECONDS =
   5;
 
+// Figma F_마이크볼륨: 5x25 막대 25개, 12px 간격
 const VOLUME_BAR_COUNT =
-  28;
+  25;
+
+// Figma Union 그라데이션(0~197px)이 칠해지는 앞쪽 막대 수
+const GRADIENT_BAR_COUNT =
+  17;
+
+const GRADIENT_STOPS: [number, [number, number, number]][] = [
+  [0, [0xff, 0xf8, 0xe9]],
+  [0.3, [0xff, 0xe9, 0xb8]],
+  [0.7, [0xff, 0xd4, 0x5b]],
+  [1, [0xfb, 0xb1, 0x0e]],
+];
+
+const interpolateGradient = (
+  t: number,
+) => {
+  for (
+    let i = 1;
+    i < GRADIENT_STOPS.length;
+    i += 1
+  ) {
+    const [endOffset, end] =
+      GRADIENT_STOPS[i];
+
+    if (t <= endOffset) {
+      const [startOffset, start] =
+        GRADIENT_STOPS[i - 1];
+      const ratio =
+        (t - startOffset) /
+        (endOffset - startOffset);
+      const channel = (
+        index: number,
+      ) =>
+        Math.round(
+          start[index] +
+            (end[index] -
+              start[index]) *
+              ratio,
+        );
+
+      return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+    }
+  }
+
+  return colors.secondary500;
+};
+
+const ACTIVE_BAR_COLORS =
+  Array.from({
+    length: VOLUME_BAR_COUNT,
+  }).map((_, index) =>
+    index < GRADIENT_BAR_COUNT
+      ? interpolateGradient(
+          (2.5 + index * 12) / 197,
+        )
+      : colors.secondary500,
+  );
 
 const recorderOptions = {
   ...RecordingPresets.HIGH_QUALITY,
@@ -39,13 +104,19 @@ const recorderOptions = {
 
 const formatSeconds = (
   seconds: number,
-) =>
-  `0:${String(
-    seconds,
-  ).padStart(
-    2,
-    "0",
-  )}`;
+) => {
+  const safeSeconds =
+    Math.max(
+      0,
+      Math.floor(seconds),
+    );
+
+  return `${Math.floor(
+    safeSeconds / 60,
+  )}:${String(
+    safeSeconds % 60,
+  ).padStart(2, "0")}`;
+};
 
 const getVolumeLevel = (
   metering?: number,
@@ -81,15 +152,49 @@ export function LiveMicTestScreen({
   onClose: () => void;
   onComplete: () => void;
 }) {
+  const insets =
+    useSafeAreaInsets();
+
+  const player =
+    useAudioPlayer(null);
+
+  const [
+    recordingUri,
+    setRecordingUri,
+  ] = useState<string | null>(
+    null,
+  );
+
+  // 녹음이 끝나면 녹음 파일을 재생기에 연결
   const recorder =
     useAudioRecorder(
       recorderOptions,
+      (status) => {
+        if (
+          !status.isFinished ||
+          !status.url
+        ) {
+          return;
+        }
+
+        player.replace({
+          uri: status.url,
+        });
+        setRecordingUri(
+          status.url,
+        );
+      },
     );
 
   const recorderState =
     useAudioRecorderState(
       recorder,
       100,
+    );
+
+  const playerStatus =
+    useAudioPlayerStatus(
+      player,
     );
 
   const [
@@ -124,6 +229,10 @@ export function LiveMicTestScreen({
     !recorderState.isRecording &&
     recorderState.durationMillis >=
       TEST_DURATION_SECONDS * 1000;
+
+  const hasRecording =
+    !recorderState.isRecording &&
+    recordingUri !== null;
 
   useEffect(() => {
     if (!isCompleted) {
@@ -162,6 +271,10 @@ export function LiveMicTestScreen({
     async () => {
       try {
         setErrorMessage("");
+
+        if (playerStatus.playing) {
+          player.pause();
+        }
 
         const permission =
           await AudioModule.requestRecordingPermissionsAsync();
@@ -242,13 +355,59 @@ export function LiveMicTestScreen({
       await startTest();
     };
 
+  const togglePlayback =
+    async () => {
+      if (!hasRecording) {
+        return;
+      }
+
+      if (playerStatus.playing) {
+        player.pause();
+        return;
+      }
+
+      if (
+        playerStatus.duration > 0 &&
+        playerStatus.currentTime >=
+          playerStatus.duration - 0.05
+      ) {
+        await player.seekTo(0);
+      }
+
+      player.play();
+    };
+
   const leaveScreen =
     async (
       callback: () => void,
     ) => {
+      if (playerStatus.playing) {
+        player.pause();
+      }
+
       await stopTest();
       callback();
     };
+
+  const playbackDuration =
+    playerStatus.duration > 0
+      ? playerStatus.duration
+      : TEST_DURATION_SECONDS;
+
+  const playbackProgress =
+    Math.max(
+      0,
+      Math.min(
+        1,
+        playerStatus.currentTime /
+          playbackDuration,
+      ),
+    );
+
+  const timerSeconds =
+    recorderState.isRecording
+      ? elapsedSeconds
+      : TEST_DURATION_SECONDS;
 
   const rightContent = (
     <Pressable
@@ -263,7 +422,7 @@ export function LiveMicTestScreen({
     >
       <AppIcon
         name="closeHeader"
-        size={28}
+        size={24}
       />
     </Pressable>
   );
@@ -279,6 +438,7 @@ export function LiveMicTestScreen({
       <AppHeader
         title="마이크 테스트"
         showBack
+        style={styles.header}
         rightContent={
           rightContent
         }
@@ -290,9 +450,13 @@ export function LiveMicTestScreen({
       />
 
       <View
-        style={
-          styles.content
-        }
+        style={[
+          styles.content,
+          {
+            paddingBottom:
+              insets.bottom + 46,
+          },
+        ]}
       >
         <View
           style={
@@ -312,61 +476,41 @@ export function LiveMicTestScreen({
               styles.description
             }
           >
-            마이크 버튼을 누르고,{"\n"}
+            말하기 버튼을 누르고,{"\n"}
             아래 레벨이 움직이는지 확인해 주세요
           </Text>
         </View>
 
-        <View
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            recorderState.isRecording
+              ? "마이크 테스트 멈춤"
+              : "마이크 테스트 시작"
+          }
           style={
-            styles.micSection
+            styles.micButton
+          }
+          onPress={() =>
+            void toggleTest()
           }
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              recorderState.isRecording
-                ? "마이크 테스트 멈춤"
-                : "마이크 테스트 시작"
-            }
-            style={[
-              styles.micButton,
-              recorderState.isRecording &&
-                styles.micButtonActive,
-            ]}
-            onPress={() =>
-              void toggleTest()
-            }
-          >
-            <View
-              style={
-                styles.micInner
-              }
-            >
-              <AppIcon
-                name="micBand"
-                size={72}
-              />
-            </View>
-          </Pressable>
+          <Image
+            source={micIcon}
+            style={styles.micIcon}
+            contentFit="contain"
+          />
+        </Pressable>
 
-          <Text
-            style={
-              styles.timer
-            }
-          >
-            {recorderState.isRecording ||
-            isCompleted ||
-            recorderState.durationMillis >
-              0
-              ? formatSeconds(
-                  isCompleted
-                    ? TEST_DURATION_SECONDS
-                    : elapsedSeconds,
-                )
-              : ""}
-          </Text>
-        </View>
+        <Text
+          style={
+            styles.timer
+          }
+        >
+          {formatSeconds(
+            timerSeconds,
+          )}
+        </Text>
 
         <View
           style={
@@ -378,65 +522,116 @@ export function LiveMicTestScreen({
               styles.meterBars
             }
           >
-            {Array.from({
-              length:
-                VOLUME_BAR_COUNT,
-            }).map(
-              (_, index) => {
-                const active =
-                  index <
-                  volumeLevel;
-
-                const height =
-                  8 +
-                  Math.round(
-                    (index /
-                      (VOLUME_BAR_COUNT -
-                        1)) *
-                      26,
-                  );
-
-                const backgroundColor =
-                  !active
-                    ? colors.neutral200
-                    : index < 7
-                      ? colors.secondary100
-                      : index < 14
-                        ? colors.secondary200
-                        : index < 21
-                          ? colors.secondary400
-                          : colors.secondary500;
-
-                return (
-                  <View
-                    key={
-                      index
-                    }
-                    style={[
-                      styles.meterBar,
-                      {
-                        height,
-                        backgroundColor,
-                      },
-                    ]}
-                  />
-                );
-              },
+            {ACTIVE_BAR_COLORS.map(
+              (activeColor, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.meterBar,
+                    {
+                      backgroundColor:
+                        index <
+                        volumeLevel
+                          ? activeColor
+                          : colors.neutral300,
+                    },
+                  ]}
+                />
+              ),
             )}
           </View>
 
-          <Text
+          <View
             style={
-              styles.meterLabel
+              styles.meterLabels
             }
           >
-            {recorderState.isRecording
-              ? "목소리를 내서 입력 레벨을 확인해 주세요"
-              : isCompleted
-                ? "마이크 테스트가 완료됐어요"
-                : "테스트를 시작하면 마이크 레벨이 표시돼요"}
-          </Text>
+            <Text
+              style={
+                styles.meterLabel
+              }
+            >
+              너무 작아요
+            </Text>
+            <Text
+              style={[
+                styles.meterLabel,
+                styles.meterLabelActive,
+              ]}
+            >
+              적정
+            </Text>
+            <Text
+              style={
+                styles.meterLabel
+              }
+            >
+              너무 커요
+            </Text>
+          </View>
         </View>
+
+        {hasRecording ? (
+          <View
+            style={
+              styles.playbackCard
+            }
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                playerStatus.playing
+                  ? "녹음 일시정지"
+                  : "녹음 듣기"
+              }
+              hitSlop={8}
+              onPress={() =>
+                void togglePlayback()
+              }
+            >
+              <Image
+                source={
+                  playerStatus.playing
+                    ? pauseCircleIcon
+                    : playCircleIcon
+                }
+                style={
+                  styles.playIcon
+                }
+                contentFit="contain"
+              />
+            </Pressable>
+
+            <Text
+              style={
+                styles.playbackTime
+              }
+            >
+              {formatSeconds(
+                playerStatus.currentTime,
+              )}{" "}
+              /{" "}
+              {formatSeconds(
+                playbackDuration,
+              )}
+            </Text>
+
+            <View
+              style={
+                styles.sliderTrack
+              }
+            >
+              <View
+                style={[
+                  styles.sliderFill,
+                  {
+                    width: `${playbackProgress * 100}%`,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        ) : null}
 
         {errorMessage ? (
           <Text
@@ -448,58 +643,36 @@ export function LiveMicTestScreen({
           </Text>
         ) : null}
 
-        <View
-          style={
-            styles.actions
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{
+            disabled:
+              !hasRecording,
+          }}
+          disabled={
+            !hasRecording
+          }
+          style={[
+            styles.completeButton,
+            !hasRecording &&
+              styles.completeButtonDisabled,
+          ]}
+          onPress={() =>
+            void leaveScreen(
+              onComplete,
+            )
           }
         >
-          <Pressable
-            accessibilityRole="button"
-            disabled={
-              recorderState.isRecording
-            }
+          <Text
             style={[
-              styles.retryButton,
-              recorderState.isRecording &&
-                styles.retryButtonDisabled,
+              styles.completeText,
+              !hasRecording &&
+                styles.completeTextDisabled,
             ]}
-            onPress={() =>
-              void startTest()
-            }
           >
-            <Text
-              style={
-                styles.retryText
-              }
-            >
-              {recorderState.isRecording
-                ? "테스트 중"
-                : isCompleted
-                  ? "다시 테스트"
-                  : "테스트 시작"}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            style={
-              styles.completeButton
-            }
-            onPress={() =>
-              void leaveScreen(
-                onComplete,
-              )
-            }
-          >
-            <Text
-              style={
-                styles.completeText
-              }
-            >
-              확인
-            </Text>
-          </Pressable>
-        </View>
+            테스트 완료
+          </Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -515,38 +688,35 @@ const styles =
         colors.white,
     },
 
+    header: {
+      paddingLeft: 15,
+      paddingRight: 20,
+    },
+
     content: {
       flex: 1,
       alignItems: "center",
       paddingHorizontal: 20,
-      paddingTop: 46,
-      paddingBottom: 28,
+      // Figma: App bar 하단 ~ Heading 상단 32px
+      paddingTop: 32,
     },
 
     descriptionWrap: {
-      width: "100%",
-      maxWidth: 320,
       alignItems: "center",
+      gap: 8,
     },
 
     title: {
-      ...textStyles.h4,
-      color:
-        colors.neutral900,
+      ...textStyles.label1,
+      color: "#000000",
       textAlign: "center",
     },
 
     description: {
-      ...textStyles.body2,
+      ...textStyles.caption2,
       color:
         colors.neutral600,
-      marginTop: 8,
       textAlign: "center",
-    },
-
-    micSection: {
-      alignItems: "center",
-      marginTop: 42,
     },
 
     micButton: {
@@ -554,69 +724,109 @@ const styles =
       height: 135,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 68,
+      borderRadius: 67.5,
       backgroundColor:
         colors.secondary0,
       boxShadow:
-        "0px 0px 22px rgba(251, 177, 14, 0.22)",
+        "0px 0px 35px rgba(252, 193, 63, 0.8)",
+      marginTop: 55,
     },
 
-    micButtonActive: {
-      boxShadow:
-        "0px 0px 30px rgba(251, 177, 14, 0.52)",
-    },
-
-    micInner: {
-      width: 96,
-      height: 96,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: 48,
-      backgroundColor:
-        colors.white,
+    micIcon: {
+      width: 77,
+      height: 77,
     },
 
     timer: {
-      ...textStyles.caption4,
-      minHeight: 16,
+      ...textStyles.body4,
       color:
         colors.secondary500,
-      marginTop: 12,
+      marginTop: 24,
     },
 
     meterCard: {
       ...shadows.card,
       width: "100%",
-      maxWidth: 335,
+      maxWidth: 330,
+      minHeight: 90,
+      justifyContent: "center",
+      gap: 12,
       borderRadius: 12,
       backgroundColor:
         colors.white,
-      marginTop: 22,
-      paddingHorizontal: 20,
+      marginTop: 24,
+      paddingHorizontal: 18,
       paddingVertical: 20,
     },
 
     meterBars: {
-      height: 38,
+      height: 25,
       flexDirection: "row",
-      alignItems: "flex-end",
       justifyContent: "space-between",
-      gap: 2,
     },
 
     meterBar: {
-      flex: 1,
-      maxWidth: 7,
-      minWidth: 3,
-      borderRadius: 999,
+      width: 5,
+      height: 25,
+      borderRadius: 2.5,
+    },
+
+    meterLabels: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
     },
 
     meterLabel: {
-      ...textStyles.caption2,
+      ...textStyles.body4,
       color:
         colors.neutral600,
-      marginTop: 16,
-      textAlign: "center",
+    },
+
+    meterLabelActive: {
+      color:
+        colors.secondary500,
+    },
+
+    playbackCard: {
+      width: "100%",
+      maxWidth: 330,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      borderRadius: 12,
+      backgroundColor:
+        colors.secondary0,
+      marginTop: 24,
+      paddingHorizontal: 18,
+      paddingVertical: 22,
+    },
+
+    playIcon: {
+      width: 24,
+      height: 24,
+    },
+
+    playbackTime: {
+      ...textStyles.body4,
+      color:
+        colors.secondary500,
+    },
+
+    sliderTrack: {
+      flex: 1,
+      height: 4,
+      overflow: "hidden",
+      borderRadius: 2,
+      backgroundColor:
+        colors.neutral400,
+    },
+
+    sliderFill: {
+      height: "100%",
+      borderRadius: 2,
+      backgroundColor:
+        colors.secondary500,
     },
 
     error: {
@@ -627,47 +837,30 @@ const styles =
       textAlign: "center",
     },
 
-    actions: {
+    completeButton: {
       width: "100%",
-      maxWidth: 335,
-      gap: 10,
+      height: 52,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 12,
+      backgroundColor:
+        colors.secondary500,
       marginTop: "auto",
     },
 
-    retryButton: {
-      height: 44,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor:
-        colors.secondary500,
-      borderRadius: 10,
+    completeButtonDisabled: {
       backgroundColor:
-        colors.white,
-    },
-
-    retryButtonDisabled: {
-      opacity: 0.5,
-    },
-
-    retryText: {
-      ...textStyles.label2,
-      color:
-        colors.secondary500,
-    },
-
-    completeButton: {
-      height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: 10,
-      backgroundColor:
-        colors.secondary500,
+        colors.neutral300,
     },
 
     completeText: {
-      ...textStyles.label2,
+      ...textStyles.label1,
       color:
         colors.white,
+    },
+
+    completeTextDisabled: {
+      color:
+        colors.neutral600,
     },
   });

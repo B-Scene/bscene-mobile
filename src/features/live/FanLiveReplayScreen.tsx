@@ -35,6 +35,8 @@ import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 
 const SEEK_SECONDS = 10;
 const THUMB_SIZE = 14;
+// Figma 다시보기 슬라이더 그라데이션 (theme 토큰 없음)
+const PROGRESS_GRADIENT = [colors.primary400, "#F77694", "#FFB5B6"] as const;
 
 const parseId = (value?: string | string[]) => {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -147,6 +149,11 @@ export function FanLiveReplayScreen() {
     totalSeconds > 0
       ? Math.min(1, Math.max(0, elapsedSeconds / totalSeconds))
       : 0;
+
+  const thumbX = Math.min(
+    Math.max(trackWidth * progress, THUMB_SIZE / 2),
+    Math.max(trackWidth - THUMB_SIZE / 2, THUMB_SIZE / 2),
+  );
 
   const seekTo = (seconds: number) => {
     void audioPlayer.seekTo(Math.min(totalSeconds, Math.max(0, seconds)));
@@ -264,9 +271,21 @@ export function FanLiveReplayScreen() {
           >
             <Defs>
               <LinearGradient id="replayProgress" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={colors.primary400} />
-                <Stop offset="0.5" stopColor={colors.primary300} />
-                <Stop offset="1" stopColor={colors.primary100} />
+                <Stop offset="0" stopColor={PROGRESS_GRADIENT[0]} />
+                <Stop offset="0.5" stopColor={PROGRESS_GRADIENT[1]} />
+                <Stop offset="1" stopColor={PROGRESS_GRADIENT[2]} />
+              </LinearGradient>
+              <LinearGradient
+                id="replayThumb"
+                gradientUnits="userSpaceOnUse"
+                x1={thumbX + THUMB_SIZE / 2}
+                y1={THUMB_SIZE / 2}
+                x2={thumbX - THUMB_SIZE / 2}
+                y2={THUMB_SIZE / 2}
+              >
+                <Stop offset="0" stopColor={PROGRESS_GRADIENT[0]} />
+                <Stop offset="0.5" stopColor={PROGRESS_GRADIENT[1]} />
+                <Stop offset="1" stopColor={PROGRESS_GRADIENT[2]} />
               </LinearGradient>
             </Defs>
             <Rect
@@ -277,13 +296,10 @@ export function FanLiveReplayScreen() {
               fill="url(#replayProgress)"
             />
             <Circle
-              cx={Math.min(
-                Math.max(trackWidth * progress, THUMB_SIZE / 2),
-                Math.max(trackWidth - THUMB_SIZE / 2, THUMB_SIZE / 2),
-              )}
+              cx={thumbX}
               cy={THUMB_SIZE / 2}
               r={THUMB_SIZE / 2}
-              fill={colors.primary400}
+              fill="url(#replayThumb)"
             />
           </Svg>
         </View>
@@ -344,11 +360,13 @@ function SeekButton({
       style={styles.seekButton}
       onPress={onPress}
     >
-      <AppIcon
-        name={direction === "backward" ? "moveLeft" : "moveRight"}
-        width={27}
-        height={32}
-      />
+      <View style={styles.seekIcon}>
+        <AppIcon
+          name={direction === "backward" ? "moveLeft" : "moveRight"}
+          width={24}
+          height={27.42}
+        />
+      </View>
       <Text style={styles.seekLabel}>10</Text>
     </Pressable>
   );
@@ -377,7 +395,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 10,
     paddingLeft: 31,
-    paddingRight: 24,
+    paddingRight: 20,
   },
   headerInfo: {
     flex: 1,
@@ -387,8 +405,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   replayBadge: {
+    minWidth: 52,
     height: 22,
     flexShrink: 0,
+    alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
     backgroundColor: colors.primary400,
@@ -421,7 +441,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    boxShadow: "0px 2px 8px 0px rgba(198, 40, 40, 0.18)",
+    boxShadow: "0px 0px 8px 0px rgba(198, 40, 40, 0.25)",
   },
   exitText: {
     ...textStyles.caption3,
@@ -440,7 +460,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   hero: {
-    marginTop: 118,
+    marginTop: 114,
   },
   stage: {
     height: 160,
@@ -463,6 +483,8 @@ const styles = StyleSheet.create({
       "0px 0px 11px 0px rgba(252, 213, 224, 0.9), 0px 0px 12px 0px rgba(240, 69, 121, 0.45)",
   },
   heroText: {
+    // Figma F_title 높이(80) 고정: 밴드명 24 + 제목 28 + 부제 18 + 간격
+    minHeight: 80,
     alignItems: "center",
     gap: 5,
     marginTop: 32,
@@ -485,8 +507,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   controls: {
-    marginTop: 72,
-    paddingHorizontal: 24,
+    marginTop: 45,
+    paddingHorizontal: 22.5,
   },
   track: {
     height: THUMB_SIZE,
@@ -506,32 +528,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 1,
+    marginTop: 5,
   },
   elapsed: {
-    ...textStyles.caption4,
-    color: colors.neutral700,
+    ...textStyles.body5,
+    fontWeight: "700",
+    color: colors.neutral600,
   },
   total: {
-    ...textStyles.caption4,
-    color: colors.neutral400,
+    ...textStyles.body5,
+    fontWeight: "700",
+    color: colors.neutral600,
+    opacity: 0.4,
   },
   buttons: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 40,
-    marginTop: 15,
+    marginTop: 9,
   },
   seekButton: {
     width: 32,
     height: 32,
     alignItems: "center",
-    justifyContent: "center",
+  },
+  seekIcon: {
+    position: "absolute",
+    top: 1.92,
+    left: 4,
   },
   seekLabel: {
     position: "absolute",
-    top: 13,
+    top: 12,
     color: colors.neutral800,
     fontSize: 10,
     fontWeight: "900",
@@ -551,12 +580,12 @@ const styles = StyleSheet.create({
   pauseIcon: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 2.67,
   },
   pauseBar: {
     width: 8,
-    height: 32,
-    borderRadius: 999,
+    height: 26.67,
+    borderRadius: 4,
     backgroundColor: colors.white,
   },
 });
