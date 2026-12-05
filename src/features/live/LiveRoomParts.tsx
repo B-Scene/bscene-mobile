@@ -24,6 +24,7 @@ import {
 } from "react-native";
 
 import { getLiveMembers } from "@/api/live/live";
+import { LiveMemberProfileCard } from "@/features/live/LiveMemberProfileCard";
 import { LiveWaveform } from "@/features/live/LiveWaveform";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
@@ -99,7 +100,7 @@ export function LiveRoomHeader({
   onExit: () => void;
 }) {
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, tone === "band" && styles.headerBand]}>
       <View style={styles.headerInfo}>
         <View style={[styles.liveBadge, { backgroundColor: getAccent(tone) }]}>
           <Text style={styles.liveBadgeText}>• LIVE</Text>
@@ -116,7 +117,7 @@ export function LiveRoomHeader({
       <Pressable
         accessibilityRole="button"
         disabled={exitDisabled}
-        style={styles.exitButton}
+        style={[styles.exitButton, tone === "band" && styles.exitButtonBand]}
         onPress={onExit}
       >
         <Text style={styles.exitText}>{exitLabel}</Text>
@@ -411,7 +412,7 @@ export function LiveRoomChatList({
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.chatList,
-            { paddingBottom: composerOpen ? 100 : 110 },
+            { paddingBottom: composerOpen ? 100 : tone === "band" ? 118 : 110 },
           ]}
           onContentSizeChange={() =>
             scrollRef.current?.scrollToEnd({ animated: true })
@@ -552,6 +553,7 @@ function ActionItem({
 }
 
 export function LiveRoomActionBar({
+  tone,
   center,
   onOpenMembers,
   onToggleChat,
@@ -562,7 +564,10 @@ export function LiveRoomActionBar({
   onToggleChat: () => void;
 }) {
   return (
-    <View pointerEvents="box-none" style={styles.actionBarLayer}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.actionBarLayer, tone === "band" && styles.actionBarLayerBand]}
+    >
       <View style={styles.actionBar}>
         <ActionItem
           icon="users"
@@ -904,28 +909,19 @@ export function LiveRoomMemberSheet({
         ) : (
           <ScrollView contentContainerStyle={styles.sheetList}>
             {members.map((member, index) => (
-              <View key={`${member.nickname}-${index}`} style={styles.member}>
-                <ProfileImage
-                  imageUrl={
-                    member.profileImageUrl ?? member.bandProfileImageUrl
-                  }
-                  size={38}
-                  variant="band"
-                />
-                <View style={styles.memberText}>
-                  <Text numberOfLines={1} style={styles.memberName}>
-                    {member.nickname}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.memberPart}>
-                    {member.part.length > 0
-                      ? member.part.map(getPartLabel).join(" · ")
-                      : "포지션 미정"}
-                  </Text>
-                </View>
-                {member.isLeader ? (
-                  <Text style={styles.memberRole}>진행자</Text>
+              <LiveMemberProfileCard
+                key={`${member.nickname}-${index}`}
+                imageUrl={member.profileImageUrl ?? member.bandProfileImageUrl}
+                name={member.nickname}
+                part={member.part.length > 0
+                  ? member.part.map(getPartLabel).join(" · ")
+                  : "포지션 미정"}
+                action={member.isLeader ? (
+                  <View style={styles.memberRoleBadge}>
+                    <Text style={styles.memberRole}>진행자</Text>
+                  </View>
                 ) : null}
-              </View>
+              />
             ))}
           </ScrollView>
         )}
@@ -953,6 +949,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+  },
+  headerBand: {
+    paddingLeft: 20,
+    paddingRight: 20,
   },
   liveBadge: {
     height: 22,
@@ -984,6 +984,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     boxShadow: "0px 0px 8px 0px rgba(198, 40, 40, 0.25)",
+  },
+  exitButtonBand: {
+    minWidth: 64,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
   exitText: {
     ...textStyles.caption3,
@@ -1293,6 +1299,9 @@ const styles = StyleSheet.create({
     bottom: 24,
     zIndex: 30,
     height: 62,
+  },
+  actionBarLayerBand: {
+    bottom: 32,
   },
   actionBar: {
     ...shadows.card,
@@ -1626,36 +1635,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   sheetList: {
-    gap: 8,
+    gap: 12,
     paddingTop: 16,
-    paddingHorizontal: 12,
+    paddingHorizontal: 0,
     paddingBottom: 4,
   },
-  member: {
-    height: 60,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    padding: 12,
-    boxShadow: "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
-  },
-  memberText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  memberName: {
-    ...textStyles.caption3,
-    color: colors.neutral900,
+  memberRoleBadge: {
+    minHeight: 30,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.secondary500,
+    borderRadius: 100,
+    paddingHorizontal: 18,
   },
   memberRole: {
     ...textStyles.caption3,
-    color: colors.neutral900,
-  },
-  memberPart: {
-    ...textStyles.caption2,
-    color: colors.neutral600,
+    color: colors.secondary500,
   },
 });
