@@ -41,6 +41,14 @@ const parseRouteId = (value?: string | string[]) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 
+const formatModifiedDate = (value: string) => {
+  if (!value) return "";
+
+  const date = value.includes("T") ? value.slice(0, 10) : value.split(" ")[0];
+
+  return `${date} 수정`;
+};
+
 export function BandSessionApplicationDetailScreen() {
   const params = useLocalSearchParams<{
     applicationId?: string;
@@ -60,6 +68,10 @@ export function BandSessionApplicationDetailScreen() {
       ? { ...myQuery.data, nickname: myQuery.data.name || "닉네임 없음" }
       : undefined
     : publicQuery.data;
+  const modifiedDate =
+    detail && "modifiedAt" in detail
+      ? formatModifiedDate(detail.modifiedAt)
+      : "";
   const chatMutation = useCreateChatRoomMutation();
   const [activeSection, setActiveSection] = useState<SectionId>("introduction");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -121,6 +133,12 @@ export function BandSessionApplicationDetailScreen() {
             style={styles.backIcon}
           />
         </Pressable>
+
+        <Text numberOfLines={1} style={styles.headerTitle}>
+          지원서 보기
+        </Text>
+
+        <View style={styles.headerSide} />
       </View>
 
       {query.isLoading ? (
@@ -146,7 +164,14 @@ export function BandSessionApplicationDetailScreen() {
             stickyHeaderIndices={[1]}
           >
             <View style={styles.summary}>
-              <Text style={styles.title}>{detail.title}</Text>
+              {modifiedDate ? (
+                <Text style={styles.modifiedDate}>{modifiedDate}</Text>
+              ) : null}
+
+              <Text style={styles.title}>
+                <Text style={styles.titleAccent}>[{detail.purpose}]</Text>{" "}
+                {detail.title}
+              </Text>
 
               <View style={styles.profileRow}>
                 <ProfileImage
@@ -375,6 +400,7 @@ const styles = StyleSheet.create({
     height: 48,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: colors.white,
     paddingHorizontal: 15,
     paddingVertical: 5,
@@ -388,6 +414,16 @@ const styles = StyleSheet.create({
   backIcon: {
     width: 10.0276,
     height: 20.0314,
+  },
+  headerTitle: {
+    ...textStyles.label2,
+    flex: 1,
+    color: colors.neutral900,
+    textAlign: "center",
+  },
+  headerSide: {
+    width: 24,
+    height: 24,
   },
   scroll: {
     flex: 1,
@@ -416,12 +452,22 @@ const styles = StyleSheet.create({
   },
   summary: {
     paddingHorizontal: 20,
-    paddingTop: 25,
+    paddingTop: 20,
     paddingBottom: 32,
+  },
+  modifiedDate: {
+    ...textStyles.caption3,
+    alignSelf: "flex-end",
+    color: colors.neutral400,
   },
   title: {
     ...textStyles.h3,
+    marginTop: 8,
+    letterSpacing: 0.72,
     color: colors.neutral900,
+  },
+  titleAccent: {
+    color: colors.secondary500,
   },
   profileRow: {
     flexDirection: "row",
@@ -432,15 +478,17 @@ const styles = StyleSheet.create({
   profileText: {
     flex: 1,
     minWidth: 0,
+    gap: 16,
   },
   nickname: {
-    ...textStyles.label1,
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 20,
     color: colors.neutral900,
   },
   profileDescription: {
-    ...textStyles.caption3,
-    marginTop: 8,
-    color: colors.neutral600,
+    ...textStyles.body2,
+    color: colors.neutral700,
   },
   tabs: {
     height: 48,
@@ -459,7 +507,7 @@ const styles = StyleSheet.create({
     color: colors.neutral400,
   },
   tabTextActive: {
-    color: colors.secondary500,
+    color: colors.neutral900,
   },
   tabIndicator: {
     position: "absolute",
