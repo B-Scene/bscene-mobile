@@ -249,23 +249,27 @@ function PlusIcon() {
 export function SessionPageHeader({
   onSearch,
   onMessages,
+  showSearch = true,
 }: {
   onSearch: () => void;
   onMessages: () => void;
+  showSearch?: boolean;
 }) {
   return (
     <View style={styles.header}>
       <Text style={styles.headerTitle}>세션</Text>
 
       <View style={styles.headerActions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="세션 검색"
-          style={styles.headerIcon}
-          onPress={onSearch}
-        >
-          <SearchIcon />
-        </Pressable>
+        {showSearch ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="세션 검색"
+            style={styles.headerIcon}
+            onPress={onSearch}
+          >
+            <SearchIcon />
+          </Pressable>
+        ) : null}
 
         <Pressable
           accessibilityRole="button"

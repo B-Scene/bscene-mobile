@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,7 +23,10 @@ import { colors } from "@/shared/constants/theme";
 import type { SessionRecruitmentSort } from "@/types/session/sessionRecruitment";
 
 export function BandSessionScreen() {
-  const [activeTab, setActiveTab] = useState<SessionTabId>("recruitment");
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [activeTab, setActiveTab] = useState<SessionTabId>(
+    params.tab === "find" ? "find" : "recruitment",
+  );
   const [sort, setSort] = useState<SessionRecruitmentSort>("LATEST");
   const [recruitmentFilters, setRecruitmentFilters] =
     useState<SessionFilterValues>(INITIAL_SESSION_FILTERS);
@@ -49,7 +52,7 @@ export function BandSessionScreen() {
   const handleTabChange = (tab: SessionTabId) => {
     if (tab === "applications") {
       router.push(
-        "/band/session/applications" as Parameters<typeof router.push>[0],
+        "/band/session/applications/manage" as Parameters<typeof router.push>[0],
       );
       return;
     }
