@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   tabs: {
-    height: 40,
+    height: 52,
     flexDirection: "row",
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral300,
@@ -282,11 +282,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary500,
   },
   tabText: {
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: 15,
+    fontWeight: "600",
     lineHeight: 20,
   },
   tabTextSelected: {
+    fontWeight: "700",
     color: colors.secondary500,
   },
   tabTextIdle: {
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   list: {
-    paddingHorizontal: 15,
+    paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 32,
   },
@@ -325,10 +326,10 @@ const styles = StyleSheet.create({
   },
   card: {
     ...shadows.card,
-    minHeight: 84,
+    minHeight: 90,
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
+    gap: 12,
     borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 16,
@@ -350,7 +351,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   name: {
     flexShrink: 1,
@@ -370,9 +371,9 @@ const styles = StyleSheet.create({
   },
   unreadText: {
     color: colors.white,
-    fontSize: 10,
-    fontWeight: "500",
-    lineHeight: 12,
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 18,
   },
   statusBadge: {
     height: 22,
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 12,
-    fontWeight: "500",
+    fontWeight: "600",
     lineHeight: 18,
   },
   acceptedBadge: {
@@ -401,11 +402,11 @@ const styles = StyleSheet.create({
   timeWrap: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
   },
   time: {
     color: colors.neutral500,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "500",
     lineHeight: 12,
   },
