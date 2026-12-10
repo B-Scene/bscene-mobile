@@ -207,7 +207,7 @@ function CheckIcon() {
 
 function StarIcon({ active }: { active: boolean }) {
   return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path
         d="m12 2.8 2.83 5.74 6.33.92-4.58 4.46 1.08 6.3L12 17.25l-5.66 2.97 1.08-6.3-4.58-4.46 6.33-.92L12 2.8Z"
         fill={active ? colors.secondary500 : "none"}
@@ -370,10 +370,7 @@ export function SessionFilterBar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`정렬 기준: ${sortLabel}`}
-            style={[
-              styles.sortButton,
-              { width: sort === "IMMINENT" ? 73 : 62 },
-            ]}
+            style={styles.sortButton}
             onPress={() => setIsSortOpen(true)}
           >
             <Text style={styles.sortText}>{sortLabel}</Text>
@@ -383,7 +380,9 @@ export function SessionFilterBar({
           <View style={styles.filterLine} />
 
           <View style={styles.filterPills}>
-            {SESSION_FILTER_GROUPS.map((group) => {
+            {SESSION_FILTER_GROUPS.filter(
+              (group) => group.id !== "region",
+            ).map((group) => {
               const selected = values[group.id] !== "전체";
 
               return (
@@ -653,7 +652,9 @@ export function RecruitmentPostCard({
         <StarIcon active={item.isInterested} />
       </Pressable>
 
-      <Text style={styles.postTitle}>{item.recruitmentTitle}</Text>
+      <Text numberOfLines={1} style={styles.postTitle}>
+        {item.recruitmentTitle}
+      </Text>
 
       <View style={styles.postMeta}>
         <Text numberOfLines={1} style={styles.postMetaText}>
@@ -668,7 +669,9 @@ export function RecruitmentPostCard({
         ) : null}
       </View>
 
-      <Text style={styles.postDescription}>{item.summary}</Text>
+      <Text numberOfLines={2} style={styles.postDescription}>
+        {item.summary}
+      </Text>
 
       <Text style={styles.postTags}>
         {[item.part, item.skillLevel].filter(Boolean).join(" · ")}
@@ -796,7 +799,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: colors.white,
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
   },
   filterBarCompact: {
     height: 53,
@@ -812,7 +815,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   sortButton: {
-    height: 22,
+    height: 26,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -821,6 +824,7 @@ const styles = StyleSheet.create({
     borderColor: colors.neutral400,
     borderRadius: 999,
     backgroundColor: colors.white,
+    paddingHorizontal: 8,
   },
   sortText: {
     ...textStyles.caption3,
@@ -839,21 +843,21 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   filterPill: {
-    width: 49,
-    height: 22,
+    height: 26,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.neutral400,
     borderRadius: 999,
     backgroundColor: colors.white,
+    paddingHorizontal: 14,
   },
   filterPillSelected: {
     borderColor: colors.secondary400,
     backgroundColor: colors.secondary0,
   },
   filterPillText: {
-    ...textStyles.caption2,
+    ...textStyles.caption3,
     color: colors.neutral600,
   },
   filterPillTextSelected: {
@@ -1003,12 +1007,12 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   postCard: {
-    minHeight: 184,
-    borderRadius: 14,
+    minHeight: 188,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 24,
     paddingVertical: 18,
-    boxShadow: "0px 0px 12px 0px rgba(0, 0, 0, 0.08)",
+    boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.1)",
   },
   deadline: {
     height: 22,
@@ -1025,16 +1029,16 @@ const styles = StyleSheet.create({
   },
   starButton: {
     position: "absolute",
-    top: 22,
-    right: 28,
-    width: 28,
-    height: 28,
+    top: 19,
+    right: 24,
+    width: 20,
+    height: 20,
     alignItems: "center",
     justifyContent: "center",
   },
   postTitle: {
     ...textStyles.label1,
-    marginTop: 14,
+    marginTop: 12,
     color: colors.neutral900,
   },
   postMeta: {
@@ -1044,17 +1048,17 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   postMetaText: {
-    ...textStyles.caption3,
+    ...textStyles.body2,
     flexShrink: 1,
     color: colors.neutral600,
   },
   postMetaDivider: {
     width: 1,
-    height: 16,
+    height: 20,
     backgroundColor: colors.neutral300,
   },
   postedAgo: {
-    ...textStyles.caption3,
+    ...textStyles.body2,
     color: colors.secondary500,
   },
   postDescription: {
@@ -1062,11 +1066,10 @@ const styles = StyleSheet.create({
     maxWidth: 300,
     marginTop: 8,
     color: colors.neutral800,
-    lineHeight: 22,
   },
   postTags: {
     ...textStyles.caption3,
-    marginTop: 4,
+    marginTop: 8,
     color: colors.secondary500,
   },
   candidateCard: {

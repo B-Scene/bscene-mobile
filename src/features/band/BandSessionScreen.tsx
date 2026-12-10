@@ -160,9 +160,9 @@ const styles = StyleSheet.create({
     paddingTop: 20,
   },
   listContent: {
-    gap: 16,
+    gap: 12,
     paddingHorizontal: 22,
-    paddingTop: 20,
+    paddingTop: 16,
     paddingBottom: 100,
   },
 });
