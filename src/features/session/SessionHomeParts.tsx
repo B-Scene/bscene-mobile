@@ -796,7 +796,7 @@ export function SessionCandidateCard({
         )
       }
     >
-      <ProfileImage imageUrl={candidate.profileImageUrl} size={50} />
+      <ProfileImage imageUrl={candidate.profileImageUrl} size={42} />
 
       <View style={styles.candidateInfo}>
         <View style={styles.candidateNameRow}>
@@ -1244,8 +1244,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 24,
-    paddingVertical: 12,
-    boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.08)",
+    paddingVertical: 18,
+    boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.1)",
   },
   candidateInfo: {
     flex: 1,
@@ -1254,7 +1254,7 @@ const styles = StyleSheet.create({
   candidateNameRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
   },
   candidateName: {
     ...textStyles.label1,
@@ -1262,8 +1262,8 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
   },
   skillBadge: {
-    minWidth: 54,
-    height: 24,
+    minWidth: 51,
+    height: 22,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
@@ -1281,13 +1281,13 @@ const styles = StyleSheet.create({
   },
   candidateTitle: {
     ...textStyles.body1,
-    marginTop: 12,
+    marginTop: 8,
     color: colors.neutral900,
   },
   candidateSummary: {
     ...textStyles.caption2,
     marginTop: 4,
-    color: colors.neutral900,
+    color: colors.neutral800,
   },
   floatingButton: {
     position: "absolute",

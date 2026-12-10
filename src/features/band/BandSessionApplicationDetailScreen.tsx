@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   Alert,
@@ -21,6 +22,8 @@ import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
+
+const DETAIL_BACK_ICON = require("../../../assets/images/band/session/search-back.svg");
 
 const DETAIL_TABS = [
   { id: "introduction", label: "소개" },
@@ -112,7 +115,11 @@ export function BandSessionApplicationDetailScreen() {
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <AppIcon name="arrowLeft" size={24} />
+          <ExpoImage
+            source={DETAIL_BACK_ICON}
+            contentFit="contain"
+            style={styles.backIcon}
+          />
         </Pressable>
       </View>
 
@@ -373,10 +380,14 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   backButton: {
-    width: 38,
-    height: 38,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backIcon: {
+    width: 10.0276,
+    height: 20.0314,
   },
   scroll: {
     flex: 1,
@@ -404,9 +415,9 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   summary: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 25,
-    paddingBottom: 30,
+    paddingBottom: 32,
   },
   title: {
     ...textStyles.h3,
@@ -416,7 +427,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 32,
-    marginTop: 30,
+    marginTop: 23,
   },
   profileText: {
     flex: 1,
@@ -459,12 +470,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary500,
   },
   content: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
   },
   section: {
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral300,
-    paddingVertical: 28,
+    paddingVertical: 24,
   },
   sectionLast: {
     borderBottomWidth: 0,
@@ -474,7 +485,7 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
   },
   sectionBody: {
-    marginTop: 20,
+    marginTop: 12,
   },
   quote: {
     ...textStyles.body1,
@@ -486,7 +497,8 @@ const styles = StyleSheet.create({
     color: colors.neutral800,
   },
   infoList: {
-    gap: 20,
+    gap: 12,
+    marginTop: 4,
   },
   infoLabel: {
     ...textStyles.body1,
@@ -517,7 +529,8 @@ const styles = StyleSheet.create({
     color: colors.neutral500,
   },
   timeline: {
-    gap: 20,
+    gap: 12,
+    marginTop: 4,
   },
   careerItem: {
     paddingLeft: 28,
@@ -537,7 +550,7 @@ const styles = StyleSheet.create({
   },
   careerTitle: {
     ...textStyles.body6,
-    marginTop: 4,
+    marginTop: 8,
     color: colors.neutral800,
   },
   careerDescription: {
@@ -547,9 +560,11 @@ const styles = StyleSheet.create({
   },
   portfolioList: {
     gap: 24,
+    marginTop: 4,
+    paddingHorizontal: 12,
   },
   thumbnail: {
-    height: 172,
+    height: 174,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -558,7 +573,7 @@ const styles = StyleSheet.create({
   },
   portfolioTitle: {
     ...textStyles.body1,
-    marginTop: 16,
+    marginTop: 8,
     color: colors.neutral800,
   },
   portfolioUrl: {
