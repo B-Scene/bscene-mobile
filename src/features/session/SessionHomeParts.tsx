@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { Image } from "expo-image";
 import {
   Alert,
   Animated,
@@ -103,6 +104,19 @@ const SORT_OPTIONS: { label: string; value: SessionRecruitmentSort }[] = [
   { label: "최신순", value: "LATEST" },
   { label: "마감일순", value: "IMMINENT" },
 ];
+
+const SESSION_FILTER_OPTION_COLUMNS: Record<SessionFilterKey, number> = {
+  part: 3,
+  skill: 2,
+  genre: 2,
+  region: 3,
+};
+
+const SESSION_FILTER_OPTION_ORDER: Partial<
+  Record<SessionFilterKey, string[]>
+> = {
+  skill: ["전체", "상급", "중급", "입문"],
+};
 
 export const INITIAL_SESSION_FILTERS: SessionFilterValues = {
   part: "전체",
@@ -380,9 +394,7 @@ export function SessionFilterBar({
           <View style={styles.filterLine} />
 
           <View style={styles.filterPills}>
-            {SESSION_FILTER_GROUPS.filter(
-              (group) => group.id !== "region",
-            ).map((group) => {
+            {SESSION_FILTER_GROUPS.map((group) => {
               const selected = values[group.id] !== "전체";
 
               return (
@@ -473,11 +485,16 @@ export function SessionFilterSheet({
 }) {
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(values);
+  const [expandedGroup, setExpandedGroup] =
+    useState<SessionFilterKey | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
 
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setDraft(values);
+    if (open) {
+      setDraft(values);
+      setExpandedGroup(null);
+    }
   }
 
   const hasChanges = SESSION_FILTER_GROUPS.some(
@@ -488,7 +505,7 @@ export function SessionFilterSheet({
     <BottomSheetModal
       open={open}
       closeLabel="필터 닫기"
-      backdropColor="rgba(20, 20, 20, 0.7)"
+      backdropColor="rgba(20, 20, 20, 0.5)"
       onClose={onClose}
     >
       <View style={styles.filterSheet}>
@@ -497,71 +514,153 @@ export function SessionFilterSheet({
           <Text style={styles.filterSheetTitle}>필터</Text>
         </View>
 
+        <ScrollView
+          style={styles.filterSheetScroll}
+          contentContainerStyle={styles.filterSheetContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {SESSION_FILTER_GROUPS.map((group) => {
+            const expanded = expandedGroup === group.id;
+            const options =
+              SESSION_FILTER_OPTION_ORDER[group.id] ?? group.options;
+
+            return (
+              <View key={group.id} style={styles.filterAccordion}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  style={styles.filterAccordionHeader}
+                  onPress={() =>
+                    setExpandedGroup((current) =>
+                      current === group.id ? null : group.id,
+                    )
+                  }
+                >
+                  <View style={styles.filterAccordionTitleRow}>
+                    <Text
+                      style={[
+                        styles.filterAccordionTitle,
+                        expanded && styles.filterAccordionTitleExpanded,
+                      ]}
+                    >
+                      {group.title}
+                    </Text>
+                    <Image
+                      source={
+                        expanded
+                          ? require("../../../assets/images/band/session/filter-chevron.svg")
+                          : require("../../../assets/images/band/session/filter-chevron-default.svg")
+                      }
+                      contentFit="contain"
+                      style={[
+                        styles.filterAccordionChevron,
+                        expanded && styles.filterAccordionChevronExpanded,
+                      ]}
+                    />
+                  </View>
+
+                  {!expanded && draft[group.id] !== "전체" ? (
+                    <Text style={styles.filterAccordionValue}>
+                      {draft[group.id]}
+                    </Text>
+                  ) : null}
+                </Pressable>
+
+                {expanded ? (
+                  <View style={styles.filterOptions}>
+                    {options.map((option) => {
+                      const selected = draft[group.id] === option;
+                      const columns = SESSION_FILTER_OPTION_COLUMNS[group.id];
+
+                      return (
+                        <Pressable
+                          key={option}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: selected }}
+                          style={[
+                            styles.filterOption,
+                            {
+                              width: columns === 3 ? "31.82%" : "48.87%",
+                            },
+                            selected && styles.filterOptionSelected,
+                          ]}
+                          onPress={() =>
+                            setDraft((current) => ({
+                              ...current,
+                              [group.id]: option,
+                            }))
+                          }
+                        >
+                          <View
+                            style={[
+                              styles.filterCheckbox,
+                              selected && styles.filterCheckboxSelected,
+                            ]}
+                          >
+                            {selected ? (
+                              <Image
+                                source={require("../../../assets/images/band/session/filter-check.svg")}
+                                contentFit="contain"
+                                style={styles.filterCheckIcon}
+                              />
+                            ) : null}
+                          </View>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.filterOptionText,
+                              selected && styles.filterOptionTextSelected,
+                            ]}
+                          >
+                            {option}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </ScrollView>
+
         <View
           style={[
-            styles.filterSheetBody,
-            { paddingBottom: 20 + insets.bottom },
+            styles.filterActionsArea,
+            { paddingBottom: Math.max(insets.bottom, 20) },
           ]}
         >
-          <ScrollView
-            style={styles.filterSheetScroll}
-            contentContainerStyle={styles.filterSheetContent}
-          >
-            {SESSION_FILTER_GROUPS.map((group) => (
-              <View key={group.id}>
-                <Text style={styles.filterGroupTitle}>{group.title}</Text>
-
-                <View style={styles.filterOptions}>
-                  {group.options.map((option) => {
-                    const selected = draft[group.id] === option;
-
-                    return (
-                      <Pressable
-                        key={option}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        style={[
-                          styles.filterOption,
-                          selected && styles.filterOptionSelected,
-                        ]}
-                        onPress={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            [group.id]: option,
-                          }))
-                        }
-                      >
-                        <Text
-                          style={[
-                            styles.filterOptionText,
-                            selected && styles.filterOptionTextSelected,
-                          ]}
-                        >
-                          {option}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-
-          <Pressable
-            accessibilityRole="button"
-            disabled={!hasChanges}
-            style={[styles.applyButton, hasChanges && styles.applyButtonActive]}
-            onPress={() => {
-              onApply(draft);
-              onClose();
-            }}
-          >
-            <Text
-              style={[styles.applyText, hasChanges && styles.applyTextActive]}
+          <View style={styles.filterActions}>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.resetButton}
+              onPress={() => setDraft(INITIAL_SESSION_FILTERS)}
             >
-              선택완료
-            </Text>
-          </Pressable>
+              <Text style={styles.resetText}>초기화</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              disabled={!hasChanges}
+              style={[
+                styles.applyButton,
+                hasChanges && styles.applyButtonActive,
+              ]}
+              onPress={() => {
+                onApply(draft);
+                onClose();
+              }}
+            >
+              <Text
+                style={[
+                  styles.applyText,
+                  hasChanges && styles.applyTextActive,
+                ]}
+              >
+                적용하기
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </BottomSheetModal>
@@ -892,78 +991,145 @@ const styles = StyleSheet.create({
     color: colors.secondary500,
   },
   filterSheet: {
-    height: 610,
+    maxHeight: "100%",
     flexShrink: 1,
+    overflow: "hidden",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
   filterSheetHeader: {
-    height: 70,
+    height: 54,
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 12,
   },
   filterSheetHandle: {
-    width: 56,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.neutral300,
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.neutral400,
   },
   filterSheetTitle: {
-    ...textStyles.h4,
-    marginTop: 20,
+    ...textStyles.label1,
+    marginTop: 16,
     color: colors.neutral900,
     textAlign: "center",
   },
-  filterSheetBody: {
-    flex: 1,
-    minHeight: 0,
-    paddingHorizontal: 20,
-  },
   filterSheetScroll: {
-    flex: 1,
+    flexShrink: 1,
   },
   filterSheetContent: {
-    gap: 12,
-    paddingHorizontal: 12,
+    flexGrow: 0,
   },
-  filterGroupTitle: {
-    ...textStyles.body1,
+  filterAccordion: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral300,
+  },
+  filterAccordionHeader: {
+    height: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  filterAccordionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  filterAccordionTitle: {
+    ...textStyles.body6,
     color: colors.neutral900,
+  },
+  filterAccordionTitleExpanded: {
+    color: colors.secondary500,
+  },
+  filterAccordionChevron: {
+    width: 24,
+    height: 24,
+  },
+  filterAccordionChevronExpanded: {
+    transform: [{ rotate: "180deg" }],
+  },
+  filterAccordionValue: {
+    ...textStyles.body1,
+    color: colors.secondary500,
   },
   filterOptions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
-    marginTop: 8,
+    gap: 8,
+    paddingBottom: 16,
   },
   filterOption: {
-    height: 26,
+    height: 44,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: colors.neutral300,
-    paddingHorizontal: 12,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.neutral300,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    paddingLeft: 10,
+    paddingRight: 8,
   },
   filterOptionSelected: {
-    backgroundColor: colors.secondary500,
+    borderColor: colors.secondary400,
+    backgroundColor: colors.secondary0,
   },
-  filterOptionText: {
-    ...textStyles.caption3,
-    color: colors.neutral600,
-  },
-  filterOptionTextSelected: {
-    color: colors.white,
-  },
-  applyButton: {
-    width: 353,
-    maxWidth: "100%",
-    height: 52,
-    alignSelf: "center",
+  filterCheckbox: {
+    width: 18,
+    height: 18,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 16,
+    borderWidth: 1.5,
+    borderColor: colors.neutral400,
+    borderRadius: 4,
+    backgroundColor: colors.white,
+  },
+  filterCheckboxSelected: {
+    borderColor: colors.secondary500,
+    backgroundColor: colors.secondary500,
+  },
+  filterCheckIcon: {
+    width: 12,
+    height: 10,
+  },
+  filterOptionText: {
+    ...textStyles.body2,
+    flexShrink: 1,
+    color: colors.neutral700,
+  },
+  filterOptionTextSelected: {
+    color: colors.neutral900,
+  },
+  filterActionsArea: {
+    flexShrink: 0,
+  },
+  filterActions: {
+    flexDirection: "row",
+    gap: 8,
+    paddingTop: 12,
+  },
+  resetButton: {
+    width: 96,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+  },
+  resetText: {
+    ...textStyles.label2,
+    color: colors.neutral600,
+  },
+  applyButton: {
+    flex: 1,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.neutral300,
   },
@@ -972,7 +1138,7 @@ const styles = StyleSheet.create({
   },
   applyText: {
     ...textStyles.label2,
-    color: colors.neutral600,
+    color: colors.neutral500,
   },
   applyTextActive: {
     color: colors.white,
