@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { useOAuthSignup } from "@/hooks/api/auth/useAuth";
 import {
   AGREEMENT_DETAILS,
   AGREEMENTS,
@@ -28,12 +29,16 @@ import {
   useSaveOnboarding,
 } from "@/hooks/api/onboarding/useOnboarding";
 import { useRegisterPushToken } from "@/hooks/api/notification/useNotification";
+import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors } from "@/shared/constants/theme";
 import { requestExpoPushToken } from "@/shared/utils/expoNotifications";
+import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
+import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { getHomePathForMode, useModeStore } from "@/stores/useModeStore";
 import { useOnboardingDraftStore } from "@/stores/useOnboardingDraftStore";
+import { useOAuthSignupStore } from "@/stores/useOAuthSignupStore";
 import type { ModeCode } from "@/types/onboarding/onboarding";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 
 type Step =
   | "agreement"
@@ -118,9 +123,10 @@ const modeOptions: {
 
 const getModeOption = (
   selectedModes: ModeCode[],
-  initialMode: ModeCode | null,
+  initialMode: ModeCode | null
 ): ModeOption => {
-  if (selectedModes.includes("FAN") && selectedModes.includes("BAND")) return "both";
+  if (selectedModes.includes("FAN") && selectedModes.includes("BAND"))
+    return "both";
   if (initialMode === "BAND") return "band";
   return "fan";
 };
@@ -136,9 +142,12 @@ const getInitialMode = (mode: ModeOption): ModeCode => {
 };
 
 export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
-  const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
+  const { height: viewportHeight, width: viewportWidth } =
+    useWindowDimensions();
   const draft = useOnboardingDraftStore();
+  const setSession = useAuthStore((state) => state.setSession);
   const setMode = useModeStore((state) => state.setMode);
+  const { signupToken, provider, clearOAuthSignup } = useOAuthSignupStore();
   const [acceptedAgreements, setAcceptedAgreements] = useState<
     Partial<Record<AgreementKey, boolean>>
   >({});
@@ -147,29 +156,71 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   const [focusedAdditionalField, setFocusedAdditionalField] =
     useState<AdditionalInfoField | null>(null);
   const [isNicknameFocused, setIsNicknameFocused] = useState(false);
-  const [nicknameAvailable, setNicknameAvailable] = useState<boolean | null>(null);
+  const [nicknameAvailable, setNicknameAvailable] = useState<boolean | null>(
+    null
+  );
   const checkNicknameMutation = useCheckFanNickname();
+  const oauthSignupMutation = useOAuthSignup();
   const saveOnboardingMutation = useSaveOnboarding();
   const registerPushTokenMutation = useRegisterPushToken();
-  const genresQuery = useGenres();
-  const regionsQuery = useRegions();
-  const genreOptions = genresQuery.data?.length ? genresQuery.data : fallbackGenres;
+  const genresQuery = useGenres(step === "genre");
+  const regionsQuery = useRegions(step === "region");
+  const genreOptions = genresQuery.data?.length
+    ? genresQuery.data
+    : fallbackGenres;
   const regionOptions = (
     regionsQuery.data?.length ? regionsQuery.data : fallbackRegions
   ).filter(
     (region) =>
-      region.name !== "지역 미상" && region.code.toUpperCase() !== "UNKNOWN",
+      region.name !== "지역 미상" && region.code.toUpperCase() !== "UNKNOWN"
   );
   const trimmedNickname = draft.fanNickname.trim();
   const allAgreementsAccepted = AGREEMENTS.every(
-    (agreement) => acceptedAgreements[agreement.key],
+    (agreement) => acceptedAgreements[agreement.key]
   );
-  const requiredAgreementAccepted = AGREEMENTS.filter((agreement) => agreement.required)
-    .every((agreement) => acceptedAgreements[agreement.key]);
+  const requiredAgreementAccepted = AGREEMENTS.filter(
+    (agreement) => agreement.required
+  ).every((agreement) => acceptedAgreements[agreement.key]);
   const additionalInfoComplete =
     draft.name.trim().length > 0 &&
     draft.birthDatePrefix.length === 6 &&
     /^[1-4]$/.test(draft.genderCode);
+
+  const handleAgreementNext = async () => {
+    if (!additionalInfoComplete || !requiredAgreementAccepted) return;
+
+    if (!signupToken) {
+      router.push("/onboarding/mode");
+      return;
+    }
+
+    try {
+      const session = await oauthSignupMutation.mutateAsync({
+        signupToken,
+        name: draft.name.trim(),
+        birthDatePrefix: draft.birthDatePrefix,
+        genderCode: draft.genderCode,
+        terms: [
+          { termId: 1, agreed: Boolean(acceptedAgreements.service) },
+          { termId: 2, agreed: Boolean(acceptedAgreements.privacy) },
+        ],
+      });
+
+      await setSession(session);
+
+      if (provider) {
+        await secureTokenStorage.setLastOAuthProvider(provider);
+      }
+
+      clearOAuthSignup();
+      router.replace("/onboarding/mode");
+    } catch (error) {
+      Alert.alert(
+        "회원가입 실패",
+        getApiErrorMessage(error, "소셜 회원가입에 실패했습니다.")
+      );
+    }
+  };
 
   useEffect(() => {
     if (step !== "fan-nickname") return;
@@ -218,13 +269,18 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
           setMode(initialMode === "BAND" ? "band" : "fan");
           draft.reset();
           router.replace(
-            getHomePathForMode(initialMode) as Parameters<typeof router.replace>[0],
+            getHomePathForMode(initialMode) as Parameters<
+              typeof router.replace
+            >[0]
           );
         },
         onError: () => {
-          Alert.alert("온보딩 저장 실패", "입력 정보를 확인한 뒤 다시 시도해 주세요.");
+          Alert.alert(
+            "온보딩 저장 실패",
+            "입력 정보를 확인한 뒤 다시 시도해 주세요."
+          );
         },
-      },
+      }
     );
   };
 
@@ -247,8 +303,8 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
             ...next,
             [agreement.key]: nextValue,
           }),
-          {},
-        ),
+          {}
+        )
       );
     };
 
@@ -258,9 +314,14 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         showCenteredTitle
         footer={
           <PrimaryButton
-            label="다음"
-            disabled={!additionalInfoComplete || !requiredAgreementAccepted}
-            onPress={() => router.push("/onboarding/mode")}
+            label={oauthSignupMutation.isPending ? "가입 중..." : "다음"}
+            disabled={
+              !additionalInfoComplete ||
+              !requiredAgreementAccepted ||
+              oauthSignupMutation.isPending
+            }
+            loading={oauthSignupMutation.isPending}
+            onPress={() => void handleAgreementNext()}
           />
         }
       >
@@ -279,7 +340,8 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
               style={[
                 styles.additionalInput,
                 draft.name.trim().length > 0 && styles.additionalInputFilled,
-                focusedAdditionalField === "name" && styles.additionalInputFocused,
+                focusedAdditionalField === "name" &&
+                  styles.additionalInputFocused,
               ]}
               onBlur={() => setFocusedAdditionalField(null)}
               onChangeText={(value) => draft.setAdditionalInfo("name", value)}
@@ -302,7 +364,8 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                 style={[
                   styles.additionalInput,
                   styles.birthInput,
-                  draft.birthDatePrefix.length > 0 && styles.additionalInputFilled,
+                  draft.birthDatePrefix.length > 0 &&
+                    styles.additionalInputFilled,
                   focusedAdditionalField === "birthDatePrefix" &&
                     styles.additionalInputFocused,
                 ]}
@@ -310,7 +373,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                 onChangeText={(value) =>
                   draft.setAdditionalInfo(
                     "birthDatePrefix",
-                    value.replace(/\D/g, "").slice(0, 6),
+                    value.replace(/\D/g, "").slice(0, 6)
                   )
                 }
                 onFocus={() => setFocusedAdditionalField("birthDatePrefix")}
@@ -332,7 +395,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                 onChangeText={(value) =>
                   draft.setAdditionalInfo(
                     "genderCode",
-                    value.replace(/\D/g, "").slice(0, 1),
+                    value.replace(/\D/g, "").slice(0, 1)
                   )
                 }
                 onFocus={() => setFocusedAdditionalField("genderCode")}
@@ -355,7 +418,9 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
           onPress={toggleAllAgreements}
         >
           <AgreementCheckIcon checked={allAgreementsAccepted} circle />
-          <Text style={styles.allAgreementText}>모두 동의 (선택 정보 포함)</Text>
+          <Text style={styles.allAgreementText}>
+            모두 동의 (선택 정보 포함)
+          </Text>
         </Pressable>
 
         <View style={styles.agreementRows}>
@@ -375,7 +440,9 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                     [{agreement.required ? "필수" : "선택"}] {agreement.label}
                   </Text>
                 </Pressable>
-                <Pressable onPress={() => setSelectedAgreementKey(agreement.key)}>
+                <Pressable
+                  onPress={() => setSelectedAgreementKey(agreement.key)}
+                >
                   <Text style={styles.viewLink}>보기</Text>
                 </Pressable>
               </View>
@@ -409,15 +476,13 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
               router.push(
                 draft.initialMode === "BAND"
                   ? "/onboarding/notification-permission"
-                  : "/onboarding/fan-nickname",
+                  : "/onboarding/fan-nickname"
               )
             }
           />
         }
       >
-        <StepTitle
-          title={"어떤 목적으로\n사용하시나요?"}
-        />
+        <StepTitle title={"어떤 목적으로\n사용하시나요?"} />
         <View style={styles.modeList}>
           {modeOptions.map((option) => {
             const selected = selectedMode === option.value;
@@ -428,7 +493,12 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                 style={[styles.modeCard, selected && styles.modeCardSelected]}
                 onPress={() => selectMode(option.value)}
               >
-                <Text style={[styles.modeTitle, selected && styles.modeTitleSelected]}>
+                <Text
+                  style={[
+                    styles.modeTitle,
+                    selected && styles.modeTitleSelected,
+                  ]}
+                >
                   {option.title}
                 </Text>
                 <Text
@@ -502,7 +572,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
       .map((row) =>
         row
           .map((name) => genreOptions.find((genre) => genre.name === name))
-          .filter((genre) => genre !== undefined),
+          .filter((genre) => genre !== undefined)
       )
       .filter((row) => row.length > 0);
 
@@ -598,7 +668,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         if (result.status === "unavailable") {
           Alert.alert(
             "실제 기기에서 설정할 수 있어요",
-            "푸시 알림은 iOS 또는 Android 실제 기기에서 사용할 수 있어요.",
+            "푸시 알림은 iOS 또는 Android 실제 기기에서 사용할 수 있어요."
           );
           router.push("/onboarding/complete");
           return;
@@ -607,7 +677,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         if (result.status === "denied") {
           Alert.alert(
             "알림 권한이 꺼져 있어요",
-            "마이페이지에서 언제든 다시 설정할 수 있어요.",
+            "마이페이지에서 언제든 다시 설정할 수 있어요."
           );
           router.push("/onboarding/complete");
           return;
@@ -626,7 +696,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
       } catch {
         Alert.alert(
           "알림 설정 실패",
-          "알림 권한 또는 토큰 등록 중 문제가 발생했어요. 나중에 다시 설정할 수 있어요.",
+          "알림 권한 또는 토큰 등록 중 문제가 발생했어요. 나중에 다시 설정할 수 있어요."
         );
       }
     };
@@ -659,7 +729,9 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                 style={styles.iphoneIcon}
               />
               <Text style={styles.nativeNoticeTitle}>
-                {Platform.OS === "web" ? "iPhone 사용자 안내" : "모바일 알림 안내"}
+                {Platform.OS === "web"
+                  ? "iPhone 사용자 안내"
+                  : "모바일 알림 안내"}
               </Text>
             </View>
             <Text
@@ -714,7 +786,9 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
       </View>
       <View style={styles.completeFooter}>
         <PrimaryButton
-          label={saveOnboardingMutation.isPending ? "저장 중..." : "B:Scene 시작하기"}
+          label={
+            saveOnboardingMutation.isPending ? "저장 중..." : "B:Scene 시작하기"
+          }
           disabled={saveOnboardingMutation.isPending}
           onPress={handleSaveOnboarding}
         />
@@ -746,10 +820,14 @@ function OnboardingFrame({
         >
           <ChevronLeft size={24} color={colors.neutral900} />
         </Pressable>
-        {showCenteredTitle ? <Text style={styles.topBarTitle}>{title}</Text> : null}
+        {showCenteredTitle ? (
+          <Text style={styles.topBarTitle}>{title}</Text>
+        ) : null}
         <View style={styles.backButton} />
       </View>
-      <ScrollView contentContainerStyle={styles.frameContent}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={styles.frameContent}>
+        {children}
+      </ScrollView>
       <View style={styles.frameFooter}>{footer}</View>
     </SafeAreaView>
   );
@@ -765,7 +843,9 @@ function StepTitle({
   return (
     <View style={styles.stepTitleBlock}>
       <Text style={styles.stepTitle}>{title}</Text>
-      {description ? <Text style={styles.stepDescription}>{description}</Text> : null}
+      {description ? (
+        <Text style={styles.stepDescription}>{description}</Text>
+      ) : null}
     </View>
   );
 }
@@ -797,7 +877,9 @@ function PrimaryButton({
       <Text
         style={[
           styles.primaryButtonText,
-          isDisabled ? styles.primaryButtonTextDisabled : styles.primaryButtonTextEnabled,
+          isDisabled
+            ? styles.primaryButtonTextDisabled
+            : styles.primaryButtonTextEnabled,
         ]}
       >
         {label}
@@ -863,10 +945,7 @@ function Pill({
   return (
     <Pressable
       accessibilityRole="button"
-      style={[
-        styles.pill,
-        selected ? styles.pillSelected : styles.pillIdle,
-      ]}
+      style={[styles.pill, selected ? styles.pillSelected : styles.pillIdle]}
       onPress={onPress}
     >
       <Text
@@ -885,7 +964,8 @@ function Pill({
 function RequiredFieldLabel({ label }: { label: string }) {
   return (
     <Text style={styles.fieldLabel}>
-      {label}<Text style={styles.requiredMark}>*</Text>
+      {label}
+      <Text style={styles.requiredMark}>*</Text>
     </Text>
   );
 }

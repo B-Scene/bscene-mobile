@@ -16,7 +16,6 @@ export type SignupRequest = {
   name: string;
   birthDatePrefix: string;
   genderCode: string;
-  phone: string;
   termAgreements: {
     termId: number;
     agreed: boolean;
@@ -90,7 +89,6 @@ export type OAuthSignupRequest = {
   name: string;
   birthDatePrefix: string;
   genderCode: string;
-  phone: string;
   terms: {
     termId: number;
     agreed: boolean;

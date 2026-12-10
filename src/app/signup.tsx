@@ -1,5 +1,5 @@
-import { SignupScreen } from "@/features/auth/SignupScreen";
+import { OnboardingStepScreen } from "@/features/onboarding/OnboardingStepScreen";
 
 export default function SignupRoute() {
-  return <SignupScreen />;
+  return <OnboardingStepScreen step="agreement" />;
 }
