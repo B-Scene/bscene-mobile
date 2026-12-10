@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import Svg, { Circle, Path, SvgXml } from "react-native-svg";
+import { SvgXml } from "react-native-svg";
 
 import type { SessionSearchHistoryItem } from "@/api/session/sessionSearchHistory";
 import {
@@ -22,6 +22,7 @@ import {
   type SessionFilterValues,
 } from "@/features/session/SessionHomeParts";
 import { SESSION_SEARCH_CONTEXT_XML } from "@/features/session/sessionSearchContextXml";
+import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
 import { useSessionApplicationsSearchInfiniteQuery } from "@/hooks/api/session/useSessionApplication";
 import { useSessionRecruitmentsQuery } from "@/hooks/api/session/useSessionRecruitment";
 import {
@@ -67,21 +68,10 @@ function SearchField({
   return (
     <View style={[styles.field, isSearching && styles.fieldActive]}>
       {isSearching ? (
-        <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
-          <Circle
-            cx={9}
-            cy={9}
-            r={6}
-            stroke={colors.secondary500}
-            strokeWidth={1.8}
-          />
-          <Path
-            d="m13.5 13.5 3 3"
-            stroke={colors.secondary500}
-            strokeWidth={1.8}
-            strokeLinecap="round"
-          />
-        </Svg>
+        <FanDesignIcon
+          name="searchFieldActive"
+          tintColor={colors.secondary500}
+        />
       ) : (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <SvgXml xml={SESSION_SEARCH_CONTEXT_XML} width="100%" height={36} />
@@ -106,15 +96,7 @@ function SearchField({
           style={styles.clearButton}
           onPress={onClear}
         >
-          <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-            <Circle cx={8} cy={8} r={8} fill="#FFFFFF" fillOpacity={0.9} />
-            <Path
-              d="M5.5 5.5L10.5 10.5M10.5 5.5L5.5 10.5"
-              stroke="#525252"
-              strokeWidth={1.3}
-              strokeLinecap="round"
-            />
-          </Svg>
+          <FanDesignIcon name="searchClear" />
         </Pressable>
       ) : null}
     </View>
@@ -438,9 +420,10 @@ export function SessionSearchView({
                   accessibilityRole="button"
                   accessibilityLabel={`${item.keyword} 삭제`}
                   hitSlop={6}
+                  style={styles.recentChipRemove}
                   onPress={() => removeKeyword(item.keywordId, item.keyword)}
                 >
-                  <Text style={styles.recentChipRemove}>×</Text>
+                  <FanDesignIcon name="searchRecentRemove" />
                 </Pressable>
               </View>
             ))}
@@ -480,7 +463,8 @@ const styles = StyleSheet.create({
   fieldRow: {
     height: 48,
     justifyContent: "center",
-    paddingHorizontal: 22,
+    marginTop: 10,
+    paddingHorizontal: 20,
   },
   field: {
     height: 36,
@@ -494,10 +478,12 @@ const styles = StyleSheet.create({
   fieldActive: {
     borderWidth: 1,
     borderColor: colors.secondary500,
-    paddingHorizontal: 14,
+    paddingLeft: 18,
+    paddingRight: 15,
+    boxShadow: "0px 0px 2px 0px rgba(252, 193, 63, 0.5)",
   },
   input: {
-    ...textStyles.caption2,
+    ...textStyles.caption3,
     height: "100%",
     flex: 1,
     minWidth: 0,
@@ -518,11 +504,11 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   recent: {
-    marginTop: 26,
-    paddingHorizontal: 38,
+    marginTop: 16,
+    paddingHorizontal: 35,
   },
   recentTitle: {
-    ...textStyles.body1,
+    ...textStyles.body6,
     color: colors.neutral900,
   },
   recentMessage: {
@@ -534,26 +520,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 12,
+    marginTop: 8,
   },
   recentChip: {
-    height: 24,
+    height: 32,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 8,
     borderWidth: 1,
-    borderColor: colors.neutral300,
+    borderColor: colors.neutral400,
     borderRadius: 999,
     backgroundColor: colors.white,
-    paddingHorizontal: 8,
+    paddingHorizontal: 15,
   },
   recentChipText: {
-    ...textStyles.caption2,
+    ...textStyles.body1,
     color: colors.neutral600,
   },
   recentChipRemove: {
-    ...textStyles.caption2,
-    color: colors.neutral500,
+    width: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   recruitmentState: {
     paddingHorizontal: 22,
