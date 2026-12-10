@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "expo-image";
 import {
   FlatList,
   Pressable,
@@ -29,11 +30,11 @@ import {
   useDeleteSessionSearchHistory,
   useSessionSearchHistoryQuery,
 } from "@/hooks/api/session/useSessionSearchHistory";
-import { AppIcon } from "@/shared/components/AppIcon";
 import { colors, textStyles } from "@/shared/constants/theme";
 import type { SessionRecruitmentSort } from "@/types/session/sessionRecruitment";
 
 const RECENT_KEYWORD_LIMIT = 10;
+const SEARCH_BACK_ICON = require("../../../assets/images/band/session/search-back.svg");
 
 function BackButton({ onBack }: { onBack: () => void }) {
   return (
@@ -43,7 +44,12 @@ function BackButton({ onBack }: { onBack: () => void }) {
       style={styles.backButton}
       onPress={onBack}
     >
-      <AppIcon name="arrowLeft" size={20} />
+      <Image
+        accessible={false}
+        source={SEARCH_BACK_ICON}
+        contentFit="contain"
+        style={styles.backIcon}
+      />
     </Pressable>
   );
 }
@@ -455,10 +461,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   backButton: {
-    width: 32,
-    height: 32,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backIcon: {
+    width: 10.0276,
+    height: 20.0314,
   },
   fieldRow: {
     height: 48,
