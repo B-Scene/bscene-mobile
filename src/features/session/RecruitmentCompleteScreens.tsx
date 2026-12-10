@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AppIcon } from "@/shared/components/AppIcon";
@@ -16,7 +17,7 @@ export function RecruitmentCreatedScreen({
   return (
     <Screen scroll={false} contentStyle={styles.container}>
       <ScrollView contentContainerStyle={styles.createdContent}>
-        <AppIcon name="sessionApprove" size={120} />
+        <AppIcon name="sessionApprove" size={128} />
         <Text style={styles.createdTitle}>세션 모집 공고가 등록됐어요</Text>
         <Text style={styles.createdDescription}>
           {"조건에 맞는 세션 뮤지션들이\n공고를 볼 수 있어요"}
@@ -24,18 +25,17 @@ export function RecruitmentCreatedScreen({
 
         <View style={styles.createdCard}>
           {rows.map(([label, value], index) => (
-            <View
-              key={label}
-              style={[
-                styles.createdRow,
-                index < rows.length - 1 && styles.rowDivider,
-              ]}
-            >
-              <Text style={styles.createdLabel}>{label}</Text>
-              <Text numberOfLines={1} style={styles.createdValue}>
-                {value}
-              </Text>
-            </View>
+            <Fragment key={label}>
+              <View style={styles.createdRow}>
+                <Text style={styles.createdLabel}>{label}</Text>
+                <Text numberOfLines={1} style={styles.createdValue}>
+                  {value}
+                </Text>
+              </View>
+              {index < rows.length - 1 ? (
+                <View style={styles.createdRowDivider} />
+              ) : null}
+            </Fragment>
           ))}
         </View>
 
@@ -150,15 +150,15 @@ const styles = StyleSheet.create({
   },
   createdContent: {
     alignItems: "center",
-    paddingHorizontal: 30,
-    paddingTop: 96,
+    paddingHorizontal: 20,
+    paddingTop: 68,
     paddingBottom: 30,
   },
   createdTitle: {
     width: "100%",
     maxWidth: 328,
-    marginTop: 58,
-    color: "#111111",
+    marginTop: 24,
+    color: colors.neutral900,
     fontSize: 28,
     fontWeight: "700",
     letterSpacing: 0.84,
@@ -166,54 +166,61 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   createdDescription: {
-    ...textStyles.body1,
-    marginTop: 16,
+    ...textStyles.body2,
+    marginTop: 12,
     color: colors.neutral600,
     textAlign: "center",
   },
   createdCard: {
     width: "100%",
-    maxWidth: 330,
+    maxWidth: 353,
+    gap: 8,
     borderRadius: 8,
     backgroundColor: colors.white,
-    marginTop: 58,
+    marginTop: 48,
     padding: 16,
-    boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.08)",
+    boxShadow: "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
   },
   createdRow: {
-    height: 31,
+    height: 18,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+  },
+  createdRowDivider: {
+    height: 0,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral300,
   },
   rowDivider: {
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral300,
   },
   createdLabel: {
-    ...textStyles.body1,
-    color: colors.neutral600,
+    ...textStyles.caption2,
+    color: colors.neutral700,
   },
   createdValue: {
-    ...textStyles.body1,
-    flexShrink: 1,
+    ...textStyles.caption3,
+    width: 166,
     color: colors.neutral900,
     textAlign: "right",
   },
   createdActions: {
     width: "100%",
-    maxWidth: 330,
+    maxWidth: 353,
     flexDirection: "row",
-    gap: 20,
-    marginTop: 34,
+    gap: 17,
+    marginTop: 36,
   },
   createdButton: {
-    height: 48,
+    width: 168,
+    height: 52,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 12,
   },
   outlineButton: {
     borderWidth: 1.5,
