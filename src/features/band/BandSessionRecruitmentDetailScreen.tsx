@@ -199,7 +199,6 @@ export function BandSessionRecruitmentDetailScreen() {
         onViewApplication={() =>
           previewApplication(completedApplication.sessionApplicationId)
         }
-        onGoToSessionHome={() => router.back()}
       />
     );
   }

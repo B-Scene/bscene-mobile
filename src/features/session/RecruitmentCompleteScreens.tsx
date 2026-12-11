@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AppIcon } from "@/shared/components/AppIcon";
 import { Screen } from "@/shared/components/Screen";
-import { colors, shadows, textStyles } from "@/shared/constants/theme";
+import { colors, textStyles } from "@/shared/constants/theme";
 
 export function RecruitmentCreatedScreen({
   rows,
@@ -67,7 +67,6 @@ export function ApplicationSubmittedScreen({
   messaging,
   onSendMessage,
   onViewApplication,
-  onGoToSessionHome,
 }: {
   recruitmentTitle: string;
   bandName: string;
@@ -75,7 +74,6 @@ export function ApplicationSubmittedScreen({
   messaging: boolean;
   onSendMessage: () => void;
   onViewApplication: () => void;
-  onGoToSessionHome: () => void;
 }) {
   const rows = [
     ["공고 제목", recruitmentTitle],
@@ -86,7 +84,7 @@ export function ApplicationSubmittedScreen({
   return (
     <Screen scroll={false} contentStyle={styles.container}>
       <ScrollView contentContainerStyle={styles.submittedContent}>
-        <AppIcon name="sessionApplyComplete" size={100} />
+        <AppIcon name="sessionApplyComplete" size={128} />
         <Text style={styles.submittedTitle}>지원이 완료되었어요</Text>
         <Text style={styles.submittedDescription}>
           {
@@ -96,18 +94,17 @@ export function ApplicationSubmittedScreen({
 
         <View style={styles.submittedCard}>
           {rows.map(([label, value], index) => (
-            <View
-              key={label}
-              style={[
-                styles.submittedRow,
-                index < rows.length - 1 && styles.rowDivider,
-              ]}
-            >
-              <Text style={styles.submittedLabel}>{label}</Text>
-              <Text numberOfLines={1} style={styles.submittedValue}>
-                {value}
-              </Text>
-            </View>
+            <Fragment key={label}>
+              <View style={styles.submittedRow}>
+                <Text style={styles.submittedLabel}>{label}</Text>
+                <Text numberOfLines={1} style={styles.submittedValue}>
+                  {value}
+                </Text>
+              </View>
+              {index < rows.length - 1 ? (
+                <View style={styles.submittedRowDivider} />
+              ) : null}
+            </Fragment>
           ))}
         </View>
 
@@ -129,14 +126,6 @@ export function ApplicationSubmittedScreen({
           </Pressable>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={8}
-          style={styles.homeLink}
-          onPress={onGoToSessionHome}
-        >
-          <Text style={styles.homeLinkText}>세션 홈으로</Text>
-        </Pressable>
       </ScrollView>
     </Screen>
   );
@@ -193,10 +182,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.neutral300,
   },
-  rowDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.neutral300,
-  },
   createdLabel: {
     ...textStyles.caption2,
     color: colors.neutral700,
@@ -241,14 +226,16 @@ const styles = StyleSheet.create({
   submittedContent: {
     minHeight: "100%",
     alignItems: "center",
-    justifyContent: "center",
     paddingHorizontal: 20,
+    paddingTop: 120,
     paddingBottom: 40,
   },
   submittedTitle: {
-    marginTop: 32,
+    width: "100%",
+    maxWidth: 353,
+    marginTop: 24,
     color: colors.neutral900,
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: "700",
     lineHeight: 38,
     textAlign: "center",
@@ -260,20 +247,26 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   submittedCard: {
-    ...shadows.card,
+    boxShadow: "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
     width: "100%",
-    maxWidth: 330,
+    maxWidth: 353,
+    gap: 8,
     borderRadius: 8,
     backgroundColor: colors.white,
-    marginTop: 32,
+    marginTop: 48,
     padding: 16,
   },
   submittedRow: {
-    minHeight: 32,
+    height: 18,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 16,
+  },
+  submittedRowDivider: {
+    height: 0,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral300,
   },
   submittedLabel: {
     ...textStyles.caption2,
@@ -287,35 +280,27 @@ const styles = StyleSheet.create({
   },
   submittedActions: {
     width: "100%",
-    maxWidth: 330,
+    maxWidth: 353,
     flexDirection: "row",
-    gap: 18,
-    marginTop: 20,
+    gap: 17,
+    marginTop: 36,
   },
   submittedButton: {
-    height: 48,
+    height: 52,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 12,
   },
   viewButton: {
-    backgroundColor: colors.secondary400,
+    backgroundColor: colors.secondary500,
   },
   submittedOutlineText: {
-    ...textStyles.body6,
+    ...textStyles.label1,
     color: colors.secondary500,
   },
   submittedFilledText: {
-    ...textStyles.body6,
+    ...textStyles.label1,
     color: colors.white,
-  },
-  homeLink: {
-    marginTop: 20,
-  },
-  homeLinkText: {
-    ...textStyles.caption2,
-    color: colors.neutral600,
-    textDecorationLine: "underline",
   },
 });
