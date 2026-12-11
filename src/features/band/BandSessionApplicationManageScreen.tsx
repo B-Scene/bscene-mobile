@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Fragment } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
@@ -15,6 +15,11 @@ import {
   type SessionTabId,
 } from "@/features/session/SessionHomeParts";
 import { ProfileImage } from "@/shared/components/ProfileImage";
+import {
+  FanEntryGuide,
+  useFanEntryGuide,
+  useFanGuideAnchor,
+} from "@/features/fan/FanEntryGuide";
 import { Screen } from "@/shared/components/Screen";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type { SessionApplicationSummaryItem } from "@/types/session/sessionApplication";
@@ -60,6 +65,11 @@ export function BandSessionApplicationManageScreen() {
   const visibilityMutation =
     useUpdateSessionApplicationVisibilityMutation();
   const scrapQuery = useInterestedRecruitmentsQuery(100);
+  const [guideTargetsLaidOut, setGuideTargetsLaidOut] = useState(false);
+  const profileImageAnchor = useFanGuideAnchor();
+  const profileEditAnchor = useFanGuideAnchor();
+  const historyAnchor = useFanGuideAnchor();
+  const createAnchor = useFanGuideAnchor();
 
   const summary = query.data;
   const applications = summary?.applications ?? [];
@@ -68,6 +78,51 @@ export function BandSessionApplicationManageScreen() {
     applications.find(isDefaultApplication) ?? applications[0];
   const isActionPending =
     deleteMutation.isPending || visibilityMutation.isPending;
+  const guide = useFanEntryGuide(
+    "bandSessionApplications",
+    guideTargetsLaidOut && !query.isLoading && !query.isError,
+    false,
+  );
+  const guideSteps = useMemo(
+    () => [
+      [
+        {
+          anchor: profileEditAnchor,
+          padding: 7,
+          radius: 20,
+          labelPosition: "right",
+          label: "이름을\n수정할 수 있어요",
+          labelWidth: 100,
+        },
+        {
+          anchor: profileImageAnchor,
+          padding: 7,
+          radius: 30,
+          labelPosition: "below",
+          label: "프로필 사진을\n수정할 수 있어요",
+          labelWidth: 112,
+          labelOffsetX: -8,
+        },
+        {
+          anchor: historyAnchor,
+          padding: 4,
+          radius: 10,
+          labelPosition: "below",
+          label: "지원한 공고, 스크랩한 공고, 최근 본 공고를\n확인할 수 있어요",
+          labelWidth: 250,
+        },
+        {
+          anchor: createAnchor,
+          padding: 5,
+          radius: 12,
+          labelPosition: "below",
+          label: "모집 공고에 지원할\n지원서를 작성해보세요!",
+          labelWidth: 170,
+        },
+      ] as const,
+    ],
+    [createAnchor, historyAnchor, profileEditAnchor, profileImageAnchor],
+  );
 
   const createApplication = () => {
     router.push(
@@ -177,6 +232,8 @@ export function BandSessionApplicationManageScreen() {
           <View style={styles.hero}>
             <View style={styles.profileRow}>
               <Pressable
+                ref={profileImageAnchor}
+                collapsable={false}
                 accessibilityRole="button"
                 accessibilityLabel="프로필 사진 수정"
                 style={styles.profileImageButton}
@@ -193,6 +250,8 @@ export function BandSessionApplicationManageScreen() {
               </Pressable>
 
               <Pressable
+                ref={profileEditAnchor}
+                collapsable={false}
                 accessibilityRole="button"
                 accessibilityLabel="프로필 정보 수정"
                 style={styles.profileEditButton}
@@ -221,6 +280,8 @@ export function BandSessionApplicationManageScreen() {
             />
 
             <Pressable
+              ref={historyAnchor}
+              collapsable={false}
               accessibilityRole="button"
               style={styles.historyButton}
               onPress={() =>
@@ -246,6 +307,9 @@ export function BandSessionApplicationManageScreen() {
 
               {hasApplications ? (
                 <Pressable
+                  ref={createAnchor}
+                  collapsable={false}
+                  onLayout={() => setGuideTargetsLaidOut(true)}
                   accessibilityRole="button"
                   disabled={isActionPending}
                   onPress={createApplication}
@@ -286,6 +350,9 @@ export function BandSessionApplicationManageScreen() {
                   }
                 </Text>
                 <Pressable
+                  ref={createAnchor}
+                  collapsable={false}
+                  onLayout={() => setGuideTargetsLaidOut(true)}
                   accessibilityRole="button"
                   style={styles.emptyButton}
                   onPress={createApplication}
@@ -297,6 +364,15 @@ export function BandSessionApplicationManageScreen() {
           </View>
         </>
       )}
+
+      {guide.open ? (
+        <FanEntryGuide
+          tone="band"
+          title="내 지원서 안내"
+          steps={guideSteps}
+          onClose={guide.dismiss}
+        />
+      ) : null}
     </Screen>
   );
 }

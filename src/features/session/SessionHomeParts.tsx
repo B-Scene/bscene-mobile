@@ -20,6 +20,7 @@ import {
 } from "@/hooks/api/session/useSessionRecruitment";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
+import type { FanGuideAnchor } from "@/features/fan/FanEntryGuide";
 import { colors, textStyles } from "@/shared/constants/theme";
 import type { SessionApplicationSearchItem } from "@/types/session/sessionApplication";
 import type {
@@ -250,10 +251,12 @@ export function SessionPageHeader({
   onSearch,
   onMessages,
   showSearch = true,
+  messageAnchor,
 }: {
   onSearch: () => void;
   onMessages: () => void;
   showSearch?: boolean;
+  messageAnchor?: FanGuideAnchor;
 }) {
   return (
     <View style={styles.header}>
@@ -272,6 +275,8 @@ export function SessionPageHeader({
         ) : null}
 
         <Pressable
+          ref={messageAnchor}
+          collapsable={false}
           accessibilityRole="button"
           accessibilityLabel="쪽지함 열기"
           style={styles.headerIcon}
@@ -354,6 +359,8 @@ export function SessionFilterBar({
   compactHeight = false,
   onSortChange,
   onOpenFilter,
+  guideAnchor,
+  onGuideLayout,
 }: {
   values: SessionFilterValues;
   sort: SessionRecruitmentSort;
@@ -362,6 +369,8 @@ export function SessionFilterBar({
   compactHeight?: boolean;
   onSortChange: (sort: SessionRecruitmentSort) => void;
   onOpenFilter: () => void;
+  guideAnchor?: FanGuideAnchor;
+  onGuideLayout?: () => void;
 }) {
   const [isSortOpen, setIsSortOpen] = useState(false);
   const sortLabel =
@@ -373,6 +382,9 @@ export function SessionFilterBar({
   return (
     <>
       <View
+        ref={guideAnchor}
+        collapsable={false}
+        onLayout={onGuideLayout}
         style={[
           styles.filterBar,
           compactHeight && styles.filterBarCompact,
@@ -701,8 +713,12 @@ export function SessionStateBox({
 
 export function RecruitmentPostCard({
   item,
+  bookmarkAnchor,
+  onBookmarkLayout,
 }: {
   item: SessionRecruitmentListItem;
+  bookmarkAnchor?: FanGuideAnchor;
+  onBookmarkLayout?: () => void;
 }) {
   const addMutation = useAddSessionRecruitmentInterest();
   const removeMutation = useRemoveSessionRecruitmentInterest();
@@ -741,6 +757,9 @@ export function RecruitmentPostCard({
       </View>
 
       <Pressable
+        ref={bookmarkAnchor}
+        collapsable={false}
+        onLayout={onBookmarkLayout}
         accessibilityRole="button"
         accessibilityLabel={item.isInterested ? "북마크 해제" : "북마크"}
         accessibilityState={{ selected: item.isInterested }}
@@ -823,11 +842,15 @@ export function SessionCandidateCard({
 
 export function FloatingCreateButton({
   onPress,
+  guideAnchor,
 }: {
   onPress: () => void;
+  guideAnchor?: FanGuideAnchor;
 }) {
   return (
     <Pressable
+      ref={guideAnchor}
+      collapsable={false}
       accessibilityRole="button"
       accessibilityLabel="세션 모집 공고 등록"
       style={styles.floatingButton}
