@@ -1,5 +1,6 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Fragment } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
@@ -7,11 +8,24 @@ import {
   useMySessionApplicationSummaryQuery,
   useUpdateSessionApplicationVisibilityMutation,
 } from "@/hooks/api/session/useSessionApplication";
-import { AppHeader } from "@/shared/components/AppHeader";
+import { useInterestedRecruitmentsQuery } from "@/features/session/history/sessionHistoryApi";
+import {
+  SessionPageHeader,
+  SessionTabs,
+  type SessionTabId,
+} from "@/features/session/SessionHomeParts";
 import { ProfileImage } from "@/shared/components/ProfileImage";
+import {
+  FanEntryGuide,
+  useFanEntryGuide,
+  useFanGuideAnchor,
+} from "@/features/fan/FanEntryGuide";
 import { Screen } from "@/shared/components/Screen";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type { SessionApplicationSummaryItem } from "@/types/session/sessionApplication";
+
+const PROFILE_CAMERA_ICON = require("../../../assets/images/band/session/application-profile-camera.svg");
+const PROFILE_PENCIL_ICON = require("../../../assets/images/band/session/application-profile-pencil.svg");
 
 const isDefaultApplication = (
   application: SessionApplicationSummaryItem,
@@ -50,16 +64,92 @@ export function BandSessionApplicationManageScreen() {
   const deleteMutation = useDeleteSessionApplicationMutation();
   const visibilityMutation =
     useUpdateSessionApplicationVisibilityMutation();
+  const scrapQuery = useInterestedRecruitmentsQuery(100);
+  const [guideTargetsLaidOut, setGuideTargetsLaidOut] = useState(false);
+  const profileImageAnchor = useFanGuideAnchor();
+  const profileEditAnchor = useFanGuideAnchor();
+  const historyAnchor = useFanGuideAnchor();
+  const createAnchor = useFanGuideAnchor();
 
   const summary = query.data;
   const applications = summary?.applications ?? [];
   const hasApplications = applications.length > 0;
+  const defaultApplication =
+    applications.find(isDefaultApplication) ?? applications[0];
   const isActionPending =
     deleteMutation.isPending || visibilityMutation.isPending;
+  const guide = useFanEntryGuide(
+    "bandSessionApplications",
+    guideTargetsLaidOut && !query.isLoading && !query.isError,
+    false,
+  );
+  const guideSteps = useMemo(
+    () => [
+      [
+        {
+          anchor: profileEditAnchor,
+          padding: 7,
+          radius: 20,
+          labelPosition: "right",
+          label: "이름을\n수정할 수 있어요",
+          labelWidth: 100,
+        },
+        {
+          anchor: profileImageAnchor,
+          padding: 7,
+          radius: 30,
+          labelPosition: "below",
+          label: "프로필 사진을\n수정할 수 있어요",
+          labelWidth: 112,
+          labelOffsetX: -8,
+        },
+        {
+          anchor: historyAnchor,
+          padding: 4,
+          radius: 10,
+          labelPosition: "below",
+          label: "지원한 공고, 스크랩한 공고, 최근 본 공고를\n확인할 수 있어요",
+          labelWidth: 250,
+        },
+        {
+          anchor: createAnchor,
+          padding: 5,
+          radius: 12,
+          labelPosition: "below",
+          label: "모집 공고에 지원할\n지원서를 작성해보세요!",
+          labelWidth: 170,
+        },
+      ] as const,
+    ],
+    [createAnchor, historyAnchor, profileEditAnchor, profileImageAnchor],
+  );
 
   const createApplication = () => {
     router.push(
       "/band/session/applications/form" as Parameters<typeof router.push>[0],
+    );
+  };
+
+  const editProfile = () => {
+    if (!defaultApplication) {
+      createApplication();
+      return;
+    }
+
+    router.push(
+      `/band/session/applications/form?applicationId=${defaultApplication.sessionApplicationId}` as Parameters<
+        typeof router.push
+      >[0],
+    );
+  };
+
+  const handleTabChange = (tab: SessionTabId) => {
+    if (tab === "applications") return;
+
+    router.replace(
+      (tab === "find" ? "/band/session?tab=find" : "/band/session") as Parameters<
+        typeof router.replace
+      >[0],
     );
   };
 
@@ -111,7 +201,16 @@ export function BandSessionApplicationManageScreen() {
 
   return (
     <Screen edges={["top", "left", "right"]} contentStyle={styles.container}>
-      <AppHeader title="지원서 관리" style={styles.header} />
+      <SessionPageHeader
+        showSearch={false}
+        onSearch={() => undefined}
+        onMessages={() =>
+          router.push(
+            "/band/session/messages" as Parameters<typeof router.push>[0],
+          )
+        }
+      />
+      <SessionTabs activeTab="applications" onTabChange={handleTabChange} />
 
       {query.isLoading ? (
         <View style={styles.state}>
@@ -132,37 +231,57 @@ export function BandSessionApplicationManageScreen() {
         <>
           <View style={styles.hero}>
             <View style={styles.profileRow}>
-              <ProfileImage imageUrl={summary?.profileImageUrl} size={42} />
-
-              <View style={styles.profileInfo}>
-                <View style={styles.profileTitleRow}>
-                  <Text numberOfLines={1} style={styles.nickname}>
-                    {summary?.nickname ?? "닉네임 없음"}
-                  </Text>
-                  {summary?.skillLevel ? (
-                    <View style={styles.skillBadge}>
-                      <Text style={styles.skillText}>{summary.skillLevel}</Text>
-                    </View>
-                  ) : null}
+              <Pressable
+                ref={profileImageAnchor}
+                collapsable={false}
+                accessibilityRole="button"
+                accessibilityLabel="프로필 사진 수정"
+                style={styles.profileImageButton}
+                onPress={editProfile}
+              >
+                <ProfileImage imageUrl={summary?.profileImageUrl} size={46} />
+                <View style={styles.cameraBadge}>
+                  <Image
+                    source={PROFILE_CAMERA_ICON}
+                    contentFit="contain"
+                    style={styles.cameraIcon}
+                  />
                 </View>
+              </Pressable>
 
-                <Text numberOfLines={1} style={styles.profileDescription}>
-                  {[summary?.part, summary?.genre, summary?.region]
-                    .filter(Boolean)
-                    .join(" · ") || "기본 정보를 등록해주세요"}
+              <Pressable
+                ref={profileEditAnchor}
+                collapsable={false}
+                accessibilityRole="button"
+                accessibilityLabel="프로필 정보 수정"
+                style={styles.profileEditButton}
+                onPress={editProfile}
+              >
+                <Text numberOfLines={1} style={styles.nickname}>
+                  {summary?.nickname ?? "닉네임 없음"}
                 </Text>
-              </View>
+                <Image
+                  source={PROFILE_PENCIL_ICON}
+                  contentFit="contain"
+                  style={styles.pencilIcon}
+                />
+              </Pressable>
             </View>
 
             <StatRow
               stats={[
                 { label: "지원서", value: summary?.applicationCount ?? 0 },
                 { label: "지원", value: summary?.submissionCount ?? 0 },
-                { label: "진행중", value: summary?.inProgressCount ?? 0 },
+                {
+                  label: "스크랩",
+                  value: scrapQuery.data?.content.length ?? 0,
+                },
               ]}
             />
 
             <Pressable
+              ref={historyAnchor}
+              collapsable={false}
               accessibilityRole="button"
               style={styles.historyButton}
               onPress={() =>
@@ -188,6 +307,9 @@ export function BandSessionApplicationManageScreen() {
 
               {hasApplications ? (
                 <Pressable
+                  ref={createAnchor}
+                  collapsable={false}
+                  onLayout={() => setGuideTargetsLaidOut(true)}
                   accessibilityRole="button"
                   disabled={isActionPending}
                   onPress={createApplication}
@@ -228,17 +350,29 @@ export function BandSessionApplicationManageScreen() {
                   }
                 </Text>
                 <Pressable
+                  ref={createAnchor}
+                  collapsable={false}
+                  onLayout={() => setGuideTargetsLaidOut(true)}
                   accessibilityRole="button"
                   style={styles.emptyButton}
                   onPress={createApplication}
                 >
-                  <Text style={styles.emptyButtonText}>지원서 작성</Text>
+                  <Text style={styles.emptyButtonText}>지원서 등록</Text>
                 </Pressable>
               </View>
             )}
           </View>
         </>
       )}
+
+      {guide.open ? (
+        <FanEntryGuide
+          tone="band"
+          title="내 지원서 안내"
+          steps={guideSteps}
+          onClose={guide.dismiss}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -324,9 +458,9 @@ function ApplicationCard({
 
       <Text style={styles.applicationTitle}>
         <Text style={styles.applicationTitleAccent}>
-          [{application.title}]
+          [{application.purpose}]
         </Text>{" "}
-        {application.purpose}
+        {application.title}
       </Text>
 
       <View style={styles.cardActions}>
@@ -358,9 +492,6 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     backgroundColor: colors.white,
   },
-  header: {
-    paddingHorizontal: 15,
-  },
   state: {
     minHeight: 360,
     alignItems: "center",
@@ -384,67 +515,73 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   hero: {
-    gap: 16,
+    gap: 12,
     backgroundColor: colors.secondary0,
-    paddingHorizontal: 22,
-    paddingVertical: 24,
+    paddingHorizontal: 20,
+    paddingTop: 25,
+    paddingBottom: 25,
   },
   profileRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 20,
   },
-  profileInfo: {
-    flex: 1,
-    minWidth: 0,
+  profileImageButton: {
+    width: 46,
+    height: 46,
   },
-  profileTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  nickname: {
-    ...textStyles.label1,
-    flexShrink: 1,
-    color: colors.neutral900,
-  },
-  skillBadge: {
-    height: 24,
+  cameraBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 18,
+    height: 18,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.secondary500,
-    borderRadius: 999,
-    backgroundColor: colors.secondary0,
-    paddingHorizontal: 15,
+    borderColor: colors.neutral400,
+    borderRadius: 9,
+    backgroundColor: colors.white,
   },
-  skillText: {
-    ...textStyles.caption3,
-    color: colors.secondary500,
+  cameraIcon: {
+    width: 10,
+    height: 10,
   },
-  profileDescription: {
-    ...textStyles.caption3,
-    marginTop: 4,
-    color: colors.neutral600,
+  profileEditButton: {
+    maxWidth: 260,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  nickname: {
+    fontSize: 24,
+    fontWeight: "700",
+    lineHeight: 38,
+    letterSpacing: 0.72,
+    flexShrink: 1,
+    color: colors.neutral900,
+  },
+  pencilIcon: {
+    width: 24,
+    height: 24,
   },
   stats: {
     ...shadows.card,
+    height: 72,
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 16,
     backgroundColor: colors.white,
-    paddingHorizontal: 24,
     paddingVertical: 16,
   },
   stat: {
     flex: 1,
     alignItems: "center",
-    gap: 4,
+    gap: 6,
   },
   statDivider: {
     width: 1,
     height: 40,
-    marginHorizontal: 16,
     backgroundColor: colors.neutral300,
   },
   statValue: {
@@ -452,11 +589,13 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
   },
   statLabel: {
-    ...textStyles.body5,
+    fontSize: 11,
+    fontWeight: "500",
+    lineHeight: 12,
     color: colors.neutral600,
   },
   historyButton: {
-    height: 38,
+    height: 42,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
@@ -467,7 +606,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   section: {
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 32,
   },
@@ -500,7 +639,8 @@ const styles = StyleSheet.create({
   },
   applicationList: {
     gap: 12,
-    marginTop: 24,
+    marginTop: 16,
+    marginHorizontal: 2.5,
   },
   empty: {
     width: "100%",
@@ -508,7 +648,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "center",
     gap: 12,
-    marginTop: 48,
+    marginTop: 60,
   },
   emptyTitle: {
     ...textStyles.label1,
@@ -521,20 +661,23 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   emptyButton: {
-    width: 110,
-    height: 38,
+    minWidth: 107,
+    height: 42,
     alignItems: "center",
     justifyContent: "center",
+    marginTop: 4,
     borderRadius: 8,
     backgroundColor: colors.secondary400,
+    paddingHorizontal: 12,
   },
   emptyButtonText: {
-    ...textStyles.body1,
+    ...textStyles.label2,
     color: colors.white,
   },
   applicationCard: {
     ...shadows.card,
-    gap: 10,
+    minHeight: 132,
+    gap: 16,
     borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 24,
@@ -562,10 +705,10 @@ const styles = StyleSheet.create({
     color: colors.neutral700,
   },
   toggleTrack: {
-    width: 44,
-    height: 24,
+    width: 36,
+    height: 20,
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: colors.neutral400,
     padding: 2,
   },
@@ -576,14 +719,14 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   toggleThumb: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: colors.white,
     boxShadow: "0px 1px 2px 0px rgba(0, 0, 0, 0.25)",
   },
   toggleThumbOn: {
-    transform: [{ translateX: 20 }],
+    transform: [{ translateX: 16 }],
   },
   applicationTitle: {
     ...textStyles.label1,
@@ -594,7 +737,7 @@ const styles = StyleSheet.create({
   },
   cardActions: {
     flexDirection: "row",
-    gap: 28,
+    gap: 20,
   },
   cardAction: {
     height: 32,

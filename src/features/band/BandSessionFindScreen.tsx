@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -14,6 +15,8 @@ import { useSessionApplicationsSearchInfiniteQuery } from "@/hooks/api/session/u
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
+
+const NOTICE_CLOSE_ICON = require("../../../assets/images/band/session/find-notice-close.svg");
 
 export function SessionFindContent({
   values,
@@ -66,7 +69,11 @@ export function SessionFindContent({
                 style={styles.noticeClose}
                 onPress={() => setIsNoticeVisible(false)}
               >
-                <Text style={styles.noticeCloseText}>×</Text>
+                <Image
+                  source={NOTICE_CLOSE_ICON}
+                  contentFit="contain"
+                  style={styles.noticeCloseIcon}
+                />
               </Pressable>
             </View>
           </View>
@@ -172,42 +179,39 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   noticeSection: {
-    marginBottom: 18,
+    marginBottom: 16,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral300,
-    paddingHorizontal: 24,
-    paddingBottom: 9,
+    paddingHorizontal: 20,
+    paddingBottom: 10,
   },
   noticeBox: {
-    minHeight: 86,
+    height: 66,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.secondary500,
+    borderColor: colors.secondary300,
     borderRadius: 12,
     backgroundColor: colors.secondary0,
-    paddingHorizontal: 26,
-    paddingVertical: 15,
+    paddingHorizontal: 16,
   },
   noticeText: {
-    ...textStyles.caption2,
-    color: colors.neutral600,
-    lineHeight: 20,
+    ...textStyles.caption1,
+    color: colors.neutral500,
     textAlign: "center",
   },
   noticeClose: {
     position: "absolute",
     top: 8,
     right: 8,
-    width: 16,
-    height: 16,
+    width: 10,
+    height: 10,
     alignItems: "center",
     justifyContent: "center",
   },
-  noticeCloseText: {
-    color: colors.neutral400,
-    fontSize: 18,
-    lineHeight: 18,
+  noticeCloseIcon: {
+    width: 10,
+    height: 10,
   },
   topDivider: {
     marginBottom: 18,
@@ -215,7 +219,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.neutral300,
   },
   item: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 22.5,
   },
   separator: {
     height: 18,

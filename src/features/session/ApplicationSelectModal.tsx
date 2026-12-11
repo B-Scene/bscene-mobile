@@ -124,7 +124,11 @@ export function ApplicationSelectModal({
             }
           </Text>
 
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+          >
             {summaryQuery.isLoading ? (
               <View style={styles.state}>
                 <Text style={styles.stateText}>지원서를 불러오고 있어요</Text>
@@ -192,7 +196,7 @@ export function ApplicationSelectModal({
               }}
             >
               <Text style={[styles.applyText, !canApply && styles.applyTextDisabled]}>
-                {applying ? "지원 중" : "선택한 지원서로 지원"}
+                {applying ? "지원 중" : "지원"}
               </Text>
             </Pressable>
           </View>
@@ -207,7 +211,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backgroundColor: "rgba(0, 0, 0, 0.8)",
     paddingHorizontal: 20,
     paddingVertical: 24,
   },
@@ -220,7 +224,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     paddingHorizontal: 15,
     paddingTop: 24,
-    paddingBottom: 16,
+    paddingBottom: 24,
   },
   title: {
     ...textStyles.label1,
@@ -228,7 +232,7 @@ const styles = StyleSheet.create({
   },
   description: {
     ...textStyles.caption2,
-    marginTop: 4,
+    marginTop: 8,
     color: colors.neutral600,
   },
   list: {
@@ -278,7 +282,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   cardSelected: {
-    borderColor: colors.secondary500,
+    borderColor: colors.secondary400,
   },
   cardTop: {
     flexDirection: "row",
@@ -292,7 +296,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     ...textStyles.label1,
-    marginTop: 10,
+    marginTop: 16,
     color: colors.neutral900,
   },
   cardTitleAccent: {
@@ -301,10 +305,10 @@ const styles = StyleSheet.create({
   cardActions: {
     flexDirection: "row",
     gap: 14,
-    marginTop: 12,
+    marginTop: 16,
   },
   cardAction: {
-    height: 30,
+    height: 32,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -326,7 +330,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   footerButton: {
-    height: 40,
+    height: 42,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -338,7 +342,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   cancelText: {
-    ...textStyles.caption3,
+    ...textStyles.label2,
     color: colors.secondary500,
   },
   applyButton: {
@@ -348,7 +352,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral300,
   },
   applyText: {
-    ...textStyles.caption3,
+    ...textStyles.label2,
     color: colors.white,
   },
   applyTextDisabled: {
