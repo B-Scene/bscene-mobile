@@ -333,17 +333,27 @@ export function LoginScreen() {
           />
         </View>
 
-        <Text numberOfLines={1} style={styles.brandHeadline}>
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={styles.brandHeadline}
+        >
           Be the Scene!
         </Text>
-        <Text style={styles.brandDescription}>당신이 무대가 되는 순간</Text>
+        <Text maxFontSizeMultiplier={1.15} style={styles.brandDescription}>
+          당신이 무대가 되는 순간
+        </Text>
 
         <View style={styles.socialDivider}>
           <Image
             source={require("../../../assets/images/auth/login-divider-left.svg")}
             style={styles.dividerLeft}
           />
-          <Text numberOfLines={1} style={styles.socialTitle}>
+          <Text
+            allowFontScaling={false}
+            numberOfLines={1}
+            style={styles.socialTitle}
+          >
             SNS 계정으로 간편하게 시작하기
           </Text>
           <Image
@@ -369,6 +379,7 @@ export function LoginScreen() {
         >
           <Image
             source={require("../../../assets/images/auth/kakao-login-button.svg")}
+            contentFit="fill"
             style={styles.loginButtonImage}
           />
         </Pressable>
@@ -386,6 +397,7 @@ export function LoginScreen() {
         >
           <Image
             source={require("../../../assets/images/auth/apple-login-button.png")}
+            contentFit="fill"
             style={styles.loginButtonImage}
           />
         </Pressable>
@@ -571,8 +583,8 @@ const styles = StyleSheet.create({
   brandHeadline: {
     position: "absolute",
     top: 366,
-    left: 60,
-    width: 272,
+    left: 24,
+    right: 24,
     height: 50,
     color: "#F04579",
     fontFamily: "Satoshi-BlackItalic",
@@ -583,8 +595,8 @@ const styles = StyleSheet.create({
   brandDescription: {
     position: "absolute",
     top: 430,
-    left: 68,
-    width: 256,
+    left: 24,
+    right: 24,
     color: "#737373",
     fontFamily: "Satoshi-Medium",
     fontSize: 16,
@@ -595,19 +607,19 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 550,
     left: 15,
-    width: 362,
+    right: 15,
     height: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
   dividerLeft: {
-    width: 74,
+    flex: 1,
     height: 1.2,
     marginLeft: 5,
   },
   socialTitle: {
-    width: 183,
+    flexShrink: 0,
     color: "#737373",
     fontFamily: "Pretendard-Medium",
     fontSize: 14,
@@ -615,14 +627,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   dividerRight: {
-    width: 76.6,
+    flex: 1,
     height: 1.2,
   },
   kakaoButton: {
     position: "absolute",
     top: 594,
     left: 24,
-    width: 345,
+    right: 24,
     height: 52,
     borderRadius: 26,
     overflow: "hidden",
@@ -631,24 +643,24 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 662,
     left: 24,
-    width: 345,
+    right: 24,
     height: 52,
     borderRadius: 26,
     overflow: "hidden",
   },
   loginButtonImage: {
-    width: 345,
+    width: "100%",
     height: 52,
   },
   localLoginSection: {
     position: "absolute",
     top: 750,
     left: 24,
-    width: 345,
+    right: 24,
     gap: 12,
   },
   localLoginToggle: {
-    width: 345,
+    width: "100%",
     height: 48,
     alignItems: "center",
     justifyContent: "center",
@@ -665,7 +677,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   localLoginInput: {
-    width: 345,
+    width: "100%",
     height: 48,
     paddingHorizontal: 16,
     borderWidth: 1,
@@ -677,7 +689,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   localLoginSubmit: {
-    width: 345,
+    width: "100%",
     height: 48,
     alignItems: "center",
     justifyContent: "center",
@@ -694,7 +706,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 742,
     left: 24,
-    width: 345,
+    right: 24,
     height: 44,
     borderWidth: 1,
     borderColor: colors.primary400,
@@ -713,7 +725,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 798,
     left: 24,
-    width: 345,
+    right: 24,
     height: 44,
     borderWidth: 1,
     borderColor: colors.primary400,
