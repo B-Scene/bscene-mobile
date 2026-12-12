@@ -738,7 +738,7 @@ const styles =
     },
 
     timer: {
-      ...textStyles.body4,
+      ...textStyles.body6,
       color:
         colors.secondary500,
       marginTop: 24,
