@@ -75,7 +75,6 @@ const RADIO_ON_ICON = require("../../../assets/images/live/live-d-radio-on.svg")
 const RADIO_OFF_ICON = require("../../../assets/images/live/live-d-radio-off.svg");
 const DATE_RANGE_ICON = require("../../../assets/images/live/live-d-date-range.svg");
 const CLOCK_ICON = require("../../../assets/images/live/live-d-clock.svg");
-const CHEVRON_ICON = require("../../../assets/images/live/live-d-chevron.svg");
 
 const DATE_PATTERN =
   /^\d{4}-\d{2}-\d{2}$/;
@@ -1199,16 +1198,10 @@ export function LiveCreateScreen() {
             }
           >
             <View
-              style={[
-                styles.fieldRow,
-                styles.fieldRowCentered,
-              ]}
+              style={styles.fieldRow}
             >
               <Text
-                style={[
-                  styles.fieldLabel,
-                  styles.fieldLabelCentered,
-                ]}
+                style={styles.fieldLabel}
               >
                 라이브 제목
                 <Text
@@ -1249,24 +1242,19 @@ export function LiveCreateScreen() {
                 라이브 소개
               </Text>
 
-              <TextInput
-                value={
-                  description
-                }
-                multiline
-                maxLength={100}
-                textAlignVertical="top"
-                placeholder="라이브에 대해 소개해주세요 (선택)"
-                placeholderTextColor={
-                  colors.neutral500
-                }
-                style={
-                  styles.textArea
-                }
-                onChangeText={
-                  setDescription
-                }
-              />
+              <View style={styles.textAreaWrap}>
+                <TextInput
+                  value={description}
+                  multiline
+                  maxLength={100}
+                  textAlignVertical="top"
+                  placeholder="라이브에 대해 소개해주세요 (선택)"
+                  placeholderTextColor={colors.neutral500}
+                  style={styles.textArea}
+                  onChangeText={setDescription}
+                />
+                <Text style={styles.descriptionCount}>{description.length}/100</Text>
+              </View>
             </View>
 
             <View
@@ -1355,115 +1343,35 @@ export function LiveCreateScreen() {
                 styles.scheduleBox
               }
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="날짜 선택"
-                style={
-                  styles.scheduleRow
-                }
-                onPress={() =>
-                  setIsDatePickerOpen(
-                    true,
-                  )
-                }
-              >
-                <Image
-                  source={
-                    DATE_RANGE_ICON
-                  }
-                  contentFit="contain"
-                  style={
-                    styles.scheduleIcon
-                  }
-                />
-
-                <View
-                  style={
-                    styles.scheduleTextWrap
-                  }
+              <View style={styles.scheduleField}>
+                <Text style={styles.scheduleLabel}>라이브 날짜 <Text style={styles.required}>*</Text></Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="날짜 선택"
+                  style={styles.scheduleRow}
+                  onPress={() => setIsDatePickerOpen(true)}
                 >
-                  <Text
-                    style={
-                      styles.scheduleLabel
-                    }
-                  >
-                    날짜 선택
+                  <Text numberOfLines={1} style={[styles.scheduleValue, !reservedDate && styles.scheduleValuePlaceholder]}>
+                    {formatReservedDateLabel(reservedDate) || "날짜를 선택해주세요"}
                   </Text>
+                  <Image source={DATE_RANGE_ICON} contentFit="contain" style={styles.scheduleIcon} />
+                </Pressable>
+              </View>
 
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.scheduleValue,
-                      !reservedDate &&
-                        styles.scheduleValuePlaceholder,
-                    ]}
-                  >
-                    {formatReservedDateLabel(
-                      reservedDate,
-                    ) ||
-                      "날짜를 선택해주세요"}
-                  </Text>
-                </View>
-
-                <ScheduleChevron />
-              </Pressable>
-
-              <View
-                style={
-                  styles.scheduleDivider
-                }
-              />
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="시작 시간 선택"
-                style={
-                  styles.scheduleRow
-                }
-                onPress={() =>
-                  setIsTimePickerOpen(
-                    true,
-                  )
-                }
-              >
-                <Image
-                  source={
-                    CLOCK_ICON
-                  }
-                  contentFit="contain"
-                  style={
-                    styles.scheduleIcon
-                  }
-                />
-
-                <View
-                  style={
-                    styles.scheduleTextWrap
-                  }
+              <View style={styles.scheduleField}>
+                <Text style={styles.scheduleLabel}>라이브 시작 시간 <Text style={styles.required}>*</Text></Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="시작 시간 선택"
+                  style={styles.scheduleRow}
+                  onPress={() => setIsTimePickerOpen(true)}
                 >
-                  <Text
-                    style={
-                      styles.scheduleLabel
-                    }
-                  >
-                    시작 시간
+                  <Text numberOfLines={1} style={[styles.scheduleValue, !reservedTime && styles.scheduleValuePlaceholder]}>
+                    {reservedTime || "시간을 선택해주세요"}
                   </Text>
-
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.scheduleValue,
-                      !reservedTime &&
-                        styles.scheduleValuePlaceholder,
-                    ]}
-                  >
-                    {reservedTime ||
-                      "시간을 선택해주세요"}
-                  </Text>
-                </View>
-
-                <ScheduleChevron />
-              </Pressable>
+                  <Image source={CLOCK_ICON} contentFit="contain" style={styles.scheduleIcon} />
+                </Pressable>
+              </View>
             </View>
 
             {scheduleError ? (
@@ -1479,6 +1387,8 @@ export function LiveCreateScreen() {
         ) : null}
 
         <LiveCoHostSelector
+          bandName={activeBandQuery.activeBand?.bandName}
+          bandImageUrl={activeBandQuery.activeBand?.profileImageUrl}
           candidates={
             coHostCandidates
           }
@@ -1707,26 +1617,6 @@ export function LiveCreateScreen() {
   );
 }
 
-function ScheduleChevron() {
-  return (
-    <View
-      style={
-        styles.scheduleChevron
-      }
-    >
-      <Image
-        source={
-          CHEVRON_ICON
-        }
-        contentFit="contain"
-        style={
-          styles.scheduleChevronIcon
-        }
-      />
-    </View>
-  );
-}
-
 function ScheduleChoice({
   selected,
   title,
@@ -1807,10 +1697,6 @@ function ScheduleChoice({
 // Figma color/primary/yellow/0 (theme.ts에 없는 값)
 const CHOICE_SELECTED_BACKGROUND =
   "#fff6e5";
-
-// Figma color/secondary_ppt/neutral/300 (theme.ts에 없는 값)
-const SCHEDULE_DIVIDER_COLOR =
-  "#e4e4e7";
 
 const styles =
   StyleSheet.create({
@@ -1919,21 +1805,23 @@ const styles =
     },
 
     scheduleBox: {
+      gap: 16,
+    },
+    scheduleField: {
       gap: 8,
-      borderWidth: 1,
-      borderColor:
-        colors.neutral400,
-      borderRadius: 8,
-      backgroundColor:
-        colors.white,
-      paddingHorizontal: 18,
-      paddingVertical: 12,
     },
 
     scheduleRow: {
+      minHeight: 48,
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
+      gap: 8,
+      borderWidth: 1,
+      borderColor: colors.neutral400,
+      borderRadius: 8,
+      backgroundColor: colors.white,
+      paddingLeft: 16,
+      paddingRight: 14,
     },
 
     scheduleIcon: {
@@ -1941,50 +1829,21 @@ const styles =
       height: 24,
     },
 
-    scheduleTextWrap: {
-      flex: 1,
-      minWidth: 0,
-      gap: 4,
-    },
-
     scheduleLabel: {
-      ...textStyles.caption2,
-      color:
-        colors.neutral600,
+      ...textStyles.body6,
+      color: colors.neutral900,
     },
 
     scheduleValue: {
       ...textStyles.body2,
-      color:
-        colors.neutral900,
+      flex: 1,
+      minWidth: 0,
+      color: colors.neutral900,
     },
 
     scheduleValuePlaceholder: {
       color:
         colors.neutral500,
-    },
-
-    scheduleChevron: {
-      width: 10.486,
-      height: 6.247,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-
-    scheduleChevronIcon: {
-      width: 6.247,
-      height: 10.486,
-      transform: [
-        {
-          rotate: "90deg",
-        },
-      ],
-    },
-
-    scheduleDivider: {
-      height: 1,
-      backgroundColor:
-        SCHEDULE_DIVIDER_COLOR,
     },
 
     errorText: {
@@ -1999,23 +1858,13 @@ const styles =
     },
 
     fieldRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
+      gap: 8,
     },
 
     fieldLabel: {
-      ...textStyles.caption3,
-      width: 76,
+      ...textStyles.body6,
       color:
         colors.neutral900,
-    },
-
-    fieldRowCentered: {
-      alignItems: "center",
-    },
-
-    fieldLabelCentered: {
-      paddingTop: 0,
     },
 
     required: {
@@ -2024,38 +1873,42 @@ const styles =
     },
 
     input: {
-      ...textStyles.caption2,
+      ...textStyles.body2,
       height: 48,
-      flex: 1,
-      minWidth: 0,
       borderWidth: 1,
       borderColor:
         colors.neutral400,
-      borderRadius: 5,
+      borderRadius: 8,
       backgroundColor:
         colors.white,
       color:
         colors.neutral900,
-      paddingHorizontal: 15,
+      paddingHorizontal: 16,
       paddingVertical: 0,
     },
-
-    textArea: {
-      ...textStyles.caption2,
-      height: 56,
-      flex: 1,
-      minWidth: 0,
+    textAreaWrap: {
+      height: 80,
       borderWidth: 1,
-      borderColor:
-        colors.neutral400,
-      borderRadius: 5,
-      backgroundColor:
-        colors.white,
-      color:
-        colors.neutral900,
-      paddingHorizontal: 15,
-      paddingTop: 5,
-      paddingBottom: 5,
+      borderColor: colors.neutral400,
+      borderRadius: 8,
+      backgroundColor: colors.white,
+      paddingHorizontal: 16,
+      paddingTop: 14,
+      paddingBottom: 12,
+    },
+    textArea: {
+      ...textStyles.body2,
+      flex: 1,
+      minHeight: 0,
+      color: colors.neutral900,
+      padding: 0,
+    },
+    descriptionCount: {
+      fontSize: 11,
+      fontWeight: "500",
+      lineHeight: 12,
+      color: colors.neutral500,
+      textAlign: "right",
     },
 
     thumbnailRow: {

@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
+import { LiveMemberProfileCard } from "@/features/live/LiveMemberProfileCard";
 import {
   colors,
   textStyles,
@@ -45,12 +46,16 @@ const getPartLabel =
   };
 
 export function LiveCoHostSelector({
+  bandName,
+  bandImageUrl,
   candidates,
   selectedIds,
   isLoading,
   errorMessage,
   onToggle,
 }: {
+  bandName?: string;
+  bandImageUrl?: string | null;
   candidates:
     LiveReservationCoHostCandidate[];
   selectedIds: number[];
@@ -67,6 +72,9 @@ export function LiveCoHostSelector({
 
   const close =
     () => setIsOpen(false);
+  const unselectedCandidates = candidates.filter(
+    (candidate) => candidate.status !== "OWNER" && !selectedIds.includes(candidate.bandMemberId),
+  );
 
   return (
     <>
@@ -153,7 +161,25 @@ export function LiveCoHostSelector({
                 초대할 수 있는 공동 진행자가 없어요.
               </Text>
             ) : (
-              candidates.map(
+              <>
+                {bandName ? (
+                  <View style={styles.bandCard}>
+                    <ProfileImage imageUrl={bandImageUrl} size={32} variant="band" />
+                    <View style={styles.bandInfo}>
+                      <Text numberOfLines={1} style={styles.bandName}>{bandName}</Text>
+                      <Text style={styles.bandCount}>멤버 {candidates.length}명</Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={unselectedCandidates.length === 0}
+                      style={[styles.inviteAllButton, unselectedCandidates.length === 0 && styles.inviteAllDisabled]}
+                      onPress={() => unselectedCandidates.forEach((candidate) => onToggle(candidate.bandMemberId))}
+                    >
+                      <Text style={styles.inviteAllText}>모두 초대</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+                {candidates.map(
                 (candidate) => (
                   <CandidateRow
                     key={
@@ -170,7 +196,8 @@ export function LiveCoHostSelector({
                     }
                   />
                 ),
-              )
+                )}
+              </>
             )}
           </ScrollView>
 
@@ -202,37 +229,14 @@ function CandidateRow({
   onToggle: () => void;
 }) {
   return (
-    <View style={styles.row}>
-      <ProfileImage
-        imageUrl={
-          candidate.bandMemberProfileImageUrl
-        }
-        size={38}
-        variant="band"
-      />
-
-      <View style={styles.rowText}>
-        <Text
-          numberOfLines={1}
-          style={styles.nickname}
-        >
-          {candidate.nickname}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={styles.part}
-        >
-          {getPartLabel(
-            candidate.part,
-          )}
-        </Text>
-      </View>
-
-      {candidate.status ===
-      "OWNER" ? (
-        <Text style={styles.ownerLabel}>
-          진행자
-        </Text>
+    <LiveMemberProfileCard
+      imageUrl={candidate.bandMemberProfileImageUrl}
+      name={candidate.nickname}
+      part={getPartLabel(candidate.part)}
+      action={candidate.status === "OWNER" ? (
+        <View style={styles.ownerBadge}>
+          <Text style={styles.ownerLabel}>진행자</Text>
+        </View>
       ) : (
         <Pressable
           accessibilityRole="button"
@@ -240,6 +244,7 @@ function CandidateRow({
             selected,
           }}
           hitSlop={8}
+          style={[styles.inviteButton, selected && styles.inviteButtonSelected]}
           onPress={onToggle}
         >
           <Text
@@ -251,12 +256,12 @@ function CandidateRow({
             ]}
           >
             {selected
-              ? "초대됨"
+              ? "초대 완료"
               : "초대"}
           </Text>
         </Pressable>
       )}
-    </View>
+    />
   );
 }
 
@@ -326,10 +331,35 @@ const styles =
 
     list: {
       gap: 12,
-      paddingHorizontal: 31.5,
+      paddingHorizontal: 20,
       paddingTop: 34,
       paddingBottom: 12,
     },
+    bandCard: {
+      minHeight: 60,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      borderWidth: 1,
+      borderColor: colors.secondary500,
+      borderRadius: 8,
+      backgroundColor: colors.secondary0,
+      paddingHorizontal: 16,
+      paddingVertical: 9,
+      marginBottom: 4,
+    },
+    bandInfo: { flex: 1, minWidth: 0, gap: 3 },
+    bandName: { ...textStyles.caption3, color: colors.neutral900 },
+    bandCount: { ...textStyles.caption2, color: colors.neutral600 },
+    inviteAllButton: {
+      height: 32,
+      justifyContent: "center",
+      borderRadius: 8,
+      backgroundColor: colors.secondary500,
+      paddingHorizontal: 15,
+    },
+    inviteAllDisabled: { opacity: 0.5 },
+    inviteAllText: { ...textStyles.caption3, color: colors.white },
 
     message: {
       ...textStyles.caption2,
@@ -347,53 +377,42 @@ const styles =
       textAlign: "center",
     },
 
-    row: {
-      minHeight: 60,
-      flexDirection: "row",
-      alignItems: "center",
-      borderRadius: 8,
-      backgroundColor:
-        colors.white,
-      padding: 12,
-      boxShadow:
-        "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
+    ownerBadge: {
+      minHeight: 30,
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.secondary500,
+      borderRadius: 100,
+      paddingHorizontal: 12,
     },
-
-    rowText: {
-      flex: 1,
-      gap: 3,
-      marginLeft: 12,
-    },
-
-    nickname: {
-      ...textStyles.caption3,
-      color:
-        colors.neutral900,
-    },
-
-    part: {
-      ...textStyles.caption2,
-      color:
-        colors.neutral600,
-    },
-
     ownerLabel: {
       ...textStyles.caption3,
-      color:
-        colors.neutral900,
+      color: colors.secondary500,
+    },
+    inviteButton: {
+      minWidth: 65,
+      height: 30,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.error,
+      borderRadius: 100,
+      paddingHorizontal: 12,
+    },
+    inviteButtonSelected: {
+      borderColor: colors.neutral400,
+      backgroundColor: colors.neutral100,
     },
 
     inviteLabel: {
       ...textStyles.caption3,
       color:
         colors.error,
-      minWidth: 42,
-      textAlign: "right",
+      textAlign: "center",
     },
 
     inviteLabelSelected: {
-      color:
-        colors.secondary600,
+      color: colors.neutral500,
     },
 
     footer: {
