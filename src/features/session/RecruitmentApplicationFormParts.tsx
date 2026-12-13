@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Keyboard,
@@ -11,6 +12,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
@@ -18,6 +20,10 @@ import { colors, textStyles } from "@/shared/constants/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const SHEET_BACKDROP = "rgba(29, 26, 26, 0.5)";
+const FORM_BACK_ICON = require("../../../assets/images/band/session/search-back.svg");
+const FORM_CLOSE_ICON = require("../../../assets/images/band/session/form-close.svg");
+const FORM_CHECK_ICON = require("../../../assets/images/band/session/form-check.svg");
+const SHEET_CLOSE_ICON = require("../../../assets/images/band/session/sheet-close.svg");
 
 const formatDateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
@@ -61,10 +67,11 @@ export function SessionFormTopBar({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="뒤로가기"
+        hitSlop={10}
         style={styles.topBarButton}
         onPress={onBack}
       >
-        <AppIcon name="arrowLeft" size={24} />
+        <Image source={FORM_BACK_ICON} contentFit="contain" style={styles.backIcon} />
       </Pressable>
 
       <Text numberOfLines={1} style={styles.topBarTitle}>
@@ -74,10 +81,11 @@ export function SessionFormTopBar({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="닫기"
+        hitSlop={10}
         style={styles.topBarButton}
         onPress={onClose}
       >
-        <AppIcon name="closeHeader" size={24} />
+        <Image source={FORM_CLOSE_ICON} contentFit="contain" style={styles.closeIcon} />
       </Pressable>
     </View>
   );
@@ -154,7 +162,12 @@ export function SessionChips({
   chipStyle?: "application" | "recruitment";
 }) {
   return (
-    <View style={styles.chips}>
+    <View
+      style={[
+        styles.chips,
+        chipStyle === "recruitment" && styles.chipsRecruitment,
+      ]}
+    >
       {options.map((option) => {
         const selected = isSelected(option);
 
@@ -172,7 +185,13 @@ export function SessionChips({
             ]}
             onPress={() => onPress(option)}
           >
-            <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+            <Text
+              style={[
+                styles.chipText,
+                chipStyle === "recruitment" && styles.chipTextRecruitment,
+                selected && styles.chipTextSelected,
+              ]}
+            >
               {option}
             </Text>
           </Pressable>
@@ -362,6 +381,157 @@ export function SessionSelectSheet({
         selectedValue={selectedValue}
         onSelect={(value) => {
           onSelect(value);
+          onClose();
+        }}
+      />
+    </BottomSheetModal>
+  );
+}
+
+function CheckboxSelectSheetBody({
+  title,
+  helperText,
+  options,
+  selectedValues,
+  onApply,
+  onClose,
+}: {
+  title: string;
+  helperText: string;
+  options: readonly string[];
+  selectedValues: readonly string[];
+  onApply: (values: string[]) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [draftValues, setDraftValues] = useState<string[]>([...selectedValues]);
+  const canApply = draftValues.length > 0;
+
+  const toggleValue = (value: string) => {
+    setDraftValues((current) =>
+      current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value],
+    );
+  };
+
+  return (
+    <View
+      style={[
+        styles.checkboxSheet,
+        { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+      ]}
+    >
+      <View style={styles.checkboxSheetHandle} />
+
+      <View style={styles.checkboxSheetHeader}>
+        <View style={styles.checkboxSheetTitleRow}>
+          <Text style={styles.checkboxSheetTitle}>{title}</Text>
+          <Text style={styles.checkboxSheetHelper}>{helperText}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title} 선택 닫기`}
+          style={styles.checkboxSheetClose}
+          onPress={onClose}
+        >
+          <Image source={SHEET_CLOSE_ICON} contentFit="contain" style={styles.sheetCloseIcon} />
+        </Pressable>
+      </View>
+
+      <View style={styles.checkboxOptions}>
+        {options.map((option) => {
+          const selected = draftValues.includes(option);
+
+          return (
+            <Pressable
+              key={option}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: selected }}
+              style={[styles.checkboxOption, selected && styles.checkboxOptionSelected]}
+              onPress={() => toggleValue(option)}
+            >
+              <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
+                {selected ? (
+                  <Image
+                    source={FORM_CHECK_ICON}
+                    contentFit="contain"
+                    style={styles.checkIcon}
+                  />
+                ) : null}
+              </View>
+              <Text
+                style={[
+                  styles.checkboxLabel,
+                  selected && styles.checkboxLabelSelected,
+                ]}
+              >
+                {option === "etc" ? "etc." : option}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.checkboxActions}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.checkboxResetButton}
+          onPress={() => setDraftValues([])}
+        >
+          <Text style={styles.checkboxResetText}>초기화</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!canApply}
+          style={[
+            styles.checkboxApplyButton,
+            !canApply && styles.checkboxApplyButtonDisabled,
+          ]}
+          onPress={() => onApply(draftValues)}
+        >
+          <Text style={styles.checkboxApplyText}>
+            {draftValues.length}개 선택 완료
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function SessionCheckboxSelectSheet({
+  open,
+  title,
+  helperText = "복수 선택 가능",
+  options,
+  selectedValues,
+  onApply,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  helperText?: string;
+  options: readonly string[];
+  selectedValues: readonly string[];
+  onApply: (values: string[]) => void;
+  onClose: () => void;
+}) {
+  return (
+    <BottomSheetModal
+      open={open}
+      closeLabel={`${title} 선택 닫기`}
+      backdropColor={SHEET_BACKDROP}
+      onClose={onClose}
+    >
+      <CheckboxSelectSheetBody
+        key={selectedValues.join("|")}
+        title={title}
+        helperText={helperText}
+        options={options}
+        selectedValues={selectedValues}
+        onClose={onClose}
+        onApply={(values) => {
+          onApply(values);
           onClose();
         }}
       />
@@ -669,10 +839,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   topBarButton: {
-    width: 38,
-    height: 38,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backIcon: {
+    width: 10.0276,
+    height: 20.0314,
+  },
+  closeIcon: {
+    width: 20.0116,
+    height: 20.0099,
   },
   topBarTitle: {
     ...textStyles.label2,
@@ -681,11 +859,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   input: {
-    ...textStyles.caption2,
+    ...textStyles.body2,
     height: 48,
     borderWidth: 1,
     borderColor: colors.neutral400,
-    borderRadius: 5,
+    borderRadius: 8,
     backgroundColor: colors.white,
     color: colors.neutral900,
     paddingHorizontal: 16,
@@ -698,20 +876,25 @@ const styles = StyleSheet.create({
     borderColor: colors.error,
   },
   textArea: {
-    paddingTop: 6,
-    paddingBottom: 20,
+    paddingTop: 14,
+    paddingBottom: 28,
   },
   count: {
-    ...textStyles.caption4,
+    fontSize: 11,
+    fontWeight: "500",
+    lineHeight: 12,
     position: "absolute",
-    right: 13,
-    bottom: 6,
+    right: 16,
+    bottom: 12,
     color: colors.neutral500,
   },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
+  },
+  chipsRecruitment: {
+    gap: 7,
   },
   chip: {
     height: 26,
@@ -724,8 +907,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   chipRecruitment: {
-    minWidth: 56,
-    paddingHorizontal: 8,
+    minWidth: 74,
+    height: 32,
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    paddingHorizontal: 15,
   },
   chipSelected: {
     backgroundColor: colors.secondary500,
@@ -733,6 +921,9 @@ const styles = StyleSheet.create({
   chipText: {
     ...textStyles.caption2,
     color: colors.neutral600,
+  },
+  chipTextRecruitment: {
+    ...textStyles.body2,
   },
   chipTextSelected: {
     color: colors.white,
@@ -744,12 +935,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderWidth: 1,
     borderColor: colors.neutral400,
-    borderRadius: 5,
+    borderRadius: 8,
     backgroundColor: colors.white,
-    paddingHorizontal: 16,
+    paddingLeft: 16,
+    paddingRight: 14,
   },
   pickerText: {
-    ...textStyles.caption2,
+    ...textStyles.body2,
     color: colors.neutral900,
   },
   pickerPlaceholder: {
@@ -853,6 +1045,131 @@ const styles = StyleSheet.create({
     color: colors.neutral600,
   },
   applyTextActive: {
+    color: colors.white,
+  },
+  checkboxSheet: {
+    gap: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  checkboxSheetHandle: {
+    width: 36,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 2,
+    backgroundColor: colors.neutral400,
+  },
+  checkboxSheetHeader: {
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  checkboxSheetTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  checkboxSheetTitle: {
+    ...textStyles.label1,
+    color: colors.neutral900,
+  },
+  checkboxSheetHelper: {
+    ...textStyles.caption2,
+    color: colors.neutral500,
+  },
+  checkboxSheetClose: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetCloseIcon: {
+    width: 24,
+    height: 24,
+  },
+  checkboxOptions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  checkboxOption: {
+    width: "48.85%",
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.neutral300,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    paddingHorizontal: 12,
+  },
+  checkboxOptionSelected: {
+    borderColor: colors.secondary200,
+    backgroundColor: "#fff6e5",
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.neutral400,
+    borderRadius: 4,
+    backgroundColor: colors.white,
+  },
+  checkboxSelected: {
+    borderWidth: 0,
+    backgroundColor: colors.secondary500,
+  },
+  checkIcon: {
+    width: 12,
+    height: 10,
+  },
+  checkboxLabel: {
+    ...textStyles.body2,
+    color: colors.neutral700,
+  },
+  checkboxLabelSelected: {
+    ...textStyles.body1,
+    color: colors.neutral900,
+  },
+  checkboxActions: {
+    flexDirection: "row",
+    gap: 8,
+    paddingTop: 12,
+  },
+  checkboxResetButton: {
+    width: 96,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+  },
+  checkboxResetText: {
+    ...textStyles.label2,
+    color: colors.neutral600,
+  },
+  checkboxApplyButton: {
+    height: 52,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: colors.secondary500,
+  },
+  checkboxApplyButtonDisabled: {
+    backgroundColor: colors.neutral300,
+  },
+  checkboxApplyText: {
+    ...textStyles.label1,
     color: colors.white,
   },
   dateSheet: {

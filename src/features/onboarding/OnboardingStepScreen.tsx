@@ -13,7 +13,10 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { useOAuthSignup } from "@/hooks/api/auth/useAuth";
@@ -144,6 +147,7 @@ const getInitialMode = (mode: ModeOption): ModeCode => {
 export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   const { height: viewportHeight, width: viewportWidth } =
     useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const draft = useOnboardingDraftStore();
   const setSession = useAuthStore((state) => state.setSession);
   const setMode = useModeStore((state) => state.setMode);
@@ -707,6 +711,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         contentContainerStyle={[
           styles.notificationContainer,
           viewportHeight < 760 && styles.notificationContainerCompact,
+          { paddingBottom: Math.max(insets.bottom + 32, 56) },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -771,7 +776,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   }
 
   return (
-    <View style={styles.completeRoot}>
+    <SafeAreaView edges={["top", "bottom"]} style={styles.completeRoot}>
       <View style={styles.completeBody}>
         <View style={styles.completeLogoFrame}>
           <Image
@@ -793,7 +798,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
           onPress={handleSaveOnboarding}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -808,6 +813,8 @@ function OnboardingFrame({
   children: React.ReactNode;
   footer: React.ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+
   return (
     <SafeAreaView edges={["top"]} style={styles.frameRoot}>
       <View style={styles.topBar}>
@@ -825,10 +832,23 @@ function OnboardingFrame({
         ) : null}
         <View style={styles.backButton} />
       </View>
-      <ScrollView contentContainerStyle={styles.frameContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.frameContent,
+          { paddingBottom: insets.bottom + 156 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         {children}
       </ScrollView>
-      <View style={styles.frameFooter}>{footer}</View>
+      <View
+        style={[
+          styles.frameFooter,
+          { bottom: Math.max(insets.bottom + 46, 58) },
+        ]}
+      >
+        {footer}
+      </View>
     </SafeAreaView>
   );
 }
@@ -1037,13 +1057,12 @@ const styles = StyleSheet.create({
   frameContent: {
     paddingHorizontal: 20,
     paddingTop: 32,
-    paddingBottom: 112,
+    paddingBottom: 156,
   },
   frameFooter: {
     position: "absolute",
     left: 20,
     right: 20,
-    bottom: 36,
   },
   stepTitleBlock: {
     marginLeft: 8,
@@ -1309,7 +1328,7 @@ const styles = StyleSheet.create({
   },
   regionRows: {
     alignItems: "center",
-    gap: 8,
+    gap: 16,
     marginTop: 32,
   },
   regionRow: {
@@ -1376,13 +1395,13 @@ const styles = StyleSheet.create({
     color: colors.neutral600,
     fontSize: 15,
     fontWeight: "500",
-    lineHeight: 22,
+    lineHeight: 20,
     marginTop: 12,
     textAlign: "center",
   },
   nativeNoticeCard: {
     width: 330,
-    minHeight: 120,
+    minHeight: 100,
     borderWidth: 1,
     borderColor: "#FCD7E2",
     borderRadius: 12,
@@ -1408,21 +1427,20 @@ const styles = StyleSheet.create({
   },
   nativeNoticeText: {
     color: colors.neutral600,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
-    lineHeight: 20,
+    lineHeight: 18,
   },
   notificationFooter: {
     width: "100%",
-    marginTop: "auto",
+    marginTop: 52,
     alignItems: "center",
-    paddingTop: 32,
   },
   laterButton: {
-    height: 40,
+    height: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 12,
+    marginTop: 24,
   },
   laterText: {
     color: colors.neutral600,
@@ -1435,14 +1453,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
     lineHeight: 18,
-    marginTop: 12,
+    marginTop: 52,
     textAlign: "center",
   },
   completeRoot: {
     flex: 1,
     backgroundColor: colors.white,
     paddingHorizontal: 20,
-    paddingBottom: 60,
+    paddingBottom: 46,
   },
   completeBody: {
     flex: 1,

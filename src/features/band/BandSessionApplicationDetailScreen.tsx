@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   Alert,
@@ -22,6 +23,8 @@ import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 
+const DETAIL_BACK_ICON = require("../../../assets/images/band/session/search-back.svg");
+
 const DETAIL_TABS = [
   { id: "introduction", label: "소개" },
   { id: "information", label: "정보" },
@@ -36,6 +39,14 @@ const parseRouteId = (value?: string | string[]) => {
   const parsed = Number(raw);
 
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+};
+
+const formatModifiedDate = (value: string) => {
+  if (!value) return "";
+
+  const date = value.includes("T") ? value.slice(0, 10) : value.split(" ")[0];
+
+  return `${date} 수정`;
 };
 
 export function BandSessionApplicationDetailScreen() {
@@ -57,6 +68,10 @@ export function BandSessionApplicationDetailScreen() {
       ? { ...myQuery.data, nickname: myQuery.data.name || "닉네임 없음" }
       : undefined
     : publicQuery.data;
+  const modifiedDate =
+    detail && "modifiedAt" in detail
+      ? formatModifiedDate(detail.modifiedAt)
+      : "";
   const chatMutation = useCreateChatRoomMutation();
   const [activeSection, setActiveSection] = useState<SectionId>("introduction");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -112,8 +127,18 @@ export function BandSessionApplicationDetailScreen() {
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <AppIcon name="arrowLeft" size={24} />
+          <ExpoImage
+            source={DETAIL_BACK_ICON}
+            contentFit="contain"
+            style={styles.backIcon}
+          />
         </Pressable>
+
+        <Text numberOfLines={1} style={styles.headerTitle}>
+          지원서 보기
+        </Text>
+
+        <View style={styles.headerSide} />
       </View>
 
       {query.isLoading ? (
@@ -139,7 +164,14 @@ export function BandSessionApplicationDetailScreen() {
             stickyHeaderIndices={[1]}
           >
             <View style={styles.summary}>
-              <Text style={styles.title}>{detail.title}</Text>
+              {modifiedDate ? (
+                <Text style={styles.modifiedDate}>{modifiedDate}</Text>
+              ) : null}
+
+              <Text style={styles.title}>
+                <Text style={styles.titleAccent}>[{detail.purpose}]</Text>{" "}
+                {detail.title}
+              </Text>
 
               <View style={styles.profileRow}>
                 <ProfileImage
@@ -368,15 +400,30 @@ const styles = StyleSheet.create({
     height: 48,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: colors.white,
     paddingHorizontal: 15,
     paddingVertical: 5,
   },
   backButton: {
-    width: 38,
-    height: 38,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backIcon: {
+    width: 10.0276,
+    height: 20.0314,
+  },
+  headerTitle: {
+    ...textStyles.label2,
+    flex: 1,
+    color: colors.neutral900,
+    textAlign: "center",
+  },
+  headerSide: {
+    width: 24,
+    height: 24,
   },
   scroll: {
     flex: 1,
@@ -404,32 +451,44 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   summary: {
-    paddingHorizontal: 24,
-    paddingTop: 25,
-    paddingBottom: 30,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 32,
+  },
+  modifiedDate: {
+    ...textStyles.caption3,
+    alignSelf: "flex-end",
+    color: colors.neutral400,
   },
   title: {
     ...textStyles.h3,
+    marginTop: 8,
+    letterSpacing: 0.72,
     color: colors.neutral900,
+  },
+  titleAccent: {
+    color: colors.secondary500,
   },
   profileRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 32,
-    marginTop: 30,
+    marginTop: 23,
   },
   profileText: {
     flex: 1,
     minWidth: 0,
+    gap: 16,
   },
   nickname: {
-    ...textStyles.label1,
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 20,
     color: colors.neutral900,
   },
   profileDescription: {
-    ...textStyles.caption3,
-    marginTop: 8,
-    color: colors.neutral600,
+    ...textStyles.body2,
+    color: colors.neutral700,
   },
   tabs: {
     height: 48,
@@ -448,7 +507,7 @@ const styles = StyleSheet.create({
     color: colors.neutral400,
   },
   tabTextActive: {
-    color: colors.secondary500,
+    color: colors.neutral900,
   },
   tabIndicator: {
     position: "absolute",
@@ -459,12 +518,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary500,
   },
   content: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
   },
   section: {
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral300,
-    paddingVertical: 28,
+    paddingVertical: 24,
   },
   sectionLast: {
     borderBottomWidth: 0,
@@ -474,7 +533,7 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
   },
   sectionBody: {
-    marginTop: 20,
+    marginTop: 12,
   },
   quote: {
     ...textStyles.body1,
@@ -486,7 +545,8 @@ const styles = StyleSheet.create({
     color: colors.neutral800,
   },
   infoList: {
-    gap: 20,
+    gap: 12,
+    marginTop: 4,
   },
   infoLabel: {
     ...textStyles.body1,
@@ -517,7 +577,8 @@ const styles = StyleSheet.create({
     color: colors.neutral500,
   },
   timeline: {
-    gap: 20,
+    gap: 12,
+    marginTop: 4,
   },
   careerItem: {
     paddingLeft: 28,
@@ -537,7 +598,7 @@ const styles = StyleSheet.create({
   },
   careerTitle: {
     ...textStyles.body6,
-    marginTop: 4,
+    marginTop: 8,
     color: colors.neutral800,
   },
   careerDescription: {
@@ -547,9 +608,11 @@ const styles = StyleSheet.create({
   },
   portfolioList: {
     gap: 24,
+    marginTop: 4,
+    paddingHorizontal: 12,
   },
   thumbnail: {
-    height: 172,
+    height: 174,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -558,7 +621,7 @@ const styles = StyleSheet.create({
   },
   portfolioTitle: {
     ...textStyles.body1,
-    marginTop: 16,
+    marginTop: 8,
     color: colors.neutral800,
   },
   portfolioUrl: {

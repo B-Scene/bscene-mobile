@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
 import { useState, type ReactNode } from "react";
 import {
   Alert,
@@ -17,7 +18,6 @@ import {
   useDeleteSessionRecruitment,
   useSessionRecruitmentDetailQuery,
 } from "@/hooks/api/session/useSessionRecruitment";
-import { AppIcon } from "@/shared/components/AppIcon";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
@@ -26,6 +26,8 @@ import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import type { SessionRecruitmentDetailResponse } from "@/types/session/sessionRecruitment";
 
 type RouterTarget = Parameters<typeof router.push>[0];
+
+const DETAIL_BACK_ICON = require("../../../assets/images/band/session/search-back.svg");
 
 const parseRouteId = (value?: string | string[]) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
@@ -63,7 +65,11 @@ function DetailHeader() {
         style={styles.headerBack}
         onPress={() => router.back()}
       >
-        <AppIcon name="arrowLeft" size={24} />
+        <ExpoImage
+          source={DETAIL_BACK_ICON}
+          contentFit="contain"
+          style={styles.headerBackIcon}
+        />
       </Pressable>
       <Text style={styles.headerTitle}>모집 공고</Text>
     </View>
@@ -193,7 +199,6 @@ export function BandSessionRecruitmentDetailScreen() {
         onViewApplication={() =>
           previewApplication(completedApplication.sessionApplicationId)
         }
-        onGoToSessionHome={() => router.back()}
       />
     );
   }
@@ -351,7 +356,7 @@ function RecruitmentDetailContent({
       <View style={styles.thickDivider} />
 
       <View style={styles.contentWrap}>
-        <DetailSection title="상세 요강" bodyGap={16}>
+        <DetailSection title="상세 요강" bodyGap={8}>
           <Text style={styles.bodyText}>
             {detail.content || "상세 요강이 없습니다."}
           </Text>
@@ -359,7 +364,7 @@ function RecruitmentDetailContent({
 
         <View style={styles.sectionDivider} />
 
-        <DetailSection title="모집 조건" bodyGap={16}>
+        <DetailSection title="모집 조건" bodyGap={8}>
           <View style={styles.infoRows}>
             {infoRows.map((row) => (
               <View key={row.label} style={styles.infoRow}>
@@ -372,11 +377,11 @@ function RecruitmentDetailContent({
 
         <View style={styles.sectionDivider} />
 
-        <DetailSection title="밴드 정보" bodyGap={12} last>
+        <DetailSection title="밴드 정보" bodyGap={8} last>
           <View style={styles.bandCard}>
             <ProfileImage
               imageUrl={detail.bandProfileImageUrl}
-              size={35}
+              size={42}
               variant="band"
             />
             <View style={styles.bandText}>
@@ -431,9 +436,15 @@ const styles = StyleSheet.create({
     top: 12,
     width: 24,
     height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerBackIcon: {
+    width: 10.0276,
+    height: 20.0314,
   },
   headerTitle: {
-    ...textStyles.body1,
+    ...textStyles.label2,
     color: colors.neutral900,
   },
   scroll: {
@@ -464,23 +475,23 @@ const styles = StyleSheet.create({
   summary: {
     alignItems: "flex-start",
     gap: 8,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 20,
+    paddingBottom: 16,
   },
   newBadge: {
-    height: 13,
+    height: 18,
     justifyContent: "center",
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: colors.secondary500,
-    paddingHorizontal: 3,
+    paddingHorizontal: 6,
   },
   newBadgeText: {
-    ...textStyles.label4,
+    ...textStyles.caption3,
     color: colors.white,
   },
   titleGroup: {
-    gap: 2,
+    gap: 4,
   },
   title: {
     ...textStyles.label1,
@@ -492,17 +503,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   deadlineText: {
-    ...textStyles.caption2,
+    ...textStyles.body2,
     color: colors.neutral600,
   },
   deadlineDivider: {
     width: 1,
-    height: 14,
+    height: 20,
     backgroundColor: colors.neutral300,
-    marginHorizontal: 8,
+    marginHorizontal: 7,
   },
   ddayText: {
-    ...textStyles.caption2,
+    ...textStyles.body2,
     color: colors.secondary500,
   },
   thickDivider: {
@@ -510,7 +521,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral400,
   },
   contentWrap: {
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
   },
   section: {
     paddingVertical: 24,
@@ -529,7 +540,7 @@ const styles = StyleSheet.create({
   sectionDivider: {
     height: 2,
     backgroundColor: colors.neutral300,
-    marginHorizontal: -8,
+    marginHorizontal: -3.5,
   },
   infoRows: {
     gap: 12,
@@ -542,13 +553,14 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     ...textStyles.caption2,
-    width: 52,
+    width: 45,
     color: colors.neutral700,
   },
   infoValue: {
     ...textStyles.caption2,
     flex: 1,
     minWidth: 0,
+    fontWeight: "600",
     color: colors.neutral800,
   },
   bandCard: {
@@ -558,14 +570,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 8,
     backgroundColor: colors.white,
-    paddingLeft: 12,
-    paddingRight: 15,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
   },
   bandText: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 20,
+    marginLeft: 16,
   },
   bandName: {
     ...textStyles.caption3,
@@ -578,39 +589,39 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: "row",
-    gap: 10,
+    gap: 15,
     backgroundColor: colors.white,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 20,
     boxShadow: "0px -4px 16px 0px rgba(0, 0, 0, 0.04)",
   },
   outlineAction: {
-    height: 48,
+    height: 52,
     flex: 1,
     minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
     borderColor: colors.secondary500,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: colors.white,
   },
   outlineActionText: {
-    ...textStyles.body6,
+    ...textStyles.label1,
     color: colors.secondary500,
   },
   filledAction: {
-    height: 48,
+    height: 52,
     flex: 1,
     minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: colors.secondary500,
   },
   filledActionText: {
-    ...textStyles.body6,
+    ...textStyles.label1,
     color: colors.white,
   },
   disabled: {

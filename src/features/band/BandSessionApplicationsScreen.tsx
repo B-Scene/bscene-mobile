@@ -20,7 +20,6 @@ import {
 import {
   useApplicationSubmissionsQuery,
   useCancelApplicationSubmissionMutation,
-  useFinalizeApplicationSubmissionMutation,
 } from "@/hooks/api/session/useSessionApplication";
 import { useCreateChatRoomMutation } from "@/hooks/api/session/useSessionChat";
 import {
@@ -29,7 +28,6 @@ import {
 } from "@/hooks/api/session/useSessionRecruitment";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
-import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
@@ -41,6 +39,7 @@ type StatusTone = "completed" | "accepted" | "rejected" | "canceled";
 const HISTORY_SIZE = 20;
 const SOFT_YELLOW = "#FFF6E5";
 const PAGE_BACKGROUND = colors.neutral100;
+const FAVORITE_ICON = require("../../../assets/images/band/session/session-favorite.svg");
 
 const HISTORY_TABS: { id: HistoryTab; label: string }[] = [
   { id: "application", label: "지원" },
@@ -98,27 +97,21 @@ const formatDeadline = (dDay: number) => {
   return `D-${dDay}`;
 };
 
-const canFinalizeStatus = (status: string) =>
-  status === "BAND_ACCEPTED" || status === "지원 수락";
-
 const isCompletedStatus = (status: string) =>
   STATUS_STYLE[status]?.tone === "completed";
 
 export function BandSessionApplicationsScreen() {
   const [activeTab, setActiveTab] = useState<HistoryTab>("application");
-  const [finalizeTarget, setFinalizeTarget] =
-    useState<ApplicationSubmissionItem | null>(null);
   const applicationsQuery = useApplicationSubmissionsQuery({
     size: HISTORY_SIZE,
   });
   const scrapQuery = useInterestedRecruitmentsQuery(HISTORY_SIZE);
   const recentQuery = useRecentlyViewedRecruitmentsQuery(HISTORY_SIZE);
   const cancelMutation = useCancelApplicationSubmissionMutation();
-  const finalizeMutation = useFinalizeApplicationSubmissionMutation();
   const createChatMutation = useCreateChatRoomMutation();
   const addInterestMutation = useAddSessionRecruitmentInterest();
   const removeInterestMutation = useRemoveSessionRecruitmentInterest();
-  const isActionPending = cancelMutation.isPending || finalizeMutation.isPending;
+  const isActionPending = cancelMutation.isPending;
 
   const openChat = async (application: ApplicationSubmissionItem) => {
     if (createChatMutation.isPending) return;
@@ -164,28 +157,6 @@ export function BandSessionApplicationsScreen() {
         },
       },
     ]);
-  };
-
-  const decideFinalize = async (isAccepted: boolean) => {
-    if (!finalizeTarget || finalizeMutation.isPending) return;
-
-    try {
-      await finalizeMutation.mutateAsync({
-        applySubmissionId: finalizeTarget.applicationSubmissionId,
-        body: { isAccepted },
-      });
-      setFinalizeTarget(null);
-    } catch (error) {
-      Alert.alert(
-        "지원 확정",
-        getApiErrorMessage(
-          error,
-          isAccepted
-            ? "최종 확정에 실패했어요. 잠시 후 다시 시도해주세요."
-            : "거절 처리에 실패했어요. 잠시 후 다시 시도해주세요.",
-        ),
-      );
-    }
   };
 
   const toggleBookmark = async (item: SessionRecruitmentHistoryItem) => {
@@ -284,7 +255,6 @@ export function BandSessionApplicationsScreen() {
               chatDisabled={createChatMutation.isPending}
               onChat={() => void openChat(item)}
               onCancel={() => cancelApplication(item)}
-              onFinalize={() => setFinalizeTarget(item)}
             />
           )}
         />
@@ -320,20 +290,6 @@ export function BandSessionApplicationsScreen() {
         />
       ) : null}
 
-      <ConfirmModal
-        open={finalizeTarget !== null}
-        tone="orange"
-        title="세션 지원을 최종 확정할까요?"
-        description={`${finalizeTarget?.bandName ?? ""}의 '${
-          finalizeTarget?.recruitmentTitle ?? ""
-        }'\n지원을 확정하면 밴드 멤버로 등록돼요`}
-        cancelLabel="거절"
-        confirmLabel="수락"
-        confirmDisabled={finalizeMutation.isPending}
-        onCancel={() => void decideFinalize(false)}
-        onConfirm={() => void decideFinalize(true)}
-        onBackdropPress={() => setFinalizeTarget(null)}
-      />
     </Screen>
   );
 }
@@ -409,7 +365,10 @@ function HistoryList<T>({
     <FlatList
       data={items}
       keyExtractor={keyOf}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[
+        styles.list,
+        tab !== "application" && styles.recruitmentList,
+      ]}
       renderItem={({ item }) => renderCard(item)}
     />
   );
@@ -421,21 +380,18 @@ function ApplicationCard({
   chatDisabled,
   onChat,
   onCancel,
-  onFinalize,
 }: {
   application: ApplicationSubmissionItem;
   actionDisabled: boolean;
   chatDisabled: boolean;
   onChat: () => void;
   onCancel: () => void;
-  onFinalize: () => void;
 }) {
   const status = STATUS_STYLE[application.status] ?? {
     label: application.status,
     tone: "rejected" as const,
   };
   const isCompleted = isCompletedStatus(application.status);
-  const canFinalize = canFinalizeStatus(application.status);
   const canMessage = status.tone === "completed" || status.tone === "accepted";
   const viewedAt = formatViewedAt(application.checkedAt);
 
@@ -445,6 +401,7 @@ function ApplicationCard({
         <View
           style={[
             styles.statusBadge,
+            styles.applicationStatusBadge,
             status.tone === "completed" && styles.statusCompleted,
             status.tone === "accepted" && styles.statusAccepted,
             status.tone === "rejected" && styles.statusRejected,
@@ -510,45 +467,29 @@ function ApplicationCard({
         ) : null}
       </View>
 
-      {isCompleted || canFinalize ? (
+      {isCompleted ? (
         <View style={styles.actions}>
-          {isCompleted ? (
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.actionButton, styles.viewButton]}
-              onPress={() =>
-                router.push(
-                  `/band/session/find/${application.sessionApplicationId}` as Parameters<
-                    typeof router.push
-                  >[0],
-                )
-              }
-            >
-              <Text style={styles.actionText}>지원서 보기</Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              disabled={actionDisabled}
-              style={[styles.actionButton, styles.finalizeButton]}
-              onPress={onFinalize}
-            >
-              <Text style={styles.finalizeText}>확정하기</Text>
-            </Pressable>
-          )}
-
-          {isCompleted ? (
-            <Pressable
-              accessibilityRole="button"
-              disabled={actionDisabled}
-              style={[styles.actionButton, styles.cancelButton]}
-              onPress={onCancel}
-            >
-              <Text style={styles.actionText}>지원 취소</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.actionButton} />
-          )}
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.actionButton, styles.viewButton]}
+            onPress={() =>
+              router.push(
+                `/band/session/find/${application.sessionApplicationId}` as Parameters<
+                  typeof router.push
+                >[0],
+              )
+            }
+          >
+            <Text style={styles.actionText}>지원서 보기</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={actionDisabled}
+            style={[styles.actionButton, styles.cancelButton]}
+            onPress={onCancel}
+          >
+            <Text style={styles.actionText}>지원 취소</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -596,17 +537,22 @@ function RecruitmentCard({
           }
           accessibilityState={{ selected: recruitment.isInterested }}
           hitSlop={8}
+          style={styles.bookmarkButton}
           onPress={onToggleBookmark}
         >
-          <Svg width={24} height={24} viewBox="0 0 24 24">
-            <Path
-              d="m12 3.75 2.45 4.97 5.49.8-3.97 3.87.94 5.47L12 16.28l-4.91 2.58.94-5.47-3.97-3.87 5.49-.8L12 3.75Z"
-              fill={recruitment.isInterested ? starColor : "none"}
-              stroke={starColor}
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-            />
-          </Svg>
+          {recruitment.isInterested ? (
+            <Image source={FAVORITE_ICON} style={styles.favoriteIcon} />
+          ) : (
+            <Svg width={20} height={20} viewBox="0 0 24 24">
+              <Path
+                d="m12 3.75 2.45 4.97 5.49.8-3.97 3.87.94 5.47L12 16.28l-4.91 2.58.94-5.47-3.97-3.87 5.49-.8L12 3.75Z"
+                fill="none"
+                stroke={starColor}
+                strokeWidth={1.5}
+                strokeLinejoin="round"
+              />
+            </Svg>
+          )}
         </Pressable>
       </View>
 
@@ -620,11 +566,14 @@ function RecruitmentCard({
         </Text>
 
         <View style={styles.metaRow}>
-          <Text numberOfLines={1} style={[styles.metaText, styles.metaShrink]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.recruitmentMetaText, styles.metaShrink]}
+          >
             {`${recruitment.bandName} · ${recruitment.bandGenre} · ${recruitment.bandRegion}`}
           </Text>
-          <View style={styles.metaDivider} />
-          <Text style={styles.metaAccent}>
+          <View style={styles.recruitmentMetaDivider} />
+          <Text style={styles.recruitmentMetaAccent}>
             {recruitment.postedAgo <= 0
               ? "오늘"
               : `${recruitment.postedAgo}일 전`}
@@ -681,10 +630,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary500,
   },
   list: {
-    gap: 10,
+    gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 24,
     paddingBottom: 24,
+  },
+  recruitmentList: {
+    paddingHorizontal: 23,
   },
   state: {
     flex: 1,
@@ -751,11 +703,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   applicationCard: {
-    gap: 10,
-    paddingVertical: 18,
+    gap: 16,
+    paddingVertical: 12,
   },
   recruitmentCard: {
-    paddingVertical: 12,
+    paddingVertical: 18,
   },
   cardHeader: {
     flexDirection: "row",
@@ -769,6 +721,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 999,
     paddingHorizontal: 12,
+  },
+  applicationStatusBadge: {
+    height: 24,
+  },
+  bookmarkButton: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  favoriteIcon: {
+    width: 20,
+    height: 20,
   },
   statusText: {
     ...textStyles.caption3,
@@ -843,21 +808,36 @@ const styles = StyleSheet.create({
     ...textStyles.caption2,
     color: colors.secondary500,
   },
+  recruitmentMetaText: {
+    ...textStyles.body2,
+    color: colors.neutral600,
+  },
+  recruitmentMetaDivider: {
+    width: 1,
+    height: 20,
+    marginHorizontal: 8,
+    backgroundColor: colors.neutral400,
+  },
+  recruitmentMetaAccent: {
+    ...textStyles.body2,
+    color: colors.secondary400,
+  },
   messageButton: {
     width: 44,
     alignItems: "center",
   },
   messageText: {
-    ...textStyles.caption4,
-    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "500",
+    lineHeight: 12,
     color: colors.neutral800,
   },
   actions: {
     flexDirection: "row",
-    gap: 18,
+    gap: 24,
   },
   actionButton: {
-    height: 30,
+    height: 32,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -866,9 +846,6 @@ const styles = StyleSheet.create({
   viewButton: {
     backgroundColor: SOFT_YELLOW,
   },
-  finalizeButton: {
-    backgroundColor: colors.secondary500,
-  },
   cancelButton: {
     backgroundColor: colors.neutral300,
   },
@@ -876,16 +853,12 @@ const styles = StyleSheet.create({
     ...textStyles.caption3,
     color: colors.neutral600,
   },
-  finalizeText: {
-    ...textStyles.caption3,
-    color: colors.white,
-  },
   recruitmentBody: {
     marginTop: 12,
   },
   summary: {
     ...textStyles.body3,
-    marginTop: 12,
+    marginTop: 8,
     color: colors.neutral800,
   },
   partText: {

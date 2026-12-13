@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,11 +8,11 @@ import {
   formatDeadlineDate,
   getTodayDateKey,
   SessionChips,
+  SessionCheckboxSelectSheet,
   SessionCountedTextArea,
   SessionDatePickerSheet,
   SessionFormTopBar,
   SessionPickerButton,
-  SessionSelect,
   SessionSelectSheet,
   SessionTextInput,
   SessionTimePickerSheet,
@@ -23,7 +24,6 @@ import {
 } from "@/hooks/api/session/useSessionRecruitment";
 import { useBandMyPageQuery } from "@/hooks/api/user/useBandMyPage";
 import { AppHeader } from "@/shared/components/AppHeader";
-import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
@@ -76,6 +76,21 @@ const REGION_OPTIONS = [
   "지역 미상",
 ];
 const DETAIL_MAX_LENGTH = 500;
+const FORM_CHEVRON_ICON = require("../../../assets/images/band/session/form-chevron.svg");
+const FORM_STEP_1_ACTIVE_ICON = require("../../../assets/images/band/session/form-step-1-active.svg");
+const FORM_STEP_1_COMPLETE_ICON = require("../../../assets/images/band/session/form-step-1-complete.svg");
+const FORM_STEP_2_ACTIVE_ICON = require("../../../assets/images/band/session/form-step-2-active.svg");
+const FORM_STEP_2_IDLE_ICON = require("../../../assets/images/band/session/form-step-2-idle.svg");
+const FORM_DATE_ICON = require("../../../assets/images/band/session/form-date.svg");
+const FORM_TIME_ICON = require("../../../assets/images/band/session/form-time.svg");
+
+const splitSelectedParts = (value?: string) =>
+  value
+    ? value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
 
 const parseRouteId = (value?: string | string[]) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
@@ -165,16 +180,16 @@ function RecruitmentForm({
   const [title, setTitle] = useState(initialValue?.recruitmentTitle ?? "");
   const [summary, setSummary] = useState(initialValue?.summary ?? "");
   const [content, setContent] = useState(initialValue?.content ?? "");
-  const [part, setPart] = useState(initialValue?.part ?? "");
+  const [parts, setParts] = useState<string[]>(() =>
+    splitSelectedParts(initialValue?.part),
+  );
   const [skillLevel, setSkillLevel] = useState(initialValue?.skillLevel ?? "중급");
   const [genre, setGenre] = useState(initialValue?.genre ?? "");
   const [region, setRegion] = useState(initialValue?.region ?? "");
   const [practiceSchedule, setPracticeSchedule] = useState(
     initialValue?.practiceSchedule ?? "",
   );
-  const [practicePlace, setPracticePlace] = useState(
-    initialValue?.practicePlace ?? "",
-  );
+  const practicePlace = initialValue?.practicePlace ?? "";
   const [deadlineDate, setDeadlineDate] = useState(deadline.deadlineDate);
   const [deadlineTime, setDeadlineTime] = useState(deadline.deadlineTime);
   const [qualification, setQualification] = useState(
@@ -183,18 +198,19 @@ function RecruitmentForm({
   const [showErrors, setShowErrors] = useState(false);
   const [submitErrorMessage, setSubmitErrorMessage] = useState("");
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isPartSheetOpen, setIsPartSheetOpen] = useState(false);
   const [isGenreSheetOpen, setIsGenreSheetOpen] = useState(false);
+  const [isRegionSheetOpen, setIsRegionSheetOpen] = useState(false);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
   const [created, setCreated] = useState<CreateSessionRecruitmentResponse | null>(null);
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
-  const hasStep1Error = [title, summary, content, part, skillLevel, genre].some(
-    (value) => !value.trim(),
-  );
+  const hasStep1Error =
+    parts.length === 0 ||
+    [title, summary, content, skillLevel, genre].some((value) => !value.trim());
   const hasStep2Error = [
     region,
     practiceSchedule,
-    practicePlace,
     deadlineDate,
     deadlineTime,
     qualification,
@@ -212,12 +228,12 @@ function RecruitmentForm({
       recruitmentTitle: title.trim(),
       summary: summary.trim(),
       content: content.trim(),
-      part: part.trim(),
+      part: parts.join(", "),
       skillLevel: skillLevel.trim(),
       genre: genre.trim(),
       region: region.trim(),
       practiceSchedule: practiceSchedule.trim(),
-      practicePlace: practicePlace.trim(),
+      practicePlace: practicePlace.trim() || region.trim(),
       deadlineAt: toDeadlineAt(deadlineDate.trim(), deadlineTime.trim()),
       qualification: qualification.trim(),
     };
@@ -270,7 +286,7 @@ function RecruitmentForm({
       <RecruitmentCreatedScreen
         rows={[
           ["공고 제목", created.recruitmentTitle ?? title.trim()],
-          ["모집 파트", created.part ?? part],
+          ["모집 파트", created.part ?? parts.join(", ")],
           ["실력대", created.skillLevel ?? skillLevel],
           ["장르", created.genre ?? genre],
           ["활동 지역", created.region ?? region],
@@ -340,11 +356,12 @@ function RecruitmentForm({
                       : ""
                   }
                 >
-                  <SessionTextInput
+                  <SessionCountedTextArea
                     value={summary}
-                    placeholder="공고 목록에 표시될 짧은 소개를 입력해주세요. (최대 50자)"
                     maxLength={50}
+                    height={80}
                     error={showErrors && !summary.trim()}
+                    placeholder={"공고 목록에 표시될 짧은 소개글을 입력해주세요\n(최대 50자)"}
                     onChangeText={setSummary}
                   />
                 </Field>
@@ -360,10 +377,10 @@ function RecruitmentForm({
                 >
                   <SessionCountedTextArea
                     value={content}
-                    height={58}
+                    height={140}
                     maxLength={DETAIL_MAX_LENGTH}
                     error={showErrors && !content.trim()}
-                    placeholder="모집 공고의 상세 내용을 입력해주세요"
+                    placeholder={"모집 공고의 상세 내용을 입력해주세요\n(최대 500자)"}
                     onChangeText={setContent}
                   />
                 </Field>
@@ -371,14 +388,20 @@ function RecruitmentForm({
                 <Field
                   label="모집 파트"
                   required
-                  chips
-                  error={showErrors && !part.trim() ? "파트를 선택해주세요" : ""}
+                  error={showErrors && parts.length === 0 ? "파트를 선택해주세요" : ""}
                 >
-                  <SessionChips
-                    chipStyle="recruitment"
-                    options={PART_OPTIONS}
-                    isSelected={(item) => part === item}
-                    onPress={setPart}
+                  <SessionPickerButton
+                    value={parts.join(", ")}
+                    placeholder="모집할 파트를 선택해주세요"
+                    error={showErrors && parts.length === 0}
+                    trailing={
+                      <Image
+                        source={FORM_CHEVRON_ICON}
+                        contentFit="contain"
+                        style={styles.fieldIcon}
+                      />
+                    }
+                    onPress={() => setIsPartSheetOpen(true)}
                   />
                 </Field>
 
@@ -398,9 +421,15 @@ function RecruitmentForm({
                 >
                   <SessionPickerButton
                     value={genre}
-                    placeholder="장르 선택"
+                    placeholder="모집할 파트를 선택해주세요"
                     error={showErrors && !genre.trim()}
-                    trailing={<AppIcon name="arrowDownGray" width={12} height={7} />}
+                    trailing={
+                      <Image
+                        source={FORM_CHEVRON_ICON}
+                        contentFit="contain"
+                        style={styles.fieldIcon}
+                      />
+                    }
                     onPress={() => setIsGenreSheetOpen(true)}
                   />
                 </Field>
@@ -415,12 +444,18 @@ function RecruitmentForm({
                     showErrors && !region.trim() ? "활동 지역을 선택해주세요" : ""
                   }
                 >
-                  <SessionSelect
+                  <SessionPickerButton
                     value={region}
-                    options={REGION_OPTIONS}
-                    placeholder="지역 선택"
+                    placeholder="활동하는 지역을 선택해주세요"
                     error={showErrors && !region.trim()}
-                    onChange={setRegion}
+                    trailing={
+                      <Image
+                        source={FORM_CHEVRON_ICON}
+                        contentFit="contain"
+                        style={styles.fieldIcon}
+                      />
+                    }
+                    onPress={() => setIsRegionSheetOpen(true)}
                   />
                 </Field>
 
@@ -433,30 +468,13 @@ function RecruitmentForm({
                       : ""
                   }
                 >
-                  <SessionTextInput
+                  <SessionCountedTextArea
                     value={practiceSchedule}
-                    placeholder="연습 일정을 작성해주세요"
                     maxLength={50}
+                    height={80}
                     error={showErrors && !practiceSchedule.trim()}
+                    placeholder="연습 일정을 작성해주세요 (최대 50자)"
                     onChangeText={setPracticeSchedule}
-                  />
-                </Field>
-
-                <Field
-                  label="연습 장소"
-                  required
-                  error={
-                    showErrors && !practicePlace.trim()
-                      ? "연습 장소는 필수 항목이에요"
-                      : ""
-                  }
-                >
-                  <SessionTextInput
-                    value={practicePlace}
-                    placeholder="연습 장소를 작성해주세요"
-                    maxLength={50}
-                    error={showErrors && !practicePlace.trim()}
-                    onChangeText={setPracticePlace}
                   />
                 </Field>
 
@@ -464,16 +482,28 @@ function RecruitmentForm({
                   <View style={styles.deadlineFields}>
                     <SessionPickerButton
                       value={formatDeadlineDate(deadlineDate)}
-                      placeholder="날짜 선택"
+                      placeholder="날짜를 선택해주세요"
                       error={isDateMissing}
-                      trailing={<AppIcon name="sessionDeadlineDate" size={16} />}
+                      trailing={
+                        <Image
+                          source={FORM_DATE_ICON}
+                          contentFit="contain"
+                          style={styles.fieldIcon}
+                        />
+                      }
                       onPress={() => setIsDatePickerOpen(true)}
                     />
                     <SessionPickerButton
                       value={deadlineTime}
-                      placeholder="시간 선택"
+                      placeholder="시간을 선택해주세요"
                       error={isTimeMissing}
-                      trailing={<AppIcon name="sessionDeadlineTime" size={16} />}
+                      trailing={
+                        <Image
+                          source={FORM_TIME_ICON}
+                          contentFit="contain"
+                          style={styles.fieldIcon}
+                        />
+                      }
                       onPress={() => setIsTimePickerOpen(true)}
                     />
                   </View>
@@ -500,10 +530,10 @@ function RecruitmentForm({
                 >
                   <SessionCountedTextArea
                     value={qualification}
-                    height={58}
+                    height={140}
                     maxLength={DETAIL_MAX_LENGTH}
                     error={showErrors && !qualification.trim()}
-                    placeholder="지원 자격을 입력해주세요"
+                    placeholder={"지원 자격을 입력해주세요\n(최대 500자)"}
                     onChangeText={setQualification}
                   />
                 </Field>
@@ -552,6 +582,24 @@ function RecruitmentForm({
           setIsCancelModalOpen(false);
           router.back();
         }}
+      />
+
+      <SessionSelectSheet
+        open={isRegionSheetOpen}
+        title="활동 지역"
+        options={REGION_OPTIONS}
+        selectedValue={region}
+        onSelect={setRegion}
+        onClose={() => setIsRegionSheetOpen(false)}
+      />
+
+      <SessionCheckboxSelectSheet
+        open={isPartSheetOpen}
+        title="모집 파트"
+        options={PART_OPTIONS}
+        selectedValues={parts}
+        onApply={setParts}
+        onClose={() => setIsPartSheetOpen(false)}
       />
 
       <SessionSelectSheet
@@ -610,12 +658,22 @@ function StepNode({
   number: number;
 }) {
   const highlighted = active || complete;
+  const source = complete
+    ? FORM_STEP_1_COMPLETE_ICON
+    : number === 1
+      ? FORM_STEP_1_ACTIVE_ICON
+      : active
+        ? FORM_STEP_2_ACTIVE_ICON
+        : FORM_STEP_2_IDLE_ICON;
 
   return (
-    <View style={styles.stepNode}>
-      <View style={[styles.stepCircle, highlighted && styles.stepCircleActive]}>
-        <Text style={styles.stepNumber}>{complete ? "✓" : number}</Text>
-      </View>
+    <View
+      style={[
+        styles.stepNode,
+        number === 1 ? styles.stepNodeFirst : styles.stepNodeSecond,
+      ]}
+    >
+      <Image source={source} contentFit="contain" style={styles.stepIcon} />
       <Text style={[styles.stepLabel, highlighted && styles.stepLabelActive]}>
         {label}
       </Text>
@@ -693,27 +751,23 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   stepNode: {
-    width: 58,
     alignItems: "center",
-    gap: 3,
+    gap: 9,
   },
-  stepCircle: {
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: colors.neutral500,
+  stepNodeFirst: {
+    width: 46,
   },
-  stepCircleActive: {
-    backgroundColor: colors.secondary500,
+  stepNodeSecond: {
+    width: 37,
   },
-  stepNumber: {
-    ...textStyles.body4,
-    color: colors.white,
+  stepIcon: {
+    width: 24,
+    height: 24,
   },
   stepLabel: {
-    ...textStyles.body4,
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 12,
     color: colors.neutral500,
   },
   stepLabelActive: {
@@ -722,7 +776,9 @@ const styles = StyleSheet.create({
   stepLine: {
     width: 128,
     height: 2,
-    marginTop: 9,
+    marginLeft: 5,
+    marginRight: 4,
+    marginTop: 12,
     backgroundColor: colors.neutral400,
   },
   stepLineActive: {
@@ -736,15 +792,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.white,
     paddingHorizontal: 18,
-    paddingVertical: 16,
-    boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.08)",
+    paddingVertical: 12,
+    boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.1)",
   },
   fieldRaised: {
     zIndex: 10,
   },
   label: {
-    ...textStyles.body1,
-    marginBottom: 4,
+    ...textStyles.body6,
+    marginBottom: 8,
     color: colors.neutral900,
   },
   labelChips: {
@@ -754,16 +810,20 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   errorText: {
-    ...textStyles.body4,
+    ...textStyles.caption2,
     marginTop: 4,
     color: colors.error,
   },
   deadlineFields: {
-    gap: 4,
+    gap: 12,
+  },
+  fieldIcon: {
+    width: 24,
+    height: 24,
   },
   submitArea: {
     gap: 8,
-    marginTop: 18,
+    marginTop: 24,
     paddingHorizontal: 20,
   },
   submitError: {

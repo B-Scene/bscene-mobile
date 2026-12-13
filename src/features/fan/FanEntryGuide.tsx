@@ -38,7 +38,7 @@ type Highlight = {
   paddingY?: number;
   radius: number;
   label: string;
-  labelPosition: "above" | "below" | "left";
+  labelPosition: "above" | "below" | "left" | "right";
   labelWidth: number;
   trailingInset?: number;
   arrowRatio?: number;
@@ -60,7 +60,11 @@ const GLOW_COLORS: Record<GuideTone, string> = {
 
 const seenGuides = new Set<string>();
 
-export function useFanEntryGuide(screen: "home" | "explore" | "band", ready: boolean, preview: boolean) {
+export function useFanEntryGuide(
+  screen: "home" | "explore" | "band" | "bandSessionRecruitment" | "bandSessionApplications",
+  ready: boolean,
+  preview: boolean,
+) {
   const userId = useAuthStore((state) => state.user?.userId);
   const key = preview ? `preview.${screen}` : userId == null ? null : `bscene.guide.${userId}.${screen}`;
   const [unseenKey, setUnseenKey] = useState<string | null>(null);
@@ -141,6 +145,7 @@ function GuideLabel({
   const x = area.x + area.width * arrowRatio;
   const left = Math.max(safeLeft, Math.min(safeRight - labelWidth, x + labelOffsetX - labelWidth / 2));
   const labelLeft = Math.max(safeLeft, area.x - labelWidth - 28);
+  const labelRight = Math.min(safeRight - labelWidth, area.x + area.width + 28);
   const above = labelPosition === "above" || area.y + area.height > safeBottom - 70;
 
   if (labelPosition === "left") {
@@ -158,6 +163,30 @@ function GuideLabel({
         <FanDesignIcon
           name="exploreGuideSearchArrow"
           style={[styles.arrow, { left: area.x - 25, top: area.y + area.height / 2 - 7.36395 }]}
+        />
+      </>
+    );
+  }
+
+  if (labelPosition === "right") {
+    return (
+      <>
+        <Text
+          style={[
+            styles.label,
+            styles.positionedLabel,
+            { left: labelRight, width: labelWidth, top: area.y + area.height / 2 - 18 + labelOffsetY },
+          ]}
+        >
+          {label}
+        </Text>
+        <FanDesignIcon
+          name="exploreGuideSearchArrow"
+          style={[
+            styles.arrow,
+            styles.arrowLeft,
+            { left: area.x + area.width + 1, top: area.y + area.height / 2 - 7.36395 },
+          ]}
         />
       </>
     );
@@ -470,6 +499,7 @@ const styles = StyleSheet.create({
   arrow: { position: "absolute" },
   arrowDown: { transform: [{ rotate: "90deg" }] },
   arrowUp: { transform: [{ rotate: "-90deg" }] },
+  arrowLeft: { transform: [{ rotate: "180deg" }] },
   close: { position: "absolute", right: 26 },
   pageButton: { position: "absolute", top: "50%", marginTop: -13.33335 },
   compactBackdrop: {

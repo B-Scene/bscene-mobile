@@ -1,9 +1,14 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SessionFindContent } from "@/features/band/BandSessionFindScreen";
+import {
+  FanEntryGuide,
+  useFanEntryGuide,
+  useFanGuideAnchor,
+} from "@/features/fan/FanEntryGuide";
 import {
   FloatingCreateButton,
   INITIAL_SESSION_FILTERS,
@@ -23,7 +28,10 @@ import { colors } from "@/shared/constants/theme";
 import type { SessionRecruitmentSort } from "@/types/session/sessionRecruitment";
 
 export function BandSessionScreen() {
-  const [activeTab, setActiveTab] = useState<SessionTabId>("recruitment");
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [activeTab, setActiveTab] = useState<SessionTabId>(
+    params.tab === "find" ? "find" : "recruitment",
+  );
   const [sort, setSort] = useState<SessionRecruitmentSort>("LATEST");
   const [recruitmentFilters, setRecruitmentFilters] =
     useState<SessionFilterValues>(INITIAL_SESSION_FILTERS);
@@ -32,6 +40,7 @@ export function BandSessionScreen() {
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [guideTargetsLaidOut, setGuideTargetsLaidOut] = useState(false);
   const isFindTab = activeTab === "find";
   const filters = isFindTab ? findFilters : recruitmentFilters;
   const applyFilters = isFindTab ? setFindFilters : setRecruitmentFilters;
@@ -45,11 +54,67 @@ export function BandSessionScreen() {
       ),
     [posts, recruitmentFilters],
   );
+  const messageAnchor = useFanGuideAnchor();
+  const filterAnchor = useFanGuideAnchor();
+  const bookmarkAnchor = useFanGuideAnchor();
+  const createAnchor = useFanGuideAnchor();
+  const guide = useFanEntryGuide(
+    "bandSessionRecruitment",
+    guideTargetsLaidOut &&
+      activeTab === "recruitment" &&
+      !isSearchOpen &&
+      !isFilterOpen &&
+      !query.isLoading &&
+      !query.isError &&
+      filteredPosts.length > 0,
+    false,
+  );
+  const guideSteps = useMemo(
+    () => [
+      [
+        {
+          anchor: messageAnchor,
+          padding: 7,
+          radius: 20,
+          labelPosition: "left",
+          label: "다른 세션들과\n소통할 수 있어요",
+          labelWidth: 116,
+        },
+        {
+          anchor: filterAnchor,
+          paddingX: 6,
+          paddingY: 2,
+          radius: 24,
+          labelPosition: "below",
+          label: "파트, 실력대, 장르, 지역별로\n원하는 공고를 찾을 수 있어요",
+          labelWidth: 190,
+          labelOffsetY: 4,
+        },
+        {
+          anchor: bookmarkAnchor,
+          padding: 10,
+          radius: 20,
+          labelPosition: "left",
+          label: "스크랩하면\n‘내 지원서 > 지원 내역’에서\n모아볼 수 있어요",
+          labelWidth: 150,
+        },
+        {
+          anchor: createAnchor,
+          padding: 5,
+          radius: 36,
+          labelPosition: "left",
+          label: "내가 원하는 세션\n모집 공고를 올려보세요",
+          labelWidth: 150,
+        },
+      ] as const,
+    ],
+    [bookmarkAnchor, createAnchor, filterAnchor, messageAnchor],
+  );
 
   const handleTabChange = (tab: SessionTabId) => {
     if (tab === "applications") {
       router.push(
-        "/band/session/applications" as Parameters<typeof router.push>[0],
+        "/band/session/applications/manage" as Parameters<typeof router.push>[0],
       );
       return;
     }
@@ -74,6 +139,7 @@ export function BandSessionScreen() {
     <SafeAreaView edges={["top"]} style={styles.safeArea}>
       <View style={styles.container}>
         <SessionPageHeader
+          messageAnchor={messageAnchor}
           onSearch={() => setIsSearchOpen(true)}
           onMessages={() =>
             router.push(
@@ -85,6 +151,7 @@ export function BandSessionScreen() {
         <SessionTabs activeTab={activeTab} onTabChange={handleTabChange} />
 
         <SessionFilterBar
+          guideAnchor={filterAnchor}
           values={filters}
           sort={isFindTab ? "LATEST" : sort}
           sortOptions={isFindTab ? ["LATEST"] : undefined}
@@ -117,7 +184,15 @@ export function BandSessionScreen() {
             keyExtractor={(item) => String(item.sessionRecruitmentId)}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => <RecruitmentPostCard item={item} />}
+            renderItem={({ item, index }) => (
+              <RecruitmentPostCard
+                item={item}
+                bookmarkAnchor={index === 0 ? bookmarkAnchor : undefined}
+                onBookmarkLayout={
+                  index === 0 ? () => setGuideTargetsLaidOut(true) : undefined
+                }
+              />
+            )}
             refreshing={query.isFetching}
             onRefresh={() => void query.refetch()}
           />
@@ -125,6 +200,7 @@ export function BandSessionScreen() {
 
         {!isFindTab ? (
           <FloatingCreateButton
+            guideAnchor={createAnchor}
             onPress={() =>
               router.push(
                 "/band/session/recruitments/form" as Parameters<
@@ -141,6 +217,15 @@ export function BandSessionScreen() {
           onApply={applyFilters}
           onClose={() => setIsFilterOpen(false)}
         />
+
+        {guide.open ? (
+          <FanEntryGuide
+            tone="band"
+            title="세션 모집 안내"
+            steps={guideSteps}
+            onClose={guide.dismiss}
+          />
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -160,9 +245,9 @@ const styles = StyleSheet.create({
     paddingTop: 20,
   },
   listContent: {
-    gap: 16,
+    gap: 12,
     paddingHorizontal: 22,
-    paddingTop: 20,
+    paddingTop: 16,
     paddingBottom: 100,
   },
 });
