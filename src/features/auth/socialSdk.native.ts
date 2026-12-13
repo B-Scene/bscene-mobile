@@ -31,8 +31,9 @@ const initializeKakaoSdkOnce = async () => {
   await kakaoSdkInitialization;
 };
 
-export const loginWithKakaoSdk = async () => {
+export const loginWithKakaoSdk = async (onInitialized?: () => void) => {
   await initializeKakaoSdkOnce();
+  onInitialized?.();
 
   const { login } = await import("@react-native-kakao/user");
   const token = await login();

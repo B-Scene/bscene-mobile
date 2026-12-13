@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Platform,
@@ -15,6 +15,11 @@ import {
   View,
 } from "react-native";
 
+import {
+  getAuthFailureCodes,
+  logAuthQaStep,
+  type AuthStage,
+} from "@/features/auth/authDiagnostics";
 import { getSocialLoginErrorMessage } from "@/features/auth/socialLoginError";
 import {
   isSocialSdkCancellation,
@@ -78,6 +83,7 @@ export function LoginScreen() {
   const [localLoginId, setLocalLoginId] = useState("");
   const [localLoginPassword, setLocalLoginPassword] = useState("");
   const [localLoginPending, setLocalLoginPending] = useState(false);
+  const localLoginInFlight = useRef(false);
   const setSession = useAuthStore((state) => state.setSession);
   const enableDesignPreview = useDesignPreviewStore((state) => state.enable);
   const disableDesignPreview = useDesignPreviewStore((state) => state.disable);
@@ -143,6 +149,10 @@ export function LoginScreen() {
     data: MobileOAuthResponse,
     provider: RecentOAuthProvider,
   ) => {
+    if (!data || typeof data.isNewUser !== "boolean") {
+      throw new Error("예상하지 못한 로그인 응답입니다.");
+    }
+
     if (data.isNewUser) {
       if (!data.signupToken) {
         throw new Error("신규 가입 토큰을 받지 못했습니다.");
@@ -153,16 +163,19 @@ export function LoginScreen() {
         socialEmail: data.email,
         provider,
       });
+      if (provider === "kakao") logAuthQaStep("new-user");
       router.replace("/signup");
       return;
     }
 
-    if (!data.token) {
-      throw new Error("로그인 토큰을 받지 못했습니다.");
+    if (!data.token?.accessToken || !data.token.refreshToken || !data.token.user) {
+      throw new Error("예상하지 못한 로그인 토큰 응답입니다.");
     }
 
+    if (provider === "kakao") logAuthQaStep("existing-user");
     disableDesignPreview();
     await setSession(data.token);
+    if (provider === "kakao") logAuthQaStep("session-save");
     await secureTokenStorage.setLastOAuthProvider(provider);
     setRecentProvider(provider);
 
@@ -174,7 +187,7 @@ export function LoginScreen() {
   };
 
   const handleLocalLogin = async () => {
-    if (!config.isDevelopmentApi || localLoginPending) return;
+    if (!config.isDevelopmentApi || localLoginInFlight.current) return;
 
     const loginId = localLoginId.trim();
     const password = localLoginPassword;
@@ -187,7 +200,9 @@ export function LoginScreen() {
       return;
     }
 
+    localLoginInFlight.current = true;
     setLocalLoginPending(true);
+    logAuthQaStep("local-login");
 
     try {
       const session = await localLoginMutation.mutateAsync({
@@ -204,13 +219,12 @@ export function LoginScreen() {
 
       router.replace(nextPath as Parameters<typeof router.replace>[0]);
     } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "개발 서버 로그인에 실패했어요.";
+      logAuthQaStep("local-login", getAuthFailureCodes(error));
+      const message = getSocialLoginErrorMessage(error, "로컬 계정");
 
       Alert.alert("QA 로그인 실패", message);
     } finally {
+      localLoginInFlight.current = false;
       setLocalLoginPending(false);
     }
   };
@@ -240,16 +254,36 @@ export function LoginScreen() {
     }
 
     setPendingProvider("kakao");
+    const flow: { stage: AuthStage } = { stage: "sdk-init" };
+    logAuthQaStep(flow.stage);
 
     try {
-      const accessToken = await loginWithKakaoSdk();
+      const accessToken = await loginWithKakaoSdk(() => {
+        flow.stage = "sdk-login";
+        logAuthQaStep(flow.stage);
+      });
+      flow.stage = "token-received";
+      logAuthQaStep(flow.stage);
+      flow.stage = "api-request";
+      logAuthQaStep(flow.stage);
       const data = await kakaoLoginMutation.mutateAsync({ accessToken });
+      flow.stage = "api-response";
+      logAuthQaStep(flow.stage);
       await completeMobileLogin(data, "kakao");
     } catch (error) {
+      logAuthQaStep(flow.stage, getAuthFailureCodes(error));
       if (!isSocialSdkCancellation(error)) {
+        const errorCode = getAuthFailureCodes(error).sdkCode;
+        const message = flow.stage === "sdk-init"
+          ? "카카오 SDK를 시작하지 못했어요. 앱 설정을 확인해 주세요."
+          : flow.stage === "sdk-login"
+            ? errorCode === "KOE009" || errorCode?.toLowerCase().includes("key_hash")
+              ? "카카오 Android 키 해시가 일치하지 않아요. APK 서명 키를 확인해 주세요."
+              : "카카오 인증을 완료하지 못했어요. 앱 설정과 네트워크를 확인해 주세요."
+            : getSocialLoginErrorMessage(error, "카카오");
         Alert.alert(
           "카카오 로그인 실패",
-          getSocialLoginErrorMessage(error, "카카오"),
+          message,
         );
       }
     } finally {

@@ -78,12 +78,7 @@ export const verifyPhone = async (body: VerifyPhoneRequest) => {
 };
 
 export const login = async (body: LoginRequest) => {
-  const { data } = await axiosInstance.post<ApiResponse<LoginResponse>>(
-    "/auth/login",
-    body,
-  );
-
-  return data.result;
+  return postPublicAuth<LoginResponse, LoginRequest>("/auth/login", body);
 };
 
 export const reissueToken = async (body: ReissueRequest) => {
@@ -105,12 +100,10 @@ export const logout = async (body: LogoutRequest) => {
 };
 
 export const oauthSignup = async (body: OAuthSignupRequest) => {
-  const { data } = await axiosInstance.post<ApiResponse<LoginResponse>>(
+  return postPublicAuth<LoginResponse, OAuthSignupRequest>(
     "/auth/oauth/signup",
     body,
   );
-
-  return data.result;
 };
 
 export const exchangeOAuthCode = async (code: string) => {

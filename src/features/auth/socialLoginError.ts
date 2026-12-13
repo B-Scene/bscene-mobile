@@ -18,9 +18,9 @@ const getRetryAfterSeconds = (value: unknown) => {
 
 export const getSocialLoginErrorMessage = (
   error: unknown,
-  providerName: "카카오" | "Apple",
+  providerName: "카카오" | "Apple" | "로컬 계정",
 ) => {
-  if (isAxiosError<{ message?: string }>(error)) {
+  if (isAxiosError<{ message?: string; code?: string }>(error)) {
     const status = error.response?.status;
     const serverMessage = error.response?.data?.message;
 
@@ -34,16 +34,20 @@ export const getSocialLoginErrorMessage = (
         : "요청이 많아요. 잠시 후 다시 시도해 주세요.";
     }
 
-    if (status === 503) {
+    if (status === 500 || status === 503) {
       return "인증 서비스에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.";
     }
 
     if (status === 401) {
-      return `${providerName} 인증이 유효하지 않아요. 다시 로그인해 주세요.`;
+      return serverMessage || `${providerName} 인증이 유효하지 않아요. 다시 로그인해 주세요.`;
     }
 
     if (serverMessage) {
       return serverMessage;
+    }
+
+    if (!error.response) {
+      return "네트워크 연결을 확인한 뒤 다시 시도해 주세요.";
     }
   }
 

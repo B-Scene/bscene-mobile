@@ -3,7 +3,9 @@ export type AppleSdkCredential = {
   authorizationCode: string;
 };
 
-export const loginWithKakaoSdk = async (): Promise<string> => {
+export const loginWithKakaoSdk = async (
+  _onInitialized?: () => void,
+): Promise<string> => {
   throw new Error("카카오 SDK 로그인은 네이티브 앱에서만 지원합니다.");
 };
 
