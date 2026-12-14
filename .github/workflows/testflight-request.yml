@@ -1,0 +1,69 @@
+# TestFlight 배포 요청
+#
+# 이 workflow는 요청을 "기록"만 한다. 실제 빌드/제출은 서브 맥의 빌드 봇이
+# 2분마다 이 workflow의 실행 이력을 확인해서 수행한다.
+#
+# - public 저장소이므로 self-hosted runner를 쓰지 않는다. 서브 맥은 origin의
+#   브랜치를 직접 fetch해서 빌드하며, 외부(fork) 코드는 실행하지 않는다.
+# - 허용된 사람의 요청만 처리된다.
+# - 입력값은 run-name(실행 제목)으로 서브 맥에 전달된다. 형식을 바꾸면
+#   서브 맥 스크립트의 파싱도 함께 바꿔야 한다.
+
+name: TestFlight 배포 요청
+run-name: "TestFlight | ${{ inputs.profile }} | ${{ inputs.branch }} | ${{ inputs.what_to_test }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "EAS 빌드 프로필"
+        required: true
+        type: choice
+        options:
+          - preview-dev-testflight
+          - production
+      branch:
+        description: "빌드할 브랜치 (origin에 push된 브랜치)"
+        required: true
+        type: string
+        default: main
+      what_to_test:
+        description: "TestFlight '테스트할 내용' (선택)"
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 요청 검증
+        env:
+          ACTOR: ${{ github.actor }}
+          REF_NAME: ${{ github.ref_name }}
+          PROFILE: ${{ inputs.profile }}
+          BRANCH: ${{ inputs.branch }}
+          WHAT_TO_TEST: ${{ inputs.what_to_test }}
+          REPO_URL: https://github.com/${{ github.repository }}
+        run: |
+          if [ "$REF_NAME" != "main" ]; then
+            echo "::error::'Use workflow from'은 main이어야 합니다. 빌드할 브랜치는 branch 입력으로 지정하세요. (현재: $REF_NAME)"
+            exit 1
+          fi
+          if ! printf '%s' "$BRANCH" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$' || [[ "$BRANCH" == -* ]] || [[ "$BRANCH" == *..* ]]; then
+            echo "::error::브랜치 이름 형식이 올바르지 않습니다: $BRANCH"
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --heads "$REPO_URL" "refs/heads/$BRANCH" > /dev/null; then
+            echo "::error::origin에 '$BRANCH' 브랜치가 없습니다. push 했는지 확인하세요."
+            exit 1
+          fi
+          echo "요청자: $ACTOR"
+          echo "프로필: $PROFILE"
+          echo "브랜치: $BRANCH"
+          echo "테스트할 내용: ${WHAT_TO_TEST:-(없음)}"
+          echo
+          echo "서브 맥 빌드 봇이 2분 안에 요청을 가져가 빌드를 시작합니다. (요청이 밀려 있으면 순서대로)"
+          echo "빌드+업로드는 보통 20~40분, 이후 App Store Connect 처리에 10~30분 정도 더 걸립니다."
+          echo "※ 허용된 사람의 요청만 처리됩니다. 그 외 요청은 무시됩니다."

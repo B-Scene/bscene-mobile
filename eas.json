@@ -18,11 +18,23 @@
         "EXPO_PUBLIC_API_BASE_URL": "https://dev-api.bscene.app/api"
       }
     },
+    "preview-dev-testflight": {
+      "extends": "preview-dev",
+      "distribution": "store",
+      "autoIncrement": true
+    },
     "production": {
       "autoIncrement": true
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6834253637"
+      }
+    },
+    "preview-dev-testflight": {
+      "extends": "production"
+    }
   }
 }
