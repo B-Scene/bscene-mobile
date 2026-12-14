@@ -4,8 +4,6 @@ import { Platform } from "react-native";
 import type { AppleSdkCredential } from "@/features/auth/socialSdk";
 import { config } from "@/shared/constants/config";
 
-const KAKAO_CUSTOM_SCHEME = "bscenemobile";
-
 let kakaoSdkInitialization: Promise<void> | null = null;
 
 const initializeKakaoSdkOnce = async () => {
@@ -17,11 +15,7 @@ const initializeKakaoSdkOnce = async () => {
 
   if (!kakaoSdkInitialization) {
     kakaoSdkInitialization = import("@react-native-kakao/core")
-      .then(({ initializeKakaoSDK }) =>
-        initializeKakaoSDK(nativeAppKey, {
-          customScheme: KAKAO_CUSTOM_SCHEME,
-        }),
-      )
+      .then(({ initializeKakaoSDK }) => initializeKakaoSDK(nativeAppKey))
       .catch((error: unknown) => {
         kakaoSdkInitialization = null;
         throw error;
