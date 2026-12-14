@@ -8,9 +8,10 @@
 # - 허용된 사람의 요청만 처리된다.
 # - 입력값은 run-name(실행 제목)으로 서브 맥에 전달된다. 형식을 바꾸면
 #   서브 맥 스크립트의 파싱도 함께 바꿔야 한다.
+#     "TestFlight | <profile> | <branch> | <version 또는 default> | <what_to_test 또는 ->"
 
 name: TestFlight 배포 요청
-run-name: "TestFlight | ${{ inputs.profile }} | ${{ inputs.branch }} | ${{ inputs.what_to_test }}"
+run-name: "TestFlight | ${{ inputs.profile }} | ${{ inputs.branch }} | ${{ inputs.version || 'default' }} | ${{ inputs.what_to_test || '-' }}"
 
 on:
   workflow_dispatch:
@@ -27,6 +28,10 @@ on:
         required: true
         type: string
         default: main
+      version:
+        description: "앱 버전 (예: 1.0.1). 비워두면 브랜치의 app.json 버전 사용, 빌드 번호는 자동 증가"
+        required: false
+        type: string
       what_to_test:
         description: "TestFlight '테스트할 내용' (선택)"
         required: false
@@ -44,6 +49,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           PROFILE: ${{ inputs.profile }}
           BRANCH: ${{ inputs.branch }}
+          VERSION: ${{ inputs.version }}
           WHAT_TO_TEST: ${{ inputs.what_to_test }}
           REPO_URL: https://github.com/${{ github.repository }}
         run: |
@@ -55,6 +61,10 @@ jobs:
             echo "::error::브랜치 이름 형식이 올바르지 않습니다: $BRANCH"
             exit 1
           fi
+          if [ -n "$VERSION" ] && ! printf '%s' "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){0,2}$'; then
+            echo "::error::버전 형식이 올바르지 않습니다: $VERSION (예: 1.0.1, 숫자 최대 3자리 구분)"
+            exit 1
+          fi
           if ! git ls-remote --exit-code --heads "$REPO_URL" "refs/heads/$BRANCH" > /dev/null; then
             echo "::error::origin에 '$BRANCH' 브랜치가 없습니다. push 했는지 확인하세요."
             exit 1
@@ -62,6 +72,7 @@ jobs:
           echo "요청자: $ACTOR"
           echo "프로필: $PROFILE"
           echo "브랜치: $BRANCH"
+          echo "버전: ${VERSION:-브랜치 기본값} (빌드 번호 자동 증가)"
           echo "테스트할 내용: ${WHAT_TO_TEST:-(없음)}"
           echo
           echo "서브 맥 빌드 봇이 2분 안에 요청을 가져가 빌드를 시작합니다. (요청이 밀려 있으면 순서대로)"
