@@ -205,8 +205,10 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         birthDatePrefix: draft.birthDatePrefix,
         genderCode: draft.genderCode,
         terms: [
-          { termId: 1, agreed: Boolean(acceptedAgreements.service) },
-          { termId: 2, agreed: Boolean(acceptedAgreements.privacy) },
+          { termId: 1, agreed: Boolean(acceptedAgreements.age) },
+          { termId: 2, agreed: Boolean(acceptedAgreements.service) },
+          { termId: 3, agreed: Boolean(acceptedAgreements.privacy) },
+          { termId: 4, agreed: Boolean(acceptedAgreements.marketing) },
         ],
       });
 
