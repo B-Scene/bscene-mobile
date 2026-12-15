@@ -1230,11 +1230,6 @@ export function LiveRoomScreen({
   ] = useState(false);
 
   const [
-    isComposerFocused,
-    setIsComposerFocused,
-  ] = useState(false);
-
-  const [
     selectedMessage,
     setSelectedMessage,
   ] = useState<LiveChatMessage | null>(null);
@@ -1266,7 +1261,6 @@ export function LiveRoomScreen({
   const collapseChat =
     useCallback(() => {
       Keyboard.dismiss();
-      setIsComposerFocused(false);
       setIsComposerOpen(false);
       setIsChatExpanded(false);
     }, []);
@@ -1771,7 +1765,6 @@ export function LiveRoomScreen({
       />
 
       <LiveRoomChatList
-        key={`${isChatExpanded ? "chat-expanded" : "chat-collapsed"}-${isComposerFocused ? "focused" : "idle"}`}
         tone={tone}
         messages={
           sortedMessages
@@ -1833,11 +1826,9 @@ export function LiveRoomScreen({
             setMessageText
           }
           onSend={sendMessage}
-          onFocus={() => {
-            setIsChatExpanded(true);
-            setIsComposerFocused(true);
-          }}
-          onBlur={() => setIsComposerFocused(false)}
+          onFocus={() =>
+            setIsChatExpanded(true)
+          }
         />
       ) : null}
 

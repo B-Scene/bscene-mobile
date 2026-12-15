@@ -11,6 +11,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -322,9 +323,15 @@ export function LiveRoomChatList({
       height - insets.top - insets.bottom - 180,
     ),
   );
-  const [chatTop, setChatTop] = useState(
-    expanded ? minChatTop : maxChatTop,
-  );
+  const targetTop = expanded ? minChatTop : maxChatTop;
+  const [chatTop, setChatTop] = useState(targetTop);
+  // 펼침 상태나 화면 높이가 바뀌면 패널 위치를 맞춘다.
+  // (예전에는 key 를 바꿔 목록을 다시 마운트했는데, 그러면 스크롤 위치가 초기화됐다.)
+  const [syncedTop, setSyncedTop] = useState(targetTop);
+  if (syncedTop !== targetTop) {
+    setSyncedTop(targetTop);
+    setChatTop(targetTop);
+  }
   const dragStartTopRef = useRef(chatTop);
   const dragTopRef = useRef(chatTop);
   const dragStartYRef = useRef(0);
@@ -339,6 +346,19 @@ export function LiveRoomChatList({
 
     return () => clearTimeout(timer);
   }, [composerOpen, expanded, messages.length]);
+
+  // 키보드가 올라와 목록 높이가 줄어도 최근 메시지가 보이게 한다.
+  useEffect(() => {
+    const event =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const subscription = Keyboard.addListener(event, () => {
+      setTimeout(() => {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }, 50);
+    });
+
+    return () => subscription.remove();
+  }, []);
 
   return (
     <View
