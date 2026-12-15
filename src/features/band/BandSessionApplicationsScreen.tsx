@@ -38,7 +38,7 @@ type StatusTone = "completed" | "accepted" | "rejected" | "canceled";
 
 const HISTORY_SIZE = 20;
 const SOFT_YELLOW = "#FFF6E5";
-const PAGE_BACKGROUND = colors.neutral100;
+const PAGE_BACKGROUND = colors.white;
 const FAVORITE_ICON = require("../../../assets/images/band/session/session-favorite.svg");
 
 const HISTORY_TABS: { id: HistoryTab; label: string }[] = [
@@ -51,18 +51,21 @@ const EMPTY_IMAGES = {
   application: {
     source: require("../../../assets/images/band/empty-application-history.png"),
     aspectRatio: 132 / 105,
+    height: 105,
   },
   scrap: {
     source: require("../../../assets/images/band/empty-scrap-history.png"),
     aspectRatio: 118 / 105,
+    height: 105,
   },
   recent: {
     source: require("../../../assets/images/band/empty-recent-history.png"),
     aspectRatio: 119 / 109,
+    height: 109,
   },
 } satisfies Record<
   HistoryTab,
-  { source: ImageSourcePropType; aspectRatio: number }
+  { source: ImageSourcePropType; aspectRatio: number; height: number }
 >;
 
 const STATUS_STYLE: Record<string, { label: string; tone: StatusTone }> = {
@@ -246,7 +249,7 @@ export function BandSessionApplicationsScreen() {
           loadingText="지원 내역을 불러오고 있어요"
           errorText="지원 내역을 불러오지 못했어요"
           emptyTitle="지원한 내역이 없어요"
-          emptyDescription={"마음에 드는 공고를 찾아\n지원해보세요"}
+          emptyDescription="마음에 드는 공고를 찾아 지원해보세요"
           keyOf={(item) => String(item.applicationSubmissionId)}
           renderCard={(item) => (
             <ApplicationCard
@@ -269,7 +272,7 @@ export function BandSessionApplicationsScreen() {
           errorText="스크랩한 공고를 불러오지 못했어요"
           emptyTitle="스크랩한 공고가 없어요"
           emptyDescription={
-            "마음에 드는 공고를\n스크랩해보세요\n여기서 모아 볼 수 있어요"
+            "마음에 드는 공고를 스크랩해보세요\n여기서 모아 볼 수 있어요"
           }
           keyOf={(item) => String(item.sessionRecruitmentId)}
           renderCard={renderRecruitment}
@@ -346,14 +349,18 @@ function HistoryList<T>({
         <Image
           source={image.source}
           resizeMode="contain"
-          style={[styles.emptyImage, { aspectRatio: image.aspectRatio }]}
+          style={{ aspectRatio: image.aspectRatio, height: image.height }}
         />
         <Text style={styles.emptyTitle}>{emptyTitle}</Text>
         <Text style={styles.emptyDescription}>{emptyDescription}</Text>
         <Pressable
           accessibilityRole="button"
           style={styles.emptyButton}
-          onPress={() => router.back()}
+          onPress={() =>
+            router.replace(
+              "/band/session" as Parameters<typeof router.replace>[0],
+            )
+          }
         >
           <Text style={styles.emptyButtonText}>공고 보러가기</Text>
         </Pressable>
@@ -665,20 +672,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
-    paddingBottom: 100,
-  },
-  emptyImage: {
-    height: 88,
+    paddingBottom: 80,
   },
   emptyTitle: {
     ...textStyles.label1,
-    marginTop: 16,
+    marginTop: 12,
     color: colors.neutral900,
     textAlign: "center",
   },
   emptyDescription: {
     ...textStyles.caption1,
-    marginTop: 8,
+    marginTop: 12,
     color: colors.neutral600,
     textAlign: "center",
   },
@@ -693,7 +697,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   emptyButtonText: {
-    ...textStyles.body6,
+    ...textStyles.label2,
     color: colors.white,
   },
   card: {
