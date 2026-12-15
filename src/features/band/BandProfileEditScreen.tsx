@@ -208,7 +208,7 @@ function BandProfileEditForm({
         </View>
 
         <View style={styles.chipField}>
-          <FieldLabel label="관심 장르" />
+          <FieldLabel label="장르" />
           <ChipGroup
             options={GENRE_OPTIONS}
             tone="secondary"
