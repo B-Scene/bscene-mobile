@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { Fragment, useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
@@ -61,6 +61,7 @@ const formatDisplayDate = (value: string) => {
 
 export function BandSessionApplicationManageScreen() {
   const query = useMySessionApplicationSummaryQuery();
+  const refetchSummary = query.refetch;
   const deleteMutation = useDeleteSessionApplicationMutation();
   const visibilityMutation =
     useUpdateSessionApplicationVisibilityMutation();
@@ -74,8 +75,6 @@ export function BandSessionApplicationManageScreen() {
   const summary = query.data;
   const applications = summary?.applications ?? [];
   const hasApplications = applications.length > 0;
-  const defaultApplication =
-    applications.find(isDefaultApplication) ?? applications[0];
   const isActionPending =
     deleteMutation.isPending || visibilityMutation.isPending;
   const guide = useFanEntryGuide(
@@ -124,6 +123,12 @@ export function BandSessionApplicationManageScreen() {
     [createAnchor, historyAnchor, profileEditAnchor, profileImageAnchor],
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      void refetchSummary();
+    }, [refetchSummary]),
+  );
+
   const createApplication = () => {
     router.push(
       "/band/session/applications/form" as Parameters<typeof router.push>[0],
@@ -131,15 +136,8 @@ export function BandSessionApplicationManageScreen() {
   };
 
   const editProfile = () => {
-    if (!defaultApplication) {
-      createApplication();
-      return;
-    }
-
     router.push(
-      `/band/session/applications/form?applicationId=${defaultApplication.sessionApplicationId}` as Parameters<
-        typeof router.push
-      >[0],
+      "/fan/my/profile/edit" as Parameters<typeof router.push>[0],
     );
   };
 
