@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SessionFindContent } from "@/features/band/BandSessionFindScreen";
@@ -23,9 +23,13 @@ import {
   type SessionTabId,
 } from "@/features/session/SessionHomeParts";
 import { SessionSearchView } from "@/features/session/SessionSearchView";
-import { useSessionRecruitmentsQuery } from "@/hooks/api/session/useSessionRecruitment";
+import { useSessionRecruitmentsInfiniteQuery } from "@/hooks/api/session/useSessionRecruitment";
 import { colors } from "@/shared/constants/theme";
 import type { SessionRecruitmentSort } from "@/types/session/sessionRecruitment";
+
+const PAGE_SIZE = 20;
+// 필터 적용 시 화면을 채울 만큼 결과가 모일 때까지 다음 페이지를 이어서 불러옴
+const MIN_FILTERED_COUNT = 10;
 
 export function BandSessionScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -45,15 +49,47 @@ export function BandSessionScreen() {
   const filters = isFindTab ? findFilters : recruitmentFilters;
   const applyFilters = isFindTab ? setFindFilters : setRecruitmentFilters;
 
-  const query = useSessionRecruitmentsQuery({ size: 20, sort });
-  const posts = query.data?.content;
+  const query = useSessionRecruitmentsInfiniteQuery({ size: PAGE_SIZE, sort });
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = query;
+  const posts = useMemo(
+    () => query.data?.pages.flatMap((page) => page.content) ?? [],
+    [query.data],
+  );
   const filteredPosts = useMemo(
     () =>
-      (posts ?? []).filter((post) =>
+      posts.filter((post) =>
         matchesRecruitmentFilters(post, recruitmentFilters),
       ),
     [posts, recruitmentFilters],
   );
+  // 서버 필터 의미가 확정되지 않아 클라이언트 필터 유지, 부족하면 다음 페이지 자동 조회
+  const shouldAutoLoadMore =
+    !isFindTab &&
+    query.isSuccess &&
+    filteredPosts.length < MIN_FILTERED_COUNT &&
+    hasNextPage &&
+    !isFetchingNextPage &&
+    !isFetchNextPageError;
+  const isFillingFilteredPosts =
+    filteredPosts.length === 0 &&
+    (hasNextPage || isFetchingNextPage) &&
+    !isFetchNextPageError;
+  const hasInitialError = query.isError && !query.data;
+
+  useEffect(() => {
+    if (shouldAutoLoadMore) void fetchNextPage();
+  }, [fetchNextPage, shouldAutoLoadMore]);
+
+  const loadMore = () => {
+    if (!hasNextPage || isFetchingNextPage) return;
+
+    void fetchNextPage();
+  };
   const messageAnchor = useFanGuideAnchor();
   const filterAnchor = useFanGuideAnchor();
   const bookmarkAnchor = useFanGuideAnchor();
@@ -65,7 +101,7 @@ export function BandSessionScreen() {
       !isSearchOpen &&
       !isFilterOpen &&
       !query.isLoading &&
-      !query.isError &&
+      !hasInitialError &&
       filteredPosts.length > 0,
     false,
   );
@@ -163,11 +199,11 @@ export function BandSessionScreen() {
 
         {isFindTab ? (
           <SessionFindContent values={findFilters} />
-        ) : query.isLoading ? (
+        ) : query.isLoading || isFillingFilteredPosts ? (
           <View style={styles.stateArea}>
             <SessionStateBox text="모집 공고를 불러오고 있어요" />
           </View>
-        ) : query.isError ? (
+        ) : hasInitialError ? (
           <View style={styles.stateArea}>
             <SessionStateBox
               text="모집 공고를 불러오지 못했어요"
@@ -176,7 +212,14 @@ export function BandSessionScreen() {
           </View>
         ) : filteredPosts.length === 0 ? (
           <View style={styles.stateArea}>
-            <SessionStateBox text="선택한 조건에 맞는 모집 공고가 없어요" />
+            {isFetchNextPageError ? (
+              <SessionStateBox
+                text="모집 공고를 더 불러오지 못했어요"
+                onRetry={() => void fetchNextPage()}
+              />
+            ) : (
+              <SessionStateBox text="선택한 조건에 맞는 모집 공고가 없어요" />
+            )}
           </View>
         ) : (
           <FlatList
@@ -193,8 +236,18 @@ export function BandSessionScreen() {
                 }
               />
             )}
-            refreshing={query.isFetching}
+            refreshing={query.isRefetching && !isFetchingNextPage}
             onRefresh={() => void query.refetch()}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={
+              isFetchingNextPage ? (
+                <ActivityIndicator
+                  color={colors.neutral600}
+                  style={styles.listFooter}
+                />
+              ) : undefined
+            }
           />
         )}
 
@@ -249,5 +302,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 16,
     paddingBottom: 100,
+  },
+  listFooter: {
+    paddingVertical: 12,
   },
 });
