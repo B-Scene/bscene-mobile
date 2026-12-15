@@ -38,7 +38,7 @@ import { requestExpoPushToken } from "@/shared/utils/expoNotifications";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { getHomePathForMode, useModeStore } from "@/stores/useModeStore";
+import { getHomePathForMode } from "@/stores/useModeStore";
 import { useOnboardingDraftStore } from "@/stores/useOnboardingDraftStore";
 import { useOAuthSignupStore } from "@/stores/useOAuthSignupStore";
 import type { ModeCode } from "@/types/onboarding/onboarding";
@@ -150,7 +150,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   const insets = useSafeAreaInsets();
   const draft = useOnboardingDraftStore();
   const setSession = useAuthStore((state) => state.setSession);
-  const setMode = useModeStore((state) => state.setMode);
+  const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
   const { signupToken, provider, clearOAuthSignup } = useOAuthSignupStore();
   const [acceptedAgreements, setAcceptedAgreements] = useState<
     Partial<Record<AgreementKey, boolean>>
@@ -248,7 +248,9 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
     draft.setModes(["FAN"], "FAN");
   }, [draft, step]);
 
-  const handleSaveOnboarding = () => {
+  const handleSaveOnboarding = async () => {
+    if (saveOnboardingMutation.isPending) return;
+
     if (!draft.initialMode) {
       Alert.alert("모드 선택 필요", "팬 또는 밴드 모드를 선택해 주세요.");
       router.replace("/onboarding/mode");
@@ -257,8 +259,8 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
     const initialMode = draft.initialMode;
 
-    saveOnboardingMutation.mutate(
-      {
+    try {
+      const result = await saveOnboardingMutation.mutateAsync({
         name: draft.name.trim(),
         birthDatePrefix: draft.birthDatePrefix,
         genderCode: draft.genderCode,
@@ -269,25 +271,25 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         fanNickname: draft.fanNickname.trim() || undefined,
         genres: draft.genres,
         regions: draft.regions,
-      },
-      {
-        onSuccess: () => {
-          setMode(initialMode === "BAND" ? "band" : "fan");
-          draft.reset();
-          router.replace(
-            getHomePathForMode(initialMode) as Parameters<
-              typeof router.replace
-            >[0]
-          );
-        },
-        onError: () => {
-          Alert.alert(
-            "온보딩 저장 실패",
-            "입력 정보를 확인한 뒤 다시 시도해 주세요."
-          );
-        },
+      });
+
+      if (!result.completed || !result.currentMode) {
+        throw new Error("서버에서 온보딩 완료 상태를 확인하지 못했습니다.");
       }
-    );
+
+      await completeOnboarding(result.currentMode);
+      draft.reset();
+      router.replace(
+        getHomePathForMode(result.currentMode) as Parameters<
+          typeof router.replace
+        >[0]
+      );
+    } catch (error) {
+      Alert.alert(
+        "온보딩 저장 실패",
+        error instanceof Error ? error.message : "입력 정보를 확인한 뒤 다시 시도해 주세요."
+      );
+    }
   };
 
   if (step === "agreement") {

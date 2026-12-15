@@ -19,6 +19,8 @@ import {
 import {
   useModeStore,
 } from "@/stores/useModeStore";
+import { useOAuthSignupStore } from "@/stores/useOAuthSignupStore";
+import { useOnboardingDraftStore } from "@/stores/useOnboardingDraftStore";
 
 import type {
   AuthUser,
@@ -148,6 +150,7 @@ type AuthState = {
   setCurrentMode: (
     currentMode: UserMode,
   ) => Promise<void>;
+  completeOnboarding: (currentMode: UserMode) => Promise<void>;
 };
 
 export const useAuthStore =
@@ -155,6 +158,8 @@ export const useAuthStore =
     const clearSession =
       async () => {
         await secureTokenStorage.clearTokens();
+        useOAuthSignupStore.getState().clearOAuthSignup();
+        useOnboardingDraftStore.getState().reset();
 
         set({
           status: "guest",
@@ -207,6 +212,23 @@ export const useAuthStore =
       },
 
       clearSession,
+
+      async completeOnboarding(currentMode) {
+        const user = get().user;
+        if (!user) {
+          throw new Error("저장된 사용자 정보가 없습니다.");
+        }
+
+        const nextUser = {
+          ...user,
+          currentMode,
+          onboardingCompleted: true,
+        };
+
+        await secureTokenStorage.setUser(nextUser);
+        useModeStore.getState().setModeFromUserMode(currentMode);
+        set({ user: nextUser });
+      },
 
       async setCurrentMode(
         currentMode,
