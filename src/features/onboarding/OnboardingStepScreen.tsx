@@ -190,6 +190,28 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
     draft.birthDatePrefix.length === 6 &&
     /^[1-4]$/.test(draft.genderCode);
 
+  const handleBack = () => {
+    switch (step) {
+      case "agreement":
+        router.replace("/login");
+        return;
+      case "mode":
+        router.replace("/onboarding/agreement");
+        return;
+      case "fan-nickname":
+        router.replace("/onboarding/mode");
+        return;
+      case "genre":
+        router.replace("/onboarding/fan-nickname");
+        return;
+      case "region":
+        router.replace("/onboarding/genre");
+        return;
+      default:
+        router.back();
+    }
+  };
+
   const handleAgreementNext = async () => {
     if (!additionalInfoComplete || !requiredAgreementAccepted) return;
 
@@ -320,6 +342,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
       <OnboardingFrame
         title="회원 가입"
         showCenteredTitle
+        onBack={handleBack}
         footer={
           <PrimaryButton
             label={oauthSignupMutation.isPending ? "가입 중..." : "다음"}
@@ -476,6 +499,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
     return (
       <OnboardingFrame
+        onBack={handleBack}
         footer={
           <PrimaryButton
             label="다음"
@@ -536,6 +560,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
     return (
       <OnboardingFrame
+        onBack={handleBack}
         footer={
           <PrimaryButton
             label="다음"
@@ -591,6 +616,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
     return (
       <OnboardingFrame
+        onBack={handleBack}
         footer={
           <PrimaryButton
             label="다음"
@@ -641,6 +667,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
     return (
       <OnboardingFrame
+        onBack={handleBack}
         footer={
           <PrimaryButton
             label="다음"
@@ -811,11 +838,13 @@ function OnboardingFrame({
   showCenteredTitle = false,
   children,
   footer,
+  onBack,
 }: {
   title?: string;
   showCenteredTitle?: boolean;
   children: React.ReactNode;
   footer: React.ReactNode;
+  onBack: () => void;
 }) {
   const insets = useSafeAreaInsets();
 
@@ -827,7 +856,7 @@ function OnboardingFrame({
           accessibilityLabel="뒤로가기"
           hitSlop={12}
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={onBack}
         >
           <ChevronLeft size={24} color={colors.neutral900} />
         </Pressable>
