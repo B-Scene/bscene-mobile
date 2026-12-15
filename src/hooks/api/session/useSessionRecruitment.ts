@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   addSessionRecruitmentInterest,
@@ -21,6 +26,9 @@ export const sessionRecruitmentKeys = {
   lists: () => [...sessionRecruitmentKeys.all, "list"] as const,
   list: (params: SessionRecruitmentListParams) =>
     [...sessionRecruitmentKeys.lists(), params] as const,
+  // lists() 하위라 기존 목록 invalidate 대상에 함께 포함
+  infinite: (params: Omit<SessionRecruitmentListParams, "cursorId">) =>
+    [...sessionRecruitmentKeys.lists(), "infinite", params] as const,
   detail: (sessionRecruitmentId: number) =>
     [...sessionRecruitmentKeys.all, "detail", sessionRecruitmentId] as const,
   editInfo: (sessionRecruitmentId: number) =>
@@ -33,6 +41,20 @@ export const useSessionRecruitmentsQuery = (
   return useQuery({
     queryKey: sessionRecruitmentKeys.list(params),
     queryFn: () => getSessionRecruitments(params),
+    staleTime: 1000 * 30,
+  });
+};
+
+export const useSessionRecruitmentsInfiniteQuery = (
+  params: Omit<SessionRecruitmentListParams, "cursorId"> = {},
+) => {
+  return useInfiniteQuery({
+    queryKey: sessionRecruitmentKeys.infinite(params),
+    queryFn: ({ pageParam }) =>
+      getSessionRecruitments({ ...params, cursorId: pageParam }),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasNext ? (lastPage.nextCursor ?? undefined) : undefined,
     staleTime: 1000 * 30,
   });
 };
