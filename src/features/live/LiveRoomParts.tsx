@@ -31,7 +31,11 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { getPartLabel } from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
-import type { LiveChatMessage, LiveMemberItem } from "@/types/live/live";
+import type {
+  LiveChatLocalMessage,
+  LiveChatMessage,
+  LiveMemberItem,
+} from "@/types/live/live";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 
 export type LiveRoomTone = "band" | "fan";
@@ -223,10 +227,17 @@ function ChatRow({
   highlighted,
 }: {
   tone: LiveRoomTone;
-  message: LiveChatMessage;
+  message: LiveChatLocalMessage;
   highlighted: boolean;
 }) {
-  const time = formatChatTime(message.sentAt);
+  // 내가 보낸 메시지는 서버 확인 전/실패 시 시간 대신 상태를 보여 준다.
+  const isFailed = message.sendStatus === "failed";
+  const isPending = message.sendStatus === "pending";
+  const time = isFailed
+    ? "전송 실패 · 눌러서 다시 보내기"
+    : isPending
+      ? "전송 중"
+      : formatChatTime(message.sentAt);
 
   if (highlighted) {
     return (
@@ -261,7 +272,7 @@ function ChatRow({
               : styles.highlightBubbleFan,
           ]}
         >
-          <View style={styles.highlightCopy}>
+          <View style={[styles.highlightCopy, isPending && styles.chatPending]}>
             <Text numberOfLines={1} style={styles.chatName}>
               {message.senderName}
             </Text>
@@ -269,7 +280,11 @@ function ChatRow({
               {message.content}
             </Text>
           </View>
-          <Text style={styles.highlightTime}>{time}</Text>
+          <Text
+            style={[styles.highlightTime, isFailed && styles.chatTimeFailed]}
+          >
+            {time}
+          </Text>
         </View>
       </View>
     );
@@ -284,10 +299,12 @@ function ChatRow({
           {message.senderName}
         </Text>
         <View style={styles.chatLine}>
-          <View style={styles.bubble}>
+          <View style={[styles.bubble, isPending && styles.chatPending]}>
             <Text style={styles.chatBody}>{message.content}</Text>
           </View>
-          <Text style={styles.chatTime}>{time}</Text>
+          <Text style={[styles.chatTime, isFailed && styles.chatTimeFailed]}>
+            {time}
+          </Text>
         </View>
       </View>
     </View>
@@ -301,15 +318,18 @@ export function LiveRoomChatList({
   expanded,
   onExpandedChange,
   onMessageLongPress,
+  onRetryMessage,
   isHighlighted,
 }: {
   tone: LiveRoomTone;
-  messages: LiveChatMessage[];
+  messages: LiveChatLocalMessage[];
   composerOpen: boolean;
   expanded: boolean;
   /** 손잡이를 탭하거나 끌어서 놓았을 때 펼침 여부를 알린다. */
   onExpandedChange: (expanded: boolean) => void;
   onMessageLongPress?: (message: LiveChatMessage) => void;
+  /** 전송 실패한 내 메시지를 눌렀을 때 다시 보낸다. */
+  onRetryMessage?: (message: LiveChatLocalMessage) => void;
   isHighlighted: (message: LiveChatMessage) => boolean;
 }) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -438,18 +458,30 @@ export function LiveRoomChatList({
             scrollRef.current?.scrollToEnd({ animated: true })
           }
         >
-          {messages.map((message) => (
+          {messages.map((message) => {
+            const canRetry =
+              message.sendStatus === "failed" && Boolean(onRetryMessage);
+
+            return (
             <Pressable
               key={message.messageId}
-              accessibilityRole={onMessageLongPress ? "button" : undefined}
+              accessibilityRole={
+                canRetry || onMessageLongPress ? "button" : undefined
+              }
               accessibilityHint={
-                onMessageLongPress ? "댓글 신고 및 차단 메뉴 열기" : undefined
+                canRetry
+                  ? "메시지 다시 보내기"
+                  : onMessageLongPress
+                    ? "댓글 신고 및 차단 메뉴 열기"
+                    : undefined
               }
               delayLongPress={450}
               onPress={
-                onMessageLongPress
-                  ? () => onMessageLongPress(message)
-                  : undefined
+                canRetry
+                  ? () => onRetryMessage?.(message)
+                  : onMessageLongPress
+                    ? () => onMessageLongPress(message)
+                    : undefined
               }
               onLongPress={
                 onMessageLongPress
@@ -463,7 +495,8 @@ export function LiveRoomChatList({
                 highlighted={isHighlighted(message)}
               />
             </Pressable>
-          ))}
+            );
+          })}
         </ScrollView>
       )}
     </View>
@@ -1187,6 +1220,13 @@ const styles = StyleSheet.create({
     ...textStyles.caption4,
     color: colors.neutral600,
     marginRight: 10,
+  },
+  chatTimeFailed: {
+    color: colors.error,
+    flexShrink: 1,
+  },
+  chatPending: {
+    opacity: 0.6,
   },
   highlightAvatar: {
     width: 40,

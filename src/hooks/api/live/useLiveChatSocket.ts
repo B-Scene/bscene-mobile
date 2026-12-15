@@ -1,4 +1,8 @@
 import {
+    isAxiosError,
+} from "axios";
+
+import {
     useCallback,
     useEffect,
     useRef,
@@ -28,16 +32,43 @@ const HEARTBEAT_TIMEOUT =
 const MAX_RECONNECT_DELAY =
   30_000;
 
+// 이 시간 이상 끊겨 있으면 화면에 재연결 안내를 띄운다.
+const DISCONNECTED_NOTICE_DELAY =
+  4_000;
+
+const MAX_CHAT_LENGTH =
+  500;
+
 type Timer =
   ReturnType<
     typeof setTimeout
   >;
+
+export type LiveChatSendResult =
+  | "sent"
+  | "empty"
+  | "too-long"
+  | "not-connected";
+
+export type LiveChatConnectionStatus =
+  | "connecting"
+  | "connected"
+  | "ended";
+
+export type LiveChatSystemError = {
+  code: string;
+  message: string;
+  clientMsgId:
+    | string
+    | null;
+};
 
 export function useLiveChatSocket({
   liveId,
   enabled,
   onMessage,
   onEnded,
+  onError,
 }: {
   liveId:
     | number
@@ -47,9 +78,16 @@ export function useLiveChatSocket({
 
   onMessage: (
     message: LiveChatMessage,
+    clientMsgId:
+      | string
+      | null,
   ) => void;
 
   onEnded?: () => void;
+
+  onError?: (
+    error: LiveChatSystemError,
+  ) => void;
 }) {
   const socketRef =
     useRef<WebSocket | null>(
@@ -66,21 +104,43 @@ export function useLiveChatSocket({
       null,
     );
 
+  const noticeTimerRef =
+    useRef<Timer | null>(
+      null,
+    );
+
   const attemptsRef =
     useRef(0);
 
   const lastPongRef =
   useRef(0);
 
+  // 백그라운드 복귀 등에서 즉시 재연결할 때 호출한다.
+  const reconnectNowRef =
+    useRef<() => void>(
+      () => {},
+    );
+
   const callbacksRef =
     useRef({
       onMessage,
       onEnded,
+      onError,
     });
 
   const [
     isConnected,
     setIsConnected,
+  ] = useState(false);
+
+  const [
+    isEnded,
+    setIsEnded,
+  ] = useState(false);
+
+  const [
+    isDisconnectedLong,
+    setIsDisconnectedLong,
   ] = useState(false);
 
   const [
@@ -92,11 +152,27 @@ export function useLiveChatSocket({
     callbacksRef.current = {
       onMessage,
       onEnded,
+      onError,
     };
   }, [
     onEnded,
+    onError,
     onMessage,
   ]);
+
+  const clearNoticeTimer =
+    useCallback(() => {
+      if (
+        noticeTimerRef.current
+      ) {
+        clearTimeout(
+          noticeTimerRef.current,
+        );
+
+        noticeTimerRef.current =
+          null;
+      }
+    }, []);
 
   const clearTimers =
     useCallback(() => {
@@ -121,7 +197,11 @@ export function useLiveChatSocket({
         reconnectRef.current =
           null;
       }
-    }, []);
+
+      clearNoticeTimer();
+    }, [
+      clearNoticeTimer,
+    ]);
 
   useEffect(() => {
     if (
@@ -133,6 +213,47 @@ export function useLiveChatSocket({
 
     let active = true;
     let liveEnded = false;
+    let isConnecting = false;
+
+    // 끊긴 상태가 이어지면 안내를 띄우도록 타이머를 건다.
+    const startNoticeTimer =
+      () => {
+        if (
+          noticeTimerRef.current
+        ) {
+          return;
+        }
+
+        noticeTimerRef.current =
+          setTimeout(
+            () => {
+              noticeTimerRef.current =
+                null;
+
+              if (
+                active &&
+                !liveEnded
+              ) {
+                setIsDisconnectedLong(
+                  true,
+                );
+              }
+            },
+            DISCONNECTED_NOTICE_DELAY,
+          );
+      };
+
+    // 라이브가 끝났으면 재연결을 멈춘다.
+    const stopForEnded =
+      () => {
+        liveEnded = true;
+
+        clearTimers();
+
+        setIsDisconnectedLong(
+          false,
+        );
+      };
 
     const scheduleReconnect =
       () => {
@@ -143,6 +264,8 @@ export function useLiveChatSocket({
         ) {
           return;
         }
+
+        startNoticeTimer();
 
         const delay =
           Math.min(
@@ -171,10 +294,26 @@ export function useLiveChatSocket({
       async () => {
         if (
           !active ||
-          liveEnded
+          liveEnded ||
+          isConnecting
         ) {
           return;
         }
+
+        const current =
+          socketRef.current;
+
+        if (
+          current &&
+          (current.readyState ===
+            WebSocket.OPEN ||
+            current.readyState ===
+              WebSocket.CONNECTING)
+        ) {
+          return;
+        }
+
+        isConnecting = true;
 
         try {
           const ticket =
@@ -217,8 +356,14 @@ export function useLiveChatSocket({
               lastPongRef.current =
                 Date.now();
 
+              clearNoticeTimer();
+
               setIsConnected(
                 true,
+              );
+
+              setIsDisconnectedLong(
+                false,
               );
 
               setLastError(
@@ -282,6 +427,8 @@ export function useLiveChatSocket({
                 ) {
                   callbacksRef.current.onMessage(
                     frame.data,
+                    frame.clientMsgId ??
+                      null,
                   );
 
                   return;
@@ -304,7 +451,11 @@ export function useLiveChatSocket({
                     .event ===
                     "live-ended"
                 ) {
-                  liveEnded = true;
+                  stopForEnded();
+
+                  setIsEnded(
+                    true,
+                  );
 
                   callbacksRef.current.onEnded?.();
 
@@ -321,6 +472,20 @@ export function useLiveChatSocket({
                     frame.data
                       .message,
                   );
+
+                  callbacksRef.current.onError?.(
+                    {
+                      code:
+                        frame.data
+                          .code,
+                      message:
+                        frame.data
+                          .message,
+                      clientMsgId:
+                        frame.clientMsgId ??
+                        null,
+                    },
+                  );
                 }
               } catch {
                 setLastError(
@@ -331,6 +496,10 @@ export function useLiveChatSocket({
 
           socket.onerror =
             () => {
+              if (!active) {
+                return;
+              }
+
               setLastError(
                 "라이브 채팅 연결 오류가 발생했어요.",
               );
@@ -338,21 +507,30 @@ export function useLiveChatSocket({
 
           socket.onclose =
             () => {
+              // 이미 새 소켓으로 바뀐 뒤 닫힌 옛 소켓은 무시한다.
               if (
-                heartbeatRef.current
+                socketRef.current &&
+                socketRef.current !==
+                  socket
               ) {
-                clearInterval(
-                  heartbeatRef.current,
-                );
-
-                heartbeatRef.current =
-                  null;
+                return;
               }
 
               if (
                 socketRef.current ===
                 socket
               ) {
+                if (
+                  heartbeatRef.current
+                ) {
+                  clearInterval(
+                    heartbeatRef.current,
+                  );
+
+                  heartbeatRef.current =
+                    null;
+                }
+
                 socketRef.current =
                   null;
               }
@@ -367,8 +545,23 @@ export function useLiveChatSocket({
 
               scheduleReconnect();
             };
-        } catch {
+        } catch (error) {
           if (!active) {
+            return;
+          }
+
+          // 티켓 발급이 404 면 라이브가 사라진 것으로 보고 재연결을 멈춘다.
+          if (
+            isAxiosError(error) &&
+            error.response?.status ===
+              404
+          ) {
+            stopForEnded();
+
+            setLastError(
+              "라이브 채팅에 연결할 수 없어요. 라이브가 종료되었을 수 있어요.",
+            );
+
             return;
           }
 
@@ -377,7 +570,55 @@ export function useLiveChatSocket({
           );
 
           scheduleReconnect();
+        } finally {
+          isConnecting = false;
         }
+      };
+
+    reconnectNowRef.current =
+      () => {
+        if (
+          !active ||
+          liveEnded
+        ) {
+          return;
+        }
+
+        const current =
+          socketRef.current;
+
+        if (
+          current &&
+          current.readyState ===
+            WebSocket.OPEN
+        ) {
+          // 살아 있는지 바로 확인한다. 응답이 없으면 하트비트가 끊고 재연결한다.
+          current.send(
+            JSON.stringify({
+              type: "ping",
+              data: {},
+              clientMsgId: null,
+            }),
+          );
+
+          return;
+        }
+
+        if (
+          reconnectRef.current
+        ) {
+          clearTimeout(
+            reconnectRef.current,
+          );
+
+          reconnectRef.current =
+            null;
+        }
+
+        attemptsRef.current =
+          0;
+
+        void connect();
       };
 
     void connect();
@@ -385,48 +626,65 @@ export function useLiveChatSocket({
     return () => {
       active = false;
 
+      reconnectNowRef.current =
+        () => {};
+
       clearTimers();
 
-      socketRef.current?.close();
+      const socket =
+        socketRef.current;
 
       socketRef.current =
         null;
+
+      socket?.close();
     };
   }, [
+    clearNoticeTimer,
     clearTimers,
     enabled,
     liveId,
   ]);
 
+  const reconnectNow =
+    useCallback(() => {
+      reconnectNowRef.current();
+    }, []);
+
   const sendMessage =
     useCallback(
       (
         content: string,
-      ) => {
+        clientMsgId:
+          string = createClientMsgId(),
+      ): LiveChatSendResult => {
         const trimmed =
           content.trim();
 
-        const socket =
-          socketRef.current;
-
-        if (
-          !trimmed ||
-          !socket ||
-          socket.readyState !==
-            WebSocket.OPEN
-        ) {
-          return false;
+        if (!trimmed) {
+          return "empty";
         }
 
         if (
           trimmed.length >
-          500
+          MAX_CHAT_LENGTH
         ) {
           setLastError(
             "채팅은 최대 500자까지 입력할 수 있어요.",
           );
 
-          return false;
+          return "too-long";
+        }
+
+        const socket =
+          socketRef.current;
+
+        if (
+          !socket ||
+          socket.readyState !==
+            WebSocket.OPEN
+        ) {
+          return "not-connected";
         }
 
         socket.send(
@@ -439,19 +697,29 @@ export function useLiveChatSocket({
                 trimmed,
             },
 
-            clientMsgId:
-              createClientMsgId(),
+            clientMsgId,
           }),
         );
 
-        return true;
+        return "sent";
       },
       [],
     );
 
+  const connectionStatus:
+    LiveChatConnectionStatus =
+    isEnded
+      ? "ended"
+      : isConnected
+        ? "connected"
+        : "connecting";
+
   return {
     isConnected,
+    isDisconnectedLong,
+    connectionStatus,
     lastError,
+    reconnectNow,
     sendMessage,
   };
 }
