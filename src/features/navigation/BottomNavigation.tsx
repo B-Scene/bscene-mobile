@@ -132,10 +132,13 @@ const HIDDEN_NAV_PREFIXES = [
 
 type BottomNavigationProps = {
   mode: AppMode;
+  /** 탭바를 숨기는 경로 안에서도 화면이 직접 탭바를 띄울 때 사용 (예: 라이브 종료 결과) */
+  ignoreHiddenRoutes?: boolean;
 };
 
 export function BottomNavigation({
   mode,
+  ignoreHiddenRoutes = false,
 }: BottomNavigationProps) {
   const pathname =
     usePathname();
@@ -161,6 +164,7 @@ export function BottomNavigation({
   if (pathname === "/fan/explore/search") return null;
 
   if (
+    !ignoreHiddenRoutes &&
     pathname !== "/fan/home/concerts/calendar" &&
     HIDDEN_NAV_PREFIXES.some((prefix) =>
       pathname.startsWith(prefix),
