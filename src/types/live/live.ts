@@ -428,6 +428,16 @@ export interface LiveChatMessage {
   sentAt: string;
 }
 
+// 화면에서만 쓰는 채팅 항목. 내가 보낸 메시지는 서버 확인 전까지 pending 으로 보여 준다.
+export interface LiveChatLocalMessage
+  extends LiveChatMessage {
+  clientMsgId?: string;
+
+  sendStatus?:
+    | "pending"
+    | "failed";
+}
+
 export type LiveChatServerFrame =
   | {
       type: "live-chat.message";

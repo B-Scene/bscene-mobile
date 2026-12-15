@@ -21,6 +21,7 @@ import {
 
 import {
     Alert,
+    AppState,
     BackHandler,
     Keyboard,
     Pressable,
@@ -49,6 +50,7 @@ import {
 
 import {
     useLiveChatSocket,
+    type LiveChatSystemError,
 } from "@/hooks/api/live/useLiveChatSocket";
 
 import {
@@ -64,6 +66,10 @@ import {
 import {
     secureTokenStorage,
 } from "@/shared/utils/secureTokenStorage";
+
+import {
+    createClientMsgId,
+} from "@/shared/utils/createClientMsgId";
 
 import {
     LiveRoomActionBar,
@@ -118,6 +124,7 @@ import {
 
 import type {
     EnterLiveResponse,
+    LiveChatLocalMessage,
     LiveChatMessage,
     LiveCoHostRequester,
     LiveCoPublisher,
@@ -131,6 +138,17 @@ const MAX_RTC_RETRY_ATTEMPTS =
 
 const CO_HOST_APPROVAL_POLL_MS =
   3000;
+
+// 방장이 이 시간 안에 승인하지 않으면 대기를 멈춘다.
+const CO_HOST_APPROVAL_MAX_WAIT_MS =
+  3 * 60 * 1000;
+
+// 서버 확인(echo)이 이 시간 안에 오지 않으면 전송 실패로 표시한다.
+const CHAT_SEND_TIMEOUT_MS =
+  10_000;
+
+const CHAT_NOT_CONNECTED_MESSAGE =
+  "채팅 서버에 연결 중이에요. 잠시 후 다시 보내 주세요.";
 
 const setPlayerVolume = (
   player: ReturnType<typeof useAudioPlayer>,
@@ -148,6 +166,134 @@ const getApiErrorCode = (
     ? error.response?.data
         ?.code
     : undefined;
+
+const getApiErrorStatus = (
+  error: unknown,
+) =>
+  isAxiosError(error)
+    ? error.response?.status
+    : undefined;
+
+// 라이브 방 진입(POST /lives/{liveId}) 실패 코드별 안내 문구
+const getLiveEntryErrorMessage = (
+  error: unknown,
+) => {
+  const code =
+    getApiErrorCode(
+      error,
+    );
+
+  if (
+    code ===
+    "LIVE404_1"
+  ) {
+    return "라이브를 찾을 수 없어요. 이미 종료된 라이브일 수 있어요.";
+  }
+
+  if (
+    code ===
+    "LIVE404_2"
+  ) {
+    return "지금 방송 중인 라이브가 아니에요. 이미 종료됐거나 아직 시작 전이에요.";
+  }
+
+  if (
+    code ===
+    "LIVE403_1"
+  ) {
+    return "지금 선택된 밴드로는 이 라이브에 입장할 수 없어요.";
+  }
+
+  if (
+    code ===
+    "LIVE409_5"
+  ) {
+    return "다른 진행자가 입장하는 중이에요. 잠시 후 다시 시도해 주세요.";
+  }
+
+  if (
+    getApiErrorStatus(
+      error,
+    ) === 403
+  ) {
+    return "이 라이브에 입장할 권한이 없어요.";
+  }
+
+  return "라이브에 입장하지 못했어요.";
+};
+
+// 재시도해도 소용없는 오디오 연결 오류(권한 거부, Expo Go 미지원, 로그인 만료)
+const isNonRetryableMediaError = (
+  error: unknown,
+) => {
+  if (
+    !(error instanceof Error)
+  ) {
+    return false;
+  }
+
+  if (
+    error.name ===
+      "NotAllowedError" ||
+    error.name ===
+      "PermissionDeniedError" ||
+    error.name ===
+      "SecurityError"
+  ) {
+    return true;
+  }
+
+  return /permission|denied|not allowed|Expo Go|로그인이 필요/i.test(
+    error.message,
+  );
+};
+
+const isMicPermissionError = (
+  error: unknown,
+) =>
+  error instanceof Error &&
+  (error.name ===
+    "NotAllowedError" ||
+    error.name ===
+      "PermissionDeniedError" ||
+    /permission|denied|not allowed/i.test(
+      error.message,
+    ));
+
+// 방장 라이브 종료 실패 시 다시 시도할지 묻는다.
+const askCloseRetry = () =>
+  new Promise<
+    "retry" | "leave"
+  >((resolve) => {
+    Alert.alert(
+      "라이브 종료",
+      "라이브를 종료하지 못했어요. 그냥 나가면 라이브가 계속 진행 중으로 남을 수 있어요.",
+      [
+        {
+          text: "그냥 나가기",
+
+          style:
+            "destructive",
+
+          onPress: () =>
+            resolve(
+              "leave",
+            ),
+        },
+        {
+          text: "다시 시도",
+
+          onPress: () =>
+            resolve(
+              "retry",
+            ),
+        },
+      ],
+      {
+        cancelable: false,
+      },
+    );
+  });
 
 const parseId = (
   value?: string | string[],
@@ -308,7 +454,7 @@ export function LiveRoomScreen({
     messages,
     setMessages,
   ] =
-    useState<LiveChatMessage[]>(
+    useState<LiveChatLocalMessage[]>(
       [],
     );
 
@@ -428,10 +574,12 @@ export function LiveRoomScreen({
           );
 
         applyLive(result);
-      } catch {
+      } catch (error) {
         Alert.alert(
           "라이브",
-          "라이브에 입장하지 못했어요.",
+          getLiveEntryErrorMessage(
+            error,
+          ),
           [
             {
               text: "확인",
@@ -491,7 +639,9 @@ export function LiveRoomScreen({
         retryAttempts += 1;
 
         setMediaError(
-          "오디오 연결이 끊겨 다시 연결하고 있어요.",
+          isFirstConnect
+            ? "오디오 연결에 실패해 다시 연결하고 있어요."
+            : "오디오 연결이 끊겨 다시 연결하고 있어요.",
         );
 
         retryTimer =
@@ -654,16 +804,25 @@ export function LiveRoomScreen({
             return;
           }
 
-          if (retryAttempts > 0) {
+          // 권한 거부 등 재시도해도 안 되는 오류만 바로 안내하고, 나머지는 재연결 경로로 보낸다.
+          if (
+            !isNonRetryableMediaError(
+              error,
+            )
+          ) {
             scheduleRetry();
 
             return;
           }
 
           setMediaError(
-            error instanceof Error
-              ? error.message
-              : "라이브 오디오 연결에 실패했어요.",
+            isMicPermissionError(
+              error,
+            )
+              ? "마이크 권한이 필요해요. 설정에서 마이크 접근을 허용한 뒤 다시 입장해 주세요."
+              : error instanceof Error
+                ? error.message
+                : "라이브 오디오 연결에 실패했어요.",
           );
         }
       };
@@ -703,21 +862,106 @@ export function LiveRoomScreen({
     live,
   ]);
 
-  const chat =
-    useLiveChatSocket({
-      liveId:
-        live?.liveId ??
-        null,
+  // 내가 보낸 메시지별 전송 실패 판정 타이머
+  const pendingChatTimersRef =
+    useRef(
+      new Map<
+        string,
+        ReturnType<
+          typeof setTimeout
+        >
+      >(),
+    );
 
-      enabled:
-        !isDesignPreview &&
-        Boolean(
-          live?.liveId,
-        ),
+  const [
+    chatSendError,
+    setChatSendError,
+  ] = useState("");
 
-      onMessage: (
-        message,
+  const clearPendingChatTimer =
+    useCallback(
+      (
+        clientMsgId: string,
       ) => {
+        const timer =
+          pendingChatTimersRef.current.get(
+            clientMsgId,
+          );
+
+        if (timer) {
+          clearTimeout(
+            timer,
+          );
+
+          pendingChatTimersRef.current.delete(
+            clientMsgId,
+          );
+        }
+      },
+      [],
+    );
+
+  const markChatFailed =
+    useCallback(
+      (
+        clientMsgId: string,
+      ) => {
+        clearPendingChatTimer(
+          clientMsgId,
+        );
+
+        setMessages(
+          (previous) =>
+            previous.map(
+              (item) =>
+                item.clientMsgId ===
+                  clientMsgId &&
+                item.sendStatus ===
+                  "pending"
+                  ? {
+                      ...item,
+                      sendStatus:
+                        "failed",
+                    }
+                  : item,
+            ),
+        );
+      },
+      [
+        clearPendingChatTimer,
+      ],
+    );
+
+  useEffect(() => {
+    const timers =
+      pendingChatTimersRef.current;
+
+    return () => {
+      timers.forEach(
+        (timer) =>
+          clearTimeout(
+            timer,
+          ),
+      );
+
+      timers.clear();
+    };
+  }, []);
+
+  const handleChatMessage =
+    useCallback(
+      (
+        message: LiveChatMessage,
+        clientMsgId:
+          | string
+          | null,
+      ) => {
+        if (clientMsgId) {
+          clearPendingChatTimer(
+            clientMsgId,
+          );
+        }
+
         setMessages(
           (previous) => {
             if (
@@ -730,6 +974,33 @@ export function LiveRoomScreen({
               return previous;
             }
 
+            // 낙관적으로 띄운 내 메시지를 서버 메시지로 확정한다.
+            const optimisticIndex =
+              clientMsgId
+                ? previous.findIndex(
+                    (item) =>
+                      item.clientMsgId ===
+                      clientMsgId,
+                  )
+                : -1;
+
+            if (
+              optimisticIndex >= 0
+            ) {
+              return previous.map(
+                (item, index) =>
+                  index ===
+                  optimisticIndex
+                    ? {
+                        ...message,
+                        clientMsgId:
+                          clientMsgId ??
+                          undefined,
+                      }
+                    : item,
+              );
+            }
+
             return [
               ...previous,
               message,
@@ -737,6 +1008,46 @@ export function LiveRoomScreen({
           },
         );
       },
+      [
+        clearPendingChatTimer,
+      ],
+    );
+
+  const handleChatError =
+    useCallback(
+      (
+        error: LiveChatSystemError,
+      ) => {
+        if (
+          error.clientMsgId
+        ) {
+          markChatFailed(
+            error.clientMsgId,
+          );
+        }
+      },
+      [
+        markChatFailed,
+      ],
+    );
+
+  const chat =
+    useLiveChatSocket({
+      liveId:
+        live?.liveId ??
+        null,
+
+      enabled:
+        !isDesignPreview &&
+        Boolean(
+          live?.liveId,
+        ),
+
+      onMessage:
+        handleChatMessage,
+
+      onError:
+        handleChatError,
 
       onEnded: () => {
         if (
@@ -762,6 +1073,44 @@ export function LiveRoomScreen({
         );
       },
     });
+
+  const reconnectChat =
+    chat.reconnectNow;
+
+  const hasLive =
+    Boolean(live);
+
+  // 앱이 다시 활성화되면 끊긴 채팅 소켓을 바로 재연결한다.
+  // TODO(실기기 QA): 백그라운드 오디오/마이크 유지(UIBackgroundModes 등)는 실기기 검증 후 app.json 에서 설정한다.
+  useEffect(() => {
+    if (
+      !hasLive ||
+      isDesignPreview
+    ) {
+      return;
+    }
+
+    const subscription =
+      AppState.addEventListener(
+        "change",
+        (state) => {
+          if (
+            state ===
+            "active"
+          ) {
+            reconnectChat();
+          }
+        },
+      );
+
+    return () => {
+      subscription.remove();
+    };
+  }, [
+    hasLive,
+    isDesignPreview,
+    reconnectChat,
+  ]);
 
   const isOwner =
     live?.isBroadcaster ===
@@ -926,6 +1275,9 @@ export function LiveRoomScreen({
 
     let cancelled = false;
 
+    const startedAt =
+      Date.now();
+
     let pollTimer:
       | ReturnType<
           typeof setTimeout
@@ -942,6 +1294,28 @@ export function LiveRoomScreen({
           }
         } catch {
           // 방장이 승인하기 전에는 입장 API가 실패할 수 있다.
+        }
+
+        if (cancelled) {
+          return;
+        }
+
+        // 일정 시간 승인되지 않으면 대기를 끝내고 다시 요청할 수 있게 한다.
+        if (
+          Date.now() -
+            startedAt >=
+          CO_HOST_APPROVAL_MAX_WAIT_MS
+        ) {
+          setIsAwaitingCoHostApproval(
+            false,
+          );
+
+          Alert.alert(
+            "공동 진행 요청",
+            "공동 진행 요청이 수락되지 않았어요. 다시 요청할 수 있어요.",
+          );
+
+          return;
         }
 
         if (!cancelled) {
@@ -1039,6 +1413,113 @@ export function LiveRoomScreen({
     }
   };
 
+  // 소켓으로 보내고 서버 확인 전까지 pending 으로 표시한다. 실패하면 입력값을 지우지 않는다.
+  const sendChat =
+    (
+      text: string,
+      retryClientMsgId?: string,
+    ) => {
+      const content =
+        text.trim();
+
+      const clientMsgId =
+        retryClientMsgId ??
+        createClientMsgId();
+
+      const result =
+        chat.sendMessage(
+          content,
+          clientMsgId,
+        );
+
+      if (
+        result ===
+        "not-connected"
+      ) {
+        setChatSendError(
+          CHAT_NOT_CONNECTED_MESSAGE,
+        );
+
+        chat.reconnectNow();
+
+        return false;
+      }
+
+      if (
+        result !== "sent"
+      ) {
+        return false;
+      }
+
+      setChatSendError("");
+
+      setMessages(
+        (previous) => {
+          const existingIndex =
+            previous.findIndex(
+              (item) =>
+                item.clientMsgId ===
+                clientMsgId,
+            );
+
+          if (
+            existingIndex >= 0
+          ) {
+            return previous.map(
+              (item, index) =>
+                index ===
+                existingIndex
+                  ? {
+                      ...item,
+                      sendStatus:
+                        "pending",
+                    }
+                  : item,
+            );
+          }
+
+          return [
+            ...previous,
+            {
+              messageId:
+                `local-${clientMsgId}`,
+              liveId,
+              senderId:
+                currentUserId ??
+                0,
+              senderName:
+                live?.myNickname ??
+                "나",
+              senderProfileImageUrl:
+                live?.myProfileImageUrl ??
+                null,
+              content,
+              sentAt:
+                new Date().toISOString(),
+              clientMsgId,
+              sendStatus:
+                "pending" as const,
+            },
+          ].slice(-100);
+        },
+      );
+
+      clearPendingChatTimer(
+        clientMsgId,
+      );
+
+      pendingChatTimersRef.current.set(
+        clientMsgId,
+        setTimeout(() => {
+          markChatFailed(
+            clientMsgId,
+          );
+        }, CHAT_SEND_TIMEOUT_MS),
+      );
+
+      return true;
+    };
+
   const sendMessage =
     () => {
       const content =
@@ -1091,12 +1572,30 @@ export function LiveRoomScreen({
       }
 
       if (
-        chat.sendMessage(
+        sendChat(
           messageText,
         )
       ) {
         setMessageText("");
       }
+    };
+
+  const retryChatMessage =
+    (
+      message: LiveChatLocalMessage,
+    ) => {
+      if (
+        message.sendStatus !==
+          "failed" ||
+        !message.clientMsgId
+      ) {
+        return;
+      }
+
+      sendChat(
+        message.content,
+        message.clientMsgId,
+      );
     };
 
   const exitLive =
@@ -1156,23 +1655,44 @@ export function LiveRoomScreen({
         | string
         | null = null;
 
-      try {
-        if (isOwner) {
-          const closed =
-            await closeMutation.mutateAsync(
-              liveId,
-            );
+      // 방장 종료 실패 시 다시 시도하거나 그냥 나갈 수 있게 한다.
+      const closeAsOwner =
+        async (): Promise<
+          string | null
+        > => {
+          try {
+            const closed =
+              await closeMutation.mutateAsync(
+                liveId,
+              );
 
-          endedAt =
-            closed?.endedAt ??
-            null;
-        } else {
+            return (
+              closed?.endedAt ??
+              null
+            );
+          } catch {
+            if (
+              (await askCloseRetry()) ===
+              "retry"
+            ) {
+              return closeAsOwner();
+            }
+
+            return null;
+          }
+        };
+
+      if (isOwner) {
+        endedAt =
+          await closeAsOwner();
+      } else {
+        try {
           await leaveMutation.mutateAsync(
             liveId,
           );
+        } catch {
+          // 청취자/공동 진행자는 나가기 실패 시에도 이동을 허용
         }
-      } catch {
-        // 서버 종료 실패 시에도 사용자 이동은 허용
       }
 
       const rtc =
@@ -1230,11 +1750,6 @@ export function LiveRoomScreen({
   ] = useState(false);
 
   const [
-    isComposerFocused,
-    setIsComposerFocused,
-  ] = useState(false);
-
-  const [
     selectedMessage,
     setSelectedMessage,
   ] = useState<LiveChatMessage | null>(null);
@@ -1266,7 +1781,6 @@ export function LiveRoomScreen({
   const collapseChat =
     useCallback(() => {
       Keyboard.dismiss();
-      setIsComposerFocused(false);
       setIsComposerOpen(false);
       setIsChatExpanded(false);
     }, []);
@@ -1406,6 +1920,9 @@ export function LiveRoomScreen({
     async (
       accepted: boolean,
     ) => {
+      let alreadyProcessed =
+        false;
+
       try {
         await respondInviteMutation.mutateAsync(
           {
@@ -1415,10 +1932,57 @@ export function LiveRoomScreen({
           },
         );
       } catch (error) {
-        if (
+        const code =
           getApiErrorCode(
             error,
-          ) !== "LIVE409_7"
+          );
+
+        // 예약 상태가 아닌 라이브(이미 시작/종료)는 초대를 처리할 수 없다.
+        if (
+          code ===
+          "LIVE409_5"
+        ) {
+          Alert.alert(
+            "공동 진행 초대",
+            "이미 시작했거나 종료된 라이브라 초대를 처리할 수 없어요.",
+            [
+              {
+                text: "확인",
+
+                onPress: () =>
+                  router.back(),
+              },
+            ],
+          );
+
+          return;
+        }
+
+        if (
+          code ===
+          "LIVE404_6"
+        ) {
+          Alert.alert(
+            "공동 진행 초대",
+            "초대를 찾을 수 없어요. 취소된 초대일 수 있어요.",
+            [
+              {
+                text: "확인",
+
+                onPress: () =>
+                  router.back(),
+              },
+            ],
+          );
+
+          return;
+        }
+
+        alreadyProcessed =
+          code === "LIVE409_7";
+
+        if (
+          code !== "LIVE409_7"
         ) {
           Alert.alert(
             "공동 진행 초대",
@@ -1459,10 +2023,28 @@ export function LiveRoomScreen({
         setIsInvitePending(
           false,
         );
-      } catch {
+      } catch (error) {
+        const code =
+          getApiErrorCode(
+            error,
+          );
+
+        // LIVE404_2: 방송 중이 아님. 수락이 방금 성공했다면 예약(시작 전) 상태다.
+        // LIVE409_7(이미 처리된 초대)로 넘어온 경우는 종료 여부를 알 수 없어 함께 안내한다.
+        const message =
+          code ===
+          "LIVE404_1"
+            ? "이미 종료된 라이브예요."
+            : code ===
+                "LIVE404_2"
+              ? alreadyProcessed
+                ? "이미 처리된 초대예요. 라이브가 시작 전이거나 이미 종료됐어요."
+                : "초대를 수락했어요. 라이브가 시작되면 입장 버튼으로 참여할 수 있어요."
+              : "라이브에 입장하지 못했어요. 잠시 후 다시 시도해 주세요.";
+
         Alert.alert(
           "공동 진행 초대",
-          "초대를 수락했어요. 라이브가 시작되면 입장 버튼으로 참여할 수 있어요.",
+          message,
           [
             {
               text: "확인",
@@ -1704,6 +2286,16 @@ export function LiveRoomScreen({
         />
       ) : null}
 
+      {chat.isDisconnectedLong &&
+      !isDesignPreview ? (
+        <LiveRoomBanner
+          message="채팅 연결이 끊겨 다시 연결하고 있어요."
+          backgroundColor={
+            colors.neutral600
+          }
+        />
+      ) : null}
+
       {isBroadcastProtocol &&
       mediaConnected &&
       isMicMuted &&
@@ -1771,7 +2363,6 @@ export function LiveRoomScreen({
       />
 
       <LiveRoomChatList
-        key={`${isChatExpanded ? "chat-expanded" : "chat-collapsed"}-${isComposerFocused ? "focused" : "idle"}`}
         tone={tone}
         messages={
           sortedMessages
@@ -1795,6 +2386,9 @@ export function LiveRoomScreen({
                 }
               }
             : undefined
+        }
+        onRetryMessage={
+          retryChatMessage
         }
         isHighlighted={(message) =>
           message.senderName ===
@@ -1827,17 +2421,18 @@ export function LiveRoomScreen({
           tone={tone}
           value={messageText}
           errorMessage={
+            (!chat.isConnected &&
+              !isDesignPreview &&
+              chatSendError) ||
             chat.lastError
           }
           onChangeText={
             setMessageText
           }
           onSend={sendMessage}
-          onFocus={() => {
-            setIsChatExpanded(true);
-            setIsComposerFocused(true);
-          }}
-          onBlur={() => setIsComposerFocused(false)}
+          onFocus={() =>
+            setIsChatExpanded(true)
+          }
         />
       ) : null}
 
