@@ -24,14 +24,18 @@ export const useProfileImageSelection = () => {
   const applyResult = (result: ImagePicker.ImagePickerResult) => {
     const asset = result.assets?.[0];
 
-    if (result.canceled || !asset) return;
+    if (result.canceled || !asset) return null;
 
-    setSelectedImage({
+    const nextImage = {
       uri: asset.uri,
       fileName: asset.fileName,
       mimeType: asset.mimeType,
-    });
+    };
+
+    setSelectedImage(nextImage);
     setIsDeleted(false);
+
+    return nextImage;
   };
 
   const pickFromGallery = async () => {
@@ -42,10 +46,12 @@ export const useProfileImageSelection = () => {
         "사진 접근 권한",
         "프로필 사진을 선택하려면 사진 접근 권한이 필요해요.",
       );
-      return;
+      return null;
     }
 
-    applyResult(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
+    return applyResult(
+      await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS),
+    );
   };
 
   const takePhoto = async () => {
@@ -56,10 +62,10 @@ export const useProfileImageSelection = () => {
         "카메라 권한",
         "프로필 사진을 촬영하려면 카메라 권한이 필요해요.",
       );
-      return;
+      return null;
     }
 
-    applyResult(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
+    return applyResult(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
   };
 
   const removeImage = () => {

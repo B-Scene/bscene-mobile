@@ -1,7 +1,20 @@
+import { uploadMediaAsset } from "@/api/media/media";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { Fragment, useCallback, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Fragment,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import {
   useDeleteSessionApplicationMutation,
@@ -20,6 +33,11 @@ import {
   useFanEntryGuide,
   useFanGuideAnchor,
 } from "@/features/fan/FanEntryGuide";
+import { useProfileImageSelection } from "@/features/my/useProfileImageSelection";
+import {
+  useFanInformationQuery,
+  useUpdateFanInformation,
+} from "@/hooks/api/user/useFanInformation";
 import { Screen } from "@/shared/components/Screen";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type { SessionApplicationSummaryItem } from "@/types/session/sessionApplication";
@@ -66,7 +84,17 @@ export function BandSessionApplicationManageScreen() {
   const visibilityMutation =
     useUpdateSessionApplicationVisibilityMutation();
   const scrapQuery = useInterestedRecruitmentsQuery(100);
+  const profileInformationQuery = useFanInformationQuery();
+  const updateProfileMutation = useUpdateFanInformation();
+  const profileImageSelection = useProfileImageSelection();
   const [guideTargetsLaidOut, setGuideTargetsLaidOut] = useState(false);
+  const [isEditingNickname, setIsEditingNickname] = useState(false);
+  const [nicknameDraft, setNicknameDraft] = useState("");
+  const [profileImagePreview, setProfileImagePreview] = useState<
+    string | null
+  >(null);
+  const [isProfileImageUploading, setIsProfileImageUploading] =
+    useState(false);
   const profileImageAnchor = useFanGuideAnchor();
   const profileEditAnchor = useFanGuideAnchor();
   const historyAnchor = useFanGuideAnchor();
@@ -77,6 +105,8 @@ export function BandSessionApplicationManageScreen() {
   const hasApplications = applications.length > 0;
   const isActionPending =
     deleteMutation.isPending || visibilityMutation.isPending;
+  const isProfilePending =
+    updateProfileMutation.isPending || isProfileImageUploading;
   const guide = useFanEntryGuide(
     "bandSessionApplications",
     guideTargetsLaidOut && !query.isLoading && !query.isError,
@@ -135,10 +165,121 @@ export function BandSessionApplicationManageScreen() {
     );
   };
 
-  const editProfile = () => {
-    router.push(
-      "/fan/my/profile/edit" as Parameters<typeof router.push>[0],
-    );
+  const getProfileInformation = async () => {
+    if (profileInformationQuery.data) {
+      return profileInformationQuery.data;
+    }
+
+    const result = await profileInformationQuery.refetch();
+
+    if (!result.data) {
+      throw new Error("프로필 정보를 불러오지 못했어요.");
+    }
+
+    return result.data;
+  };
+
+  const saveNickname = async () => {
+    if (isProfilePending) return;
+
+    const nickname = nicknameDraft.trim();
+
+    if (!nickname) {
+      Alert.alert("프로필 수정", "이름을 입력해 주세요.");
+      return;
+    }
+
+    try {
+      const profile = await getProfileInformation();
+
+      await updateProfileMutation.mutateAsync({
+        nickname,
+        genres: profile.genres,
+        regions: profile.regions,
+      });
+      await refetchSummary();
+      setIsEditingNickname(false);
+    } catch {
+      Alert.alert("프로필 수정", "이름을 저장하지 못했어요.");
+    }
+  };
+
+  const updateProfileImage = async (source: "gallery" | "camera") => {
+    if (isProfilePending) return;
+
+    const selectedImage =
+      source === "gallery"
+        ? await profileImageSelection.pickFromGallery()
+        : await profileImageSelection.takePhoto();
+
+    if (!selectedImage) return;
+
+    setProfileImagePreview(selectedImage.uri);
+
+    try {
+      setIsProfileImageUploading(true);
+      const [profile, uploadedUrl] = await Promise.all([
+        getProfileInformation(),
+        uploadMediaAsset({
+          category: "USER_PROFILE",
+          uri: selectedImage.uri,
+          fileName: selectedImage.fileName,
+          mimeType: selectedImage.mimeType,
+        }),
+      ]);
+
+      await updateProfileMutation.mutateAsync({
+        nickname: profile.nickname,
+        genres: profile.genres,
+        regions: profile.regions,
+        profileImageUrl: uploadedUrl,
+      });
+      await refetchSummary();
+    } catch {
+      Alert.alert("프로필 수정", "프로필 사진을 저장하지 못했어요.");
+    } finally {
+      setIsProfileImageUploading(false);
+      setProfileImagePreview(null);
+    }
+  };
+
+  const deleteProfileImage = async () => {
+    if (isProfilePending) return;
+
+    try {
+      const profile = await getProfileInformation();
+
+      await updateProfileMutation.mutateAsync({
+        nickname: profile.nickname,
+        genres: profile.genres,
+        regions: profile.regions,
+        deleteProfileImage: true,
+      });
+      await refetchSummary();
+    } catch {
+      Alert.alert("프로필 수정", "프로필 사진을 삭제하지 못했어요.");
+    }
+  };
+
+  const openProfileImageActions = () => {
+    if (isProfilePending) return;
+
+    Alert.alert("프로필 사진 수정", "사진을 선택해 주세요.", [
+      {
+        text: "앨범에서 선택",
+        onPress: () => void updateProfileImage("gallery"),
+      },
+      {
+        text: "카메라로 촬영",
+        onPress: () => void updateProfileImage("camera"),
+      },
+      {
+        text: "기본 이미지로 변경",
+        style: "destructive",
+        onPress: () => void deleteProfileImage(),
+      },
+      { text: "취소", style: "cancel" },
+    ]);
   };
 
   const handleTabChange = (tab: SessionTabId) => {
@@ -234,10 +375,15 @@ export function BandSessionApplicationManageScreen() {
                 collapsable={false}
                 accessibilityRole="button"
                 accessibilityLabel="프로필 사진 수정"
+                accessibilityState={{ disabled: isProfilePending }}
+                disabled={isProfilePending}
                 style={styles.profileImageButton}
-                onPress={editProfile}
+                onPress={openProfileImageActions}
               >
-                <ProfileImage imageUrl={summary?.profileImageUrl} size={46} />
+                <ProfileImage
+                  imageUrl={profileImagePreview ?? summary?.profileImageUrl}
+                  size={46}
+                />
                 <View style={styles.cameraBadge}>
                   <Image
                     source={PROFILE_CAMERA_ICON}
@@ -247,23 +393,67 @@ export function BandSessionApplicationManageScreen() {
                 </View>
               </Pressable>
 
-              <Pressable
+              <View
                 ref={profileEditAnchor}
                 collapsable={false}
-                accessibilityRole="button"
-                accessibilityLabel="프로필 정보 수정"
-                style={styles.profileEditButton}
-                onPress={editProfile}
+                style={styles.profileEditAnchor}
               >
-                <Text numberOfLines={1} style={styles.nickname}>
-                  {summary?.nickname ?? "닉네임 없음"}
-                </Text>
-                <Image
-                  source={PROFILE_PENCIL_ICON}
-                  contentFit="contain"
-                  style={styles.pencilIcon}
-                />
-              </Pressable>
+                {isEditingNickname ? (
+                  <View style={styles.nicknameEditRow}>
+                    <TextInput
+                      autoFocus
+                      maxLength={8}
+                      returnKeyType="done"
+                      selectTextOnFocus
+                      value={nicknameDraft}
+                      style={styles.nicknameInput}
+                      onChangeText={setNicknameDraft}
+                      onSubmitEditing={() => void saveNickname()}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isProfilePending}
+                      hitSlop={6}
+                      onPress={() => {
+                        setNicknameDraft(summary?.nickname ?? "");
+                        setIsEditingNickname(false);
+                      }}
+                    >
+                      <Text style={styles.nicknameCancelText}>취소</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isProfilePending}
+                      hitSlop={6}
+                      onPress={() => void saveNickname()}
+                    >
+                      <Text style={styles.nicknameSaveText}>
+                        {isProfilePending ? "저장 중" : "저장"}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="이름 수정"
+                    disabled={isProfilePending}
+                    style={styles.profileEditButton}
+                    onPress={() => {
+                      setNicknameDraft(summary?.nickname ?? "");
+                      setIsEditingNickname(true);
+                    }}
+                  >
+                    <Text numberOfLines={1} style={styles.nickname}>
+                      {summary?.nickname ?? "닉네임 없음"}
+                    </Text>
+                    <Image
+                      source={PROFILE_PENCIL_ICON}
+                      contentFit="contain"
+                      style={styles.pencilIcon}
+                    />
+                  </Pressable>
+                )}
+              </View>
             </View>
 
             <StatRow
@@ -550,6 +740,36 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  profileEditAnchor: {
+    flex: 1,
+    minWidth: 0,
+  },
+  nicknameEditRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  nicknameInput: {
+    ...textStyles.body1,
+    height: 38,
+    flex: 1,
+    minWidth: 0,
+    borderWidth: 1,
+    borderColor: colors.secondary500,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    color: colors.neutral900,
+    paddingHorizontal: 10,
+    paddingVertical: 0,
+  },
+  nicknameCancelText: {
+    ...textStyles.caption3,
+    color: colors.neutral600,
+  },
+  nicknameSaveText: {
+    ...textStyles.caption3,
+    color: colors.secondary500,
   },
   nickname: {
     fontSize: 24,
