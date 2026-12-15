@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   Alert,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -1035,24 +1036,22 @@ export function LiveCreateScreen() {
     };
 
   if (isMicTestOpen) {
+    const closeMicTest = () =>
+      setIsMicTestOpen(false);
+
+    // 마이크 테스트는 디자인상 하단 탭바가 없는 전체 화면이라 Modal 로 탭바 위에 띄운다.
     return (
-      <LiveMicTestScreen
-        onBack={() =>
-          setIsMicTestOpen(
-            false,
-          )
-        }
-        onClose={() =>
-          setIsMicTestOpen(
-            false,
-          )
-        }
-        onComplete={() =>
-          setIsMicTestOpen(
-            false,
-          )
-        }
-      />
+      <Modal
+        visible
+        animationType="none"
+        onRequestClose={closeMicTest}
+      >
+        <LiveMicTestScreen
+          onBack={closeMicTest}
+          onClose={closeMicTest}
+          onComplete={closeMicTest}
+        />
+      </Modal>
     );
   }
 

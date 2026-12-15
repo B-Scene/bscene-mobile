@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 
+import { BottomNavigation } from "@/features/navigation/BottomNavigation";
 import {
   useLiveSummaryQuery,
   useRequestLiveReplayMutation,
@@ -127,67 +128,76 @@ export function LiveEndResult({
   ].filter((row): row is { label: string; value: string } => row !== null);
 
   return (
-    <Screen contentStyle={styles.container}>
-      <View style={styles.hero}>
-        <Image
-          source={require("../../../assets/images/live/live-r2-end-heart.png")}
-          style={styles.heart}
-          contentFit="cover"
+    <View style={styles.root}>
+      <Screen edges={["top"]} contentStyle={styles.container}>
+        <View style={styles.hero}>
+          <Image
+            source={require("../../../assets/images/live/live-r2-end-heart.png")}
+            style={styles.heart}
+            contentFit="cover"
+          />
+          <Text style={styles.title}>라이브가 종료되었어요!</Text>
+          <Text style={styles.subtitle}>오늘도 팬들과 함께해줘서 고마워요</Text>
+        </View>
+
+        <View style={styles.card}>
+          {rows.map((row, index) => (
+            <View key={row.label} style={styles.rowGroup}>
+              {index > 0 ? <View style={styles.divider} /> : null}
+              <SummaryRow label={row.label} value={row.value} />
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.button, styles.buttonOutline]}
+            onPress={onGoLiveTab}
+          >
+            <Text style={[styles.buttonText, styles.buttonOutlineText]}>
+              라이브 탭으로
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: replayMutation.isPending }}
+            disabled={replayMutation.isPending}
+            style={[styles.button, styles.buttonFilled]}
+            onPress={() => setIsReplayConfirmOpen(true)}
+          >
+            <Text style={[styles.buttonText, styles.buttonFilledText]}>
+              {replayMutation.isPending ? "요청 중" : "다시보기 허용하기"}
+            </Text>
+          </Pressable>
+        </View>
+
+        <ConfirmModal
+          open={isReplayConfirmOpen}
+          tone="orange"
+          title="다시보기를 허용할까요?"
+          description={"라이브를 종료한 후에도\n72시간 동안 다시 볼 수 있어요"}
+          cancelLabel="취소"
+          confirmLabel="확인"
+          onCancel={() => setIsReplayConfirmOpen(false)}
+          onConfirm={() => {
+            void handleReplayConfirm();
+          }}
         />
-        <Text style={styles.title}>라이브가 종료되었어요!</Text>
-        <Text style={styles.subtitle}>오늘도 팬들과 함께해줘서 고마워요</Text>
-      </View>
+      </Screen>
 
-      <View style={styles.card}>
-        {rows.map((row, index) => (
-          <View key={row.label} style={styles.rowGroup}>
-            {index > 0 ? <View style={styles.divider} /> : null}
-            <SummaryRow label={row.label} value={row.value} />
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          style={[styles.button, styles.buttonOutline]}
-          onPress={onGoLiveTab}
-        >
-          <Text style={[styles.buttonText, styles.buttonOutlineText]}>
-            라이브 탭으로
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: replayMutation.isPending }}
-          disabled={replayMutation.isPending}
-          style={[styles.button, styles.buttonFilled]}
-          onPress={() => setIsReplayConfirmOpen(true)}
-        >
-          <Text style={[styles.buttonText, styles.buttonFilledText]}>
-            {replayMutation.isPending ? "요청 중" : "다시보기 허용하기"}
-          </Text>
-        </Pressable>
-      </View>
-
-      <ConfirmModal
-        open={isReplayConfirmOpen}
-        tone="orange"
-        title="다시보기를 허용할까요?"
-        description={"라이브를 종료한 후에도\n72시간 동안 다시 볼 수 있어요"}
-        cancelLabel="취소"
-        confirmLabel="확인"
-        onCancel={() => setIsReplayConfirmOpen(false)}
-        onConfirm={() => {
-          void handleReplayConfirm();
-        }}
-      />
-    </Screen>
+      {/* 라이브 방 경로는 탭바를 숨기지만, 종료 결과 화면은 디자인상 하단 탭바를 보여준다. */}
+      <BottomNavigation mode="band" ignoreHiddenRoutes />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.white,
+  },
   container: {
     alignItems: "center",
     paddingHorizontal: 32,
