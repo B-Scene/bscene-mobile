@@ -1029,6 +1029,13 @@ function BandSessionApplicationForm({
           ) : null}
         </View>
 
+        <View
+          style={[
+            styles.submitSpacer,
+            step === 1 && styles.submitSpacerStepOne,
+          ]}
+        />
+
         <Pressable
           accessibilityRole="button"
           disabled={!canContinue}
@@ -1165,7 +1172,14 @@ function StepNode({
       ]}
     >
       <Image source={source} contentFit="contain" style={styles.stepIcon} />
-      <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.stepLabel,
+          number === 2 && styles.stepLabelSecond,
+          active && styles.stepLabelActive,
+        ]}
+      >
         {label}
       </Text>
     </View>
@@ -1231,6 +1245,9 @@ const styles = StyleSheet.create({
     lineHeight: 12,
     color: colors.neutral500,
     textAlign: "center",
+  },
+  stepLabelSecond: {
+    minWidth: 48,
   },
   stepLabelActive: {
     color: colors.secondary500,
@@ -1315,13 +1332,19 @@ const styles = StyleSheet.create({
     ...textStyles.body1,
     color: colors.secondary500,
   },
+  submitSpacer: {
+    minHeight: 32,
+    flexGrow: 1,
+  },
+  submitSpacerStepOne: {
+    minHeight: 90,
+  },
   submitButton: {
     height: 52,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.secondary500,
-    marginTop: "auto",
     paddingTop: 14,
     paddingBottom: 14,
   },

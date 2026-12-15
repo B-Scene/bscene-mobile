@@ -251,6 +251,7 @@ export function SessionSelect({
         style={[
           styles.pickerButton,
           error && styles.inputError,
+          value && styles.selectButtonSelected,
           open && styles.selectButtonOpen,
         ]}
         onPress={() => setOpen((prev) => !prev)}
@@ -916,6 +917,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   chipSelected: {
+    borderColor: colors.secondary500,
     backgroundColor: colors.secondary500,
   },
   chipText: {
@@ -956,11 +958,10 @@ const styles = StyleSheet.create({
   selectButtonOpen: {
     borderColor: colors.secondary500,
   },
+  selectButtonSelected: {
+    borderColor: colors.secondary500,
+  },
   selectMenu: {
-    position: "absolute",
-    top: "100%",
-    left: 0,
-    right: 0,
     gap: 4,
     marginTop: 4,
     borderWidth: 1,
@@ -969,7 +970,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    zIndex: 20,
   },
   selectOption: {
     ...textStyles.caption3,
