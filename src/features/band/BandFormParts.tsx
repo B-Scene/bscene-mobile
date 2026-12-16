@@ -1,98 +1,15 @@
-import { useState, type ReactNode } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ViewStyle,
-} from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { FormInput } from "@/features/my/MyFormParts";
+import { BandTextInput } from "@/shared/components/band/BandFields";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 
-export const DESCRIPTION_MAX_LENGTH = 500;
 export const MAX_TAGS = 8;
 
 // iOS에서 시트가 닫히는 중에 이미지 피커를 띄우면 표시되지 않아, 닫힘 애니메이션 후 실행한다.
 const SHEET_CLOSE_DELAY_MS = 350;
-
-const hasBatchim = (text: string) => {
-  const code = text.trim().slice(-1).charCodeAt(0) - 0xac00;
-
-  return code >= 0 && code <= 11171 && code % 28 !== 0;
-};
-
-export function FormField({
-  label,
-  required = false,
-  error = false,
-  style,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  error?: boolean;
-  style?: ViewStyle;
-  children: ReactNode;
-}) {
-  return (
-    <View style={[styles.field, style]}>
-      <Text style={styles.label}>
-        {label} {required ? <Text style={styles.required}>*</Text> : null}
-      </Text>
-      {children}
-      {error ? (
-        <Text style={styles.errorText}>
-          {label}
-          {hasBatchim(label) ? "은" : "는"} 필수 항목이에요
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-export function DescriptionInput({
-  value,
-  placeholder,
-  error = false,
-  onChangeText,
-}: {
-  value: string;
-  placeholder: string;
-  error?: boolean;
-  onChangeText: (value: string) => void;
-}) {
-  const [focused, setFocused] = useState(false);
-
-  return (
-    <View
-      style={[
-        styles.description,
-        error && styles.inputError,
-        focused && styles.descriptionFocused,
-      ]}
-    >
-      <TextInput
-        multiline
-        value={value}
-        placeholder={placeholder}
-        placeholderTextColor={colors.neutral500}
-        maxLength={DESCRIPTION_MAX_LENGTH}
-        textAlignVertical="top"
-        style={styles.descriptionInput}
-        onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-      />
-      <Text style={styles.count}>
-        {value.length}/{DESCRIPTION_MAX_LENGTH}
-      </Text>
-    </View>
-  );
-}
 
 export function TagInput({
   tags,
@@ -114,8 +31,7 @@ export function TagInput({
 
   return (
     <View style={styles.tags}>
-      <FormInput
-        tone="secondary"
+      <BandTextInput
         value={tagInput}
         placeholder="태그를 입력해주세요"
         editable={tags.length < MAX_TAGS}
@@ -244,48 +160,6 @@ export function RegisterComplete({
 }
 
 const styles = StyleSheet.create({
-  field: {
-    gap: 8,
-  },
-  label: {
-    ...textStyles.body1,
-    color: colors.neutral900,
-  },
-  required: {
-    color: colors.error,
-  },
-  errorText: {
-    ...textStyles.body5,
-    color: colors.error,
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
-  description: {
-    height: 60,
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 5,
-    backgroundColor: colors.white,
-    paddingTop: 6,
-    paddingRight: 13,
-    paddingBottom: 8,
-    paddingLeft: 16,
-  },
-  descriptionFocused: {
-    borderColor: colors.secondary500,
-  },
-  descriptionInput: {
-    ...textStyles.caption2,
-    flex: 1,
-    color: colors.neutral900,
-    padding: 0,
-  },
-  count: {
-    ...textStyles.caption4,
-    alignSelf: "flex-end",
-    color: colors.neutral400,
-  },
   tags: {
     gap: 10,
   },

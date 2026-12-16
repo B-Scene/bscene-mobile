@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { BandMemberCandidate } from "@/api/band/bandManagement";
 import { MyHeader } from "@/features/my/MyHeader";
@@ -12,7 +12,7 @@ import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
-import { ProfileImage } from "@/shared/components/ProfileImage";
+import { BandProfileCard } from "@/shared/components/band/BandProfileCard";
 import { Screen } from "@/shared/components/Screen";
 import { Toast } from "@/shared/components/Toast";
 import { colors, textStyles } from "@/shared/constants/theme";
@@ -33,9 +33,7 @@ export function BandMemberInviteScreen() {
   const { data: band } = useBandQuery(bandId);
   const [search, setSearch] = useState("");
   const [isFocused, setIsFocused] = useState(false);
-  const [inviteTarget, setInviteTarget] = useState<BandMemberCandidate | null>(
-    null,
-  );
+  const [inviteTarget, setInviteTarget] = useState<BandMemberCandidate | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const closeToast = useCallback(() => setToastMessage(null), []);
 
@@ -106,23 +104,36 @@ export function BandMemberInviteScreen() {
             </Text>
           </View>
         ) : (
-          <View style={styles.results}>
-            {candidates.map((candidate) => (
-              <View key={candidate.userId} style={styles.candidate}>
-                <View style={styles.candidateMain}>
-                  <ProfileImage size={40} />
-                  <Text numberOfLines={1} style={styles.nickname}>
-                    {candidate.nickname}
-                  </Text>
-                </View>
-
-                <InviteAction
-                  badge={getInviteBadge(candidate)}
-                  onInvite={() => setInviteTarget(candidate)}
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.results}
+          >
+            {candidates.map((candidate) => {
+              const badge = getInviteBadge(candidate);
+              return (
+                <BandProfileCard
+                  key={candidate.userId}
+                  name={candidate.nickname}
+                  action={
+                    badge === "invite"
+                      ? {
+                          type: "action",
+                          label: "초대",
+                          onPress: () => setInviteTarget(candidate),
+                        }
+                      : {
+                          type: "disabled",
+                          label: {
+                            member: "멤버",
+                            pending: "초대 완료",
+                            unavailable: "초대불가",
+                          }[badge],
+                        }
+                  }
                 />
-              </View>
-            ))}
-          </View>
+              );
+            })}
+          </ScrollView>
         )}
       </View>
 
@@ -130,7 +141,9 @@ export function BandMemberInviteScreen() {
         open={inviteTarget !== null}
         tone="orange"
         title={`${inviteTarget?.nickname ?? ""}님을 초대할까요?`}
-        description={`초대장을 보내면 상대방이 수락 후\n${band?.name ?? ""}의 멤버로 참여하게 됩니다.`}
+        description={`초대장을 보내면 상대방이 수락 후\n${
+          band?.name ?? ""
+        }의 멤버로 참여하게 됩니다.`}
         onCancel={() => setInviteTarget(null)}
         onConfirm={() => void confirmInvite()}
       />
@@ -145,50 +158,6 @@ export function BandMemberInviteScreen() {
   );
 }
 
-function InviteAction({
-  badge,
-  onInvite,
-}: {
-  badge: InviteBadge;
-  onInvite: () => void;
-}) {
-  if (badge === "invite") {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        style={[styles.badge, styles.inviteBadge]}
-        onPress={onInvite}
-      >
-        <Text style={styles.inviteBadgeText}>초대</Text>
-      </Pressable>
-    );
-  }
-
-  if (badge === "member") {
-    return (
-      <View style={[styles.badge, styles.memberBadge]}>
-        <Text style={styles.memberBadgeText}>멤버</Text>
-      </View>
-    );
-  }
-
-  if (badge === "pending") {
-    return (
-      <View style={[styles.badge, styles.pendingBadge]}>
-        <Text style={styles.pendingBadgeText}>대기</Text>
-      </View>
-    );
-  }
-
-  return (
-    <View style={[styles.badge, styles.disabledBadge]}>
-      <Text numberOfLines={1} style={styles.disabledBadgeText}>
-        초대불가
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -198,7 +167,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
     paddingTop: 16,
   },
   searchBox: {
@@ -239,63 +208,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   results: {
-    gap: 16,
-    marginTop: 24,
-    paddingHorizontal: 16,
-  },
-  candidate: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-  },
-  candidateMain: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  nickname: {
-    ...textStyles.body6,
-    flexShrink: 1,
-    color: colors.neutral900,
-  },
-  badge: {
-    width: 53,
-    height: 26,
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-  },
-  inviteBadge: {
-    borderWidth: 1,
-    borderColor: colors.secondary500,
-  },
-  inviteBadgeText: {
-    ...textStyles.caption3,
-    color: colors.secondary500,
-  },
-  memberBadge: {
-    backgroundColor: colors.secondary400,
-  },
-  memberBadgeText: {
-    ...textStyles.caption3,
-    color: colors.white,
-  },
-  pendingBadge: {
-    backgroundColor: colors.secondary100,
-  },
-  pendingBadgeText: {
-    ...textStyles.caption3,
-    color: colors.secondary400,
-  },
-  disabledBadge: {
-    backgroundColor: colors.neutral300,
-  },
-  disabledBadgeText: {
-    ...textStyles.caption3,
-    color: colors.neutral500,
+    gap: 20,
+    paddingVertical: 24,
+    paddingHorizontal: 8,
   },
 });

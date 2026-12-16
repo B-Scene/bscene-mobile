@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { RecruitmentCreatedScreen } from "@/features/session/RecruitmentCompleteScreens";
@@ -9,12 +9,9 @@ import {
   getTodayDateKey,
   SessionChips,
   SessionCheckboxSelectSheet,
-  SessionCountedTextArea,
   SessionDatePickerSheet,
   SessionFormTopBar,
-  SessionPickerButton,
   SessionSelectSheet,
-  SessionTextInput,
   SessionTimePickerSheet,
 } from "@/features/session/RecruitmentApplicationFormParts";
 import {
@@ -25,6 +22,12 @@ import {
 import { useBandMyPageQuery } from "@/hooks/api/user/useBandMyPage";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppState } from "@/shared/components/AppState";
+import {
+  BandPickerButton,
+  BandTextArea,
+  BandTextInput,
+  FormField as Field,
+} from "@/shared/components/band/BandFields";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
@@ -76,12 +79,10 @@ const REGION_OPTIONS = [
   "지역 미상",
 ];
 const DETAIL_MAX_LENGTH = 500;
-const FORM_CHEVRON_ICON = require("../../../assets/images/band/session/form-chevron.svg");
 const FORM_STEP_1_ACTIVE_ICON = require("../../../assets/images/band/session/form-step-1-active.svg");
 const FORM_STEP_1_COMPLETE_ICON = require("../../../assets/images/band/session/form-step-1-complete.svg");
 const FORM_STEP_2_ACTIVE_ICON = require("../../../assets/images/band/session/form-step-2-active.svg");
 const FORM_STEP_2_IDLE_ICON = require("../../../assets/images/band/session/form-step-2-idle.svg");
-const FORM_DATE_ICON = require("../../../assets/images/band/session/form-date.svg");
 const FORM_TIME_ICON = require("../../../assets/images/band/session/form-time.svg");
 
 const splitSelectedParts = (value?: string) =>
@@ -338,7 +339,7 @@ function RecruitmentForm({
                   required
                   error={showErrors && !title.trim() ? "공고명은 필수 항목이에요" : ""}
                 >
-                  <SessionTextInput
+                  <BandTextInput
                     value={title}
                     placeholder="공고 제목을 입력해주세요"
                     maxLength={50}
@@ -356,10 +357,9 @@ function RecruitmentForm({
                       : ""
                   }
                 >
-                  <SessionCountedTextArea
+                  <BandTextArea
                     value={summary}
                     maxLength={50}
-                    height={80}
                     error={showErrors && !summary.trim()}
                     placeholder={"공고 목록에 표시될 짧은 소개글을 입력해주세요\n(최대 50자)"}
                     onChangeText={setSummary}
@@ -375,9 +375,8 @@ function RecruitmentForm({
                       : ""
                   }
                 >
-                  <SessionCountedTextArea
+                  <BandTextArea
                     value={content}
-                    height={140}
                     maxLength={DETAIL_MAX_LENGTH}
                     error={showErrors && !content.trim()}
                     placeholder={"모집 공고의 상세 내용을 입력해주세요\n(최대 500자)"}
@@ -390,22 +389,16 @@ function RecruitmentForm({
                   required
                   error={showErrors && parts.length === 0 ? "파트를 선택해주세요" : ""}
                 >
-                  <SessionPickerButton
+                  <BandPickerButton
                     value={parts.join(", ")}
                     placeholder="모집할 파트를 선택해주세요"
                     error={showErrors && parts.length === 0}
-                    trailing={
-                      <Image
-                        source={FORM_CHEVRON_ICON}
-                        contentFit="contain"
-                        style={styles.fieldIcon}
-                      />
-                    }
+                    open={isPartSheetOpen}
                     onPress={() => setIsPartSheetOpen(true)}
                   />
                 </Field>
 
-                <Field label="실력대" required chips>
+                <Field label="실력대" required>
                   <SessionChips
                     chipStyle="recruitment"
                     options={SKILL_OPTIONS}
@@ -419,17 +412,11 @@ function RecruitmentForm({
                   required
                   error={showErrors && !genre.trim() ? "장르를 선택해주세요" : ""}
                 >
-                  <SessionPickerButton
+                  <BandPickerButton
                     value={genre}
-                    placeholder="모집할 파트를 선택해주세요"
+                    placeholder="장르를 선택하세요"
                     error={showErrors && !genre.trim()}
-                    trailing={
-                      <Image
-                        source={FORM_CHEVRON_ICON}
-                        contentFit="contain"
-                        style={styles.fieldIcon}
-                      />
-                    }
+                    open={isGenreSheetOpen}
                     onPress={() => setIsGenreSheetOpen(true)}
                   />
                 </Field>
@@ -439,22 +426,15 @@ function RecruitmentForm({
                 <Field
                   label="활동 지역"
                   required
-                  raised
                   error={
                     showErrors && !region.trim() ? "활동 지역을 선택해주세요" : ""
                   }
                 >
-                  <SessionPickerButton
+                  <BandPickerButton
                     value={region}
                     placeholder="활동하는 지역을 선택해주세요"
                     error={showErrors && !region.trim()}
-                    trailing={
-                      <Image
-                        source={FORM_CHEVRON_ICON}
-                        contentFit="contain"
-                        style={styles.fieldIcon}
-                      />
-                    }
+                    open={isRegionSheetOpen}
                     onPress={() => setIsRegionSheetOpen(true)}
                   />
                 </Field>
@@ -468,10 +448,9 @@ function RecruitmentForm({
                       : ""
                   }
                 >
-                  <SessionCountedTextArea
+                  <BandTextArea
                     value={practiceSchedule}
                     maxLength={50}
-                    height={80}
                     error={showErrors && !practiceSchedule.trim()}
                     placeholder="연습 일정을 작성해주세요 (최대 50자)"
                     onChangeText={setPracticeSchedule}
@@ -480,23 +459,19 @@ function RecruitmentForm({
 
                 <Field label="모집 마감일" required>
                   <View style={styles.deadlineFields}>
-                    <SessionPickerButton
+                    <BandPickerButton
                       value={formatDeadlineDate(deadlineDate)}
                       placeholder="날짜를 선택해주세요"
                       error={isDateMissing}
-                      trailing={
-                        <Image
-                          source={FORM_DATE_ICON}
-                          contentFit="contain"
-                          style={styles.fieldIcon}
-                        />
-                      }
+                      type="date"
+                      open={isDatePickerOpen}
                       onPress={() => setIsDatePickerOpen(true)}
                     />
-                    <SessionPickerButton
+                    <BandPickerButton
                       value={deadlineTime}
                       placeholder="시간을 선택해주세요"
                       error={isTimeMissing}
+                      open={isTimePickerOpen}
                       trailing={
                         <Image
                           source={FORM_TIME_ICON}
@@ -528,9 +503,8 @@ function RecruitmentForm({
                       : ""
                   }
                 >
-                  <SessionCountedTextArea
+                  <BandTextArea
                     value={qualification}
-                    height={140}
                     maxLength={DETAIL_MAX_LENGTH}
                     error={showErrors && !qualification.trim()}
                     placeholder={"지원 자격을 입력해주세요\n(최대 500자)"}
@@ -681,33 +655,6 @@ function StepNode({
   );
 }
 
-function Field({
-  label,
-  required = false,
-  chips = false,
-  raised = false,
-  error = "",
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  chips?: boolean;
-  raised?: boolean;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View style={raised && styles.fieldRaised}>
-      <Text style={[styles.label, chips && styles.labelChips]}>
-        {label}
-        {required ? <Text style={styles.required}> *</Text> : null}
-      </Text>
-      {children}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-    </View>
-  );
-}
-
 function SubmitButton({
   active,
   disabled = false,
@@ -794,20 +741,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 12,
     boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.1)",
-  },
-  fieldRaised: {
-    zIndex: 10,
-  },
-  label: {
-    ...textStyles.body6,
-    marginBottom: 8,
-    color: colors.neutral900,
-  },
-  labelChips: {
-    marginBottom: 8,
-  },
-  required: {
-    color: colors.error,
   },
   errorText: {
     ...textStyles.caption2,
