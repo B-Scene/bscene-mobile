@@ -291,7 +291,7 @@ const styles =
     },
 
     cardTitle: {
-      ...textStyles.caption3,
+      ...textStyles.body6,
       color:
         colors.neutral900,
     },
