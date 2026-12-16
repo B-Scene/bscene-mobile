@@ -6,11 +6,12 @@ import {
   type PressableProps,
 } from "react-native";
 
+import { bandType } from "@/shared/components/band/typography";
 import { colors, radius, spacing } from "@/shared/constants/theme";
 
 type AppButtonProps = PressableProps & {
   label: string;
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "band";
   loading?: boolean;
 };
 
@@ -34,7 +35,7 @@ export function AppButton({
         return [
           styles.base,
           styles[variant],
-          isDisabled && styles.disabled,
+          isDisabled && (variant === "band" ? styles.bandDisabled : styles.disabled),
           pressed && !isDisabled && styles.pressed,
           typeof style === "function" ? style(state) : style,
         ];
@@ -42,9 +43,25 @@ export function AppButton({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "primary" ? colors.white : colors.primary500} />
+        <ActivityIndicator
+          color={
+            variant === "band"
+              ? colors.neutral500
+              : variant === "primary"
+              ? colors.white
+              : colors.primary500
+          }
+        />
       ) : (
-        <Text style={[styles.label, styles[`${variant}Label`]]}>{label}</Text>
+        <Text
+          style={[
+            styles.label,
+            styles[`${variant}Label`],
+            variant === "band" && isDisabled && styles.bandDisabledLabel,
+          ]}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -58,6 +75,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
   },
+  band: { backgroundColor: colors.secondary500 },
+  bandLabel: { ...bandType.button, color: colors.white },
+  bandDisabled: { backgroundColor: colors.neutral300 },
+  bandDisabledLabel: { color: colors.neutral500 },
   primary: {
     backgroundColor: colors.primary500,
   },

@@ -1,26 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import {
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { uploadMediaAsset } from "@/api/media/media";
 import {
-  DescriptionInput,
-  FormField,
   MAX_TAGS,
   MediaSourceSheet,
   RegisterComplete,
   TagInput,
 } from "@/features/band/BandFormParts";
-import { FormInput, SubmitButton } from "@/features/my/MyFormParts";
+import { SubmitButton } from "@/features/my/MyFormParts";
 import {
   useBandPostQuery,
   useCreateBandPost,
@@ -28,7 +18,20 @@ import {
 } from "@/hooks/api/band/useBand";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
 import { AppHeader } from "@/shared/components/AppHeader";
-import { AppIcon } from "@/shared/components/AppIcon";
+import {
+  BandTextArea,
+  BandTextInput,
+  DESCRIPTION_LIMIT,
+  FormField,
+  LinkField,
+  isValidLink,
+} from "@/shared/components/band/BandFields";
+import {
+  FilePicker,
+  MAX_PHOTOS,
+  PhotoUploadList,
+  ThumbnailUpload,
+} from "@/shared/components/band/BandMedia";
 import { AppState } from "@/shared/components/AppState";
 import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
@@ -61,21 +64,17 @@ const parseRouteId = (value?: string | string[]) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 };
 
-const splitLines = (value: string) =>
-  value
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-const joinLines = (items?: string[]) => items?.join("\n") ?? "";
-
-const MAX_IMAGES = 10;
-
-type SelectedMediaAsset = {
+type MediaAsset = {
   uri: string;
   fileName?: string | null;
   mimeType?: string | null;
+  fileSize?: number;
+  remote?: boolean;
 };
+
+function resolveMedia(asset: MediaAsset, category: "POST" | "POST_THUMBNAIL") {
+  return asset.remote ? asset.uri : uploadMediaAsset({ ...asset, category });
+}
 
 export function BandContentFormScreen() {
   const params = useLocalSearchParams<{ postId?: string }>();
@@ -145,26 +144,40 @@ function ContentForm({
   const [type, setType] = useState<PostType | null>(initialPost?.type ?? null);
   const [title, setTitle] = useState(initialPost?.title ?? "");
   const [description, setDescription] = useState(initialPost?.description ?? "");
-  const [mediaUrls, setMediaUrls] = useState(joinLines(initialPost?.mediaUrls));
-  const [thumbnailUrl, setThumbnailUrl] = useState(
-    initialPost?.thumbnailUrl ?? "",
+  const [photos, setPhotos] = useState<MediaAsset[]>(() =>
+    initialPost?.type === "PHOTO"
+      ? (initialPost.mediaUrls ?? []).map((uri) => ({ uri, remote: true }))
+      : [],
   );
-  const [hasExistingVideo, setHasExistingVideo] = useState(
-    initialPost?.type === "VIDEO" && Boolean(initialPost.mediaUrls?.length),
+  const [video, setVideo] = useState<MediaAsset | null>(() =>
+    initialPost?.type === "VIDEO" && initialPost.mediaUrls?.length
+      ? { uri: initialPost.mediaUrls[0], fileName: "기존 영상", remote: true }
+      : null,
   );
-  const [selectedImages, setSelectedImages] = useState<SelectedMediaAsset[]>([]);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [thumbnail, setThumbnail] = useState<MediaAsset | null>(() =>
+    initialPost?.type === "VIDEO" && initialPost.thumbnailUrl
+      ? { uri: initialPost.thumbnailUrl, remote: true }
+      : null,
+  );
+  const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [tags, setTags] = useState(initialPost?.tags ?? []);
   const [isSourceSheetOpen, setIsSourceSheetOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [completedPostId, setCompletedPostId] = useState<number | null>(null);
-  const existingImageUrls = type === "PHOTO" ? splitLines(mediaUrls) : [];
   const typeError = showErrors && !type;
   const titleError = showErrors && !title.trim();
-  const isValid = Boolean(type && title.trim());
+  const videoLinkError = !video && !!videoUrl.trim() && !isValidLink(videoUrl);
+  const thumbnailLinkError =
+    !thumbnail && !!thumbnailUrl.trim() && !isValidLink(thumbnailUrl);
+  const invalidVideoLinks = type === "VIDEO" && (videoLinkError || thumbnailLinkError);
+  const descriptionTooLong =
+    description.length > DESCRIPTION_LIMIT && description !== initialPost?.description;
+  const isValid = Boolean(type && title.trim() && !invalidVideoLinks && !descriptionTooLong);
   const isSubmitting = createPost.isPending || updatePost.isPending || uploading;
-  const imageLimit = MAX_IMAGES - splitLines(mediaUrls).length;
+  const previewUri = thumbnail?.uri;
 
   const requestImagePermission = async (camera: boolean) => {
     const permission = camera
@@ -183,8 +196,8 @@ function ContentForm({
     return true;
   };
 
-  const pickImages = async (camera: boolean) => {
-    const remaining = imageLimit - selectedImages.length;
+  const pickMedia = async (camera: boolean) => {
+    const remaining = MAX_PHOTOS - photos.length;
 
     if (remaining <= 0 || !(await requestImagePermission(camera))) {
       return;
@@ -198,7 +211,7 @@ function ContentForm({
           quality: 0.85,
         })
       : await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ["images"],
+          mediaTypes: type === null ? ["images", "videos"] : ["images"],
           allowsMultipleSelection: true,
           selectionLimit: remaining,
           quality: 0.85,
@@ -208,43 +221,57 @@ function ContentForm({
       return;
     }
 
-    const assets = result.assets.map((asset) => ({
-      uri: asset.uri,
-      fileName: asset.fileName,
-      mimeType: asset.mimeType,
-    }));
-
-    setSelectedImages((previous) =>
-      [...previous, ...assets].slice(0, imageLimit),
+    if (result.assets.some((asset) => (asset.fileSize ?? 0) > 500 * 1024 * 1024)) {
+      Alert.alert("파일 선택", "500MB 이하의 파일을 선택해주세요.");
+      return;
+    }
+    const pickedVideo = result.assets.find(
+      (item) => item.type === "video" || item.mimeType?.startsWith("video/"),
     );
+    if (pickedVideo) {
+      if (result.assets.length !== 1) {
+        Alert.alert("파일 선택", "사진 여러 장 또는 영상 한 개를 선택해주세요.");
+        return;
+      }
+      setVideo(pickedVideo);
+      setType("VIDEO");
+      return;
+    }
+    setPhotos((previous) => [...previous, ...result.assets].slice(0, MAX_PHOTOS));
+    setType("PHOTO");
+  };
 
-    if (!isEditMode) {
-      setType((previous) => previous ?? "PHOTO");
+  const pickVideoAsset = async (target: "video" | "thumbnail") => {
+    if (!(await requestImagePermission(false))) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: target === "video" ? ["videos"] : ["images"],
+    });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    if (!asset) return;
+    if ((asset.fileSize ?? 0) > 500 * 1024 * 1024) {
+      Alert.alert("파일 선택", "500MB 이하의 파일을 선택해주세요.");
+      return;
+    }
+    if (target === "video") {
+      setVideo(asset);
+      setVideoUrl("");
+    } else {
+      setThumbnail(asset);
+      setThumbnailUrl("");
     }
   };
 
-  const removeSelectedImage = (uri: string) => {
-    setSelectedImages((previous) =>
-      previous.filter((asset) => asset.uri !== uri),
-    );
-  };
-
-  const removeExistingImage = (url: string) => {
-    setMediaUrls(
-      splitLines(mediaUrls)
-        .filter((item) => item !== url)
-        .join("\n"),
-    );
-  };
-
-  const removeExistingVideo = () => {
-    setHasExistingVideo(false);
-    setMediaUrls("");
-    setThumbnailUrl("");
+  const selectMedia = async (pick: () => Promise<void>) => {
+    try {
+      await pick();
+    } catch {
+      Alert.alert("파일 선택", "파일을 불러오지 못했어요. 다시 선택해주세요.");
+    }
   };
 
   const submit = async () => {
-    if (!type || !title.trim()) {
+    if (!type || !isValid) {
       setShowErrors(true);
       return;
     }
@@ -257,31 +284,34 @@ function ContentForm({
       setSubmitError(null);
       setUploading(true);
 
-      const uploadedMediaUrls =
-        type === "TEXT"
-          ? []
-          : await Promise.all(
-              selectedImages.map((asset) =>
-                uploadMediaAsset({
-                  category: "POST",
-                  uri: asset.uri,
-                  fileName: asset.fileName,
-                  mimeType: asset.mimeType,
-                }),
-              ),
-            );
-
-      const nextMediaUrls =
-        type === "TEXT"
-          ? []
-          : [...splitLines(mediaUrls), ...uploadedMediaUrls];
-      const nextThumbnailUrl = thumbnailUrl.trim() || uploadedMediaUrls[0] || "";
+      let nextMediaUrls: string[] = [];
+      let nextThumbnailUrl: string | undefined;
+      if (type === "PHOTO") {
+        for (const photo of photos) {
+          nextMediaUrls.push(await resolveMedia(photo, "POST"));
+        }
+        const originalCover = initialPost?.thumbnailUrl;
+        nextThumbnailUrl =
+          originalCover && !initialPost.mediaUrls?.includes(originalCover)
+            ? originalCover
+            : nextMediaUrls[0];
+      } else if (type === "VIDEO") {
+        if (video?.remote) nextMediaUrls = initialPost?.mediaUrls ?? [];
+        else if (video) nextMediaUrls = [await resolveMedia(video, "POST")];
+        else if (videoUrl.trim()) nextMediaUrls = [videoUrl.trim()];
+        nextThumbnailUrl = thumbnail
+          ? await resolveMedia(thumbnail, "POST_THUMBNAIL")
+          : thumbnailUrl.trim();
+      }
       const commonPayload = {
         title: title.trim(),
         description: description.trim() || undefined,
-        mediaUrls: nextMediaUrls.length > 0 ? nextMediaUrls : undefined,
+        mediaUrls:
+          nextMediaUrls.length || (isEditMode && type !== "TEXT") ? nextMediaUrls : undefined,
         tags: tags.length > 0 ? tags : undefined,
-        thumbnailUrl: nextThumbnailUrl || undefined,
+        thumbnailUrl:
+          nextThumbnailUrl ||
+          (type === "PHOTO" && initialPost?.thumbnailUrl ? "" : undefined),
       };
 
       if (isEditMode && postId) {
@@ -298,9 +328,7 @@ function ContentForm({
       } satisfies CreatePostRequest);
       onSuccess(result.postId);
     } catch (error) {
-      setSubmitError(
-        getApiErrorMessage(error, "저장에 실패했어요. 다시 시도해주세요"),
-      );
+      setSubmitError(getApiErrorMessage(error, "저장에 실패했어요. 다시 시도해주세요"));
     } finally {
       setUploading(false);
     }
@@ -334,82 +362,46 @@ function ContentForm({
 
   return (
     <Screen contentStyle={styles.container}>
-      <AppHeader
-        title={isEditMode ? "콘텐츠 수정" : "콘텐츠 등록"}
-        style={styles.header}
-      />
+      <AppHeader title={isEditMode ? "콘텐츠 수정" : "콘텐츠 등록"} style={styles.header} />
 
       <View style={styles.body}>
-        {hasExistingVideo ? (
-          <View style={styles.videoCard}>
-            <View style={styles.videoThumbnail}>
-              {thumbnailUrl ? (
-                <Image
-                  source={{ uri: thumbnailUrl }}
-                  style={StyleSheet.absoluteFill}
-                />
-              ) : null}
-              <AppIcon name="playButton" size={24} />
-            </View>
-            <View style={styles.videoTexts}>
-              <Text numberOfLines={1} style={styles.videoName}>
-                기존 영상
-              </Text>
-              <Text style={styles.videoMeta}>선택 완료</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="파일 삭제"
-              style={styles.videoRemove}
-              onPress={removeExistingVideo}
-            >
-              <AppIcon name="close" size={14} />
-            </Pressable>
-          </View>
-        ) : type !== "VIDEO" ? (
+        {type === "VIDEO" ? (
+          <FilePicker
+            formats="MP4 · MOV"
+            disabled={isSubmitting}
+            file={
+              video
+                ? {
+                    name: video.fileName || "영상",
+                    status: video.fileSize
+                      ? (video.fileSize / 1024 / 1024).toFixed(1) + " MB · 선택 완료"
+                      : "선택 완료",
+                    previewUri,
+                  }
+                : undefined
+            }
+            onPick={() => void selectMedia(() => pickVideoAsset("video"))}
+            onRemove={() => setVideo(null)}
+          />
+        ) : type !== "TEXT" ? (
           <View style={styles.upload}>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.uploadPanel}
-              onPress={() => setIsSourceSheetOpen(true)}
-            >
-              <AppIcon name="formUpload" size={36} />
-              <View style={styles.uploadTexts}>
-                <Text style={styles.uploadTitle}>파일 선택</Text>
-                <View style={styles.uploadHints}>
-                  <Text style={styles.uploadHint}>JPG · PNG</Text>
-                  <Text style={styles.uploadHint}>최대 500MB</Text>
-                </View>
-              </View>
-            </Pressable>
-
-            {existingImageUrls.length > 0 || selectedImages.length > 0 ? (
-              <View style={styles.previews}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.previewList}
-                >
-                  {existingImageUrls.map((url) => (
-                    <ImagePreview
-                      key={url}
-                      uri={url}
-                      onRemove={() => removeExistingImage(url)}
-                    />
-                  ))}
-                  {selectedImages.map((asset) => (
-                    <ImagePreview
-                      key={asset.uri}
-                      uri={asset.uri}
-                      onRemove={() => removeSelectedImage(asset.uri)}
-                    />
-                  ))}
-                </ScrollView>
-                <Text style={styles.previewHint}>
-                  사진은 최대 {MAX_IMAGES}장까지 첨부할 수 있어요
-                </Text>
-              </View>
-            ) : null}
+            <FilePicker
+              formats={type === "PHOTO" ? "JPG · PNG" : undefined}
+              disabled={isSubmitting || photos.length >= MAX_PHOTOS}
+              onPick={() => setIsSourceSheetOpen(true)}
+            />
+            <PhotoUploadList
+              photos={photos}
+              disabled={isSubmitting}
+              onRemove={(index) => setPhotos((items) => items.filter((_, i) => i !== index))}
+              onMove={(from, to) =>
+                setPhotos((items) => {
+                  const next = [...items];
+                  next.splice(to, 0, ...next.splice(from, 1));
+                  return next;
+                })
+              }
+            />
           </View>
         ) : null}
 
@@ -420,14 +412,14 @@ function ContentForm({
                 <Pressable
                   key={item.value}
                   accessibilityRole="button"
-                  disabled={isEditMode}
+                  disabled={isEditMode || isSubmitting}
                   style={[
                     styles.typeButton,
                     type === item.value
                       ? styles.typeButtonSelected
                       : typeError
-                        ? styles.typeButtonError
-                        : styles.typeButtonIdle,
+                      ? styles.typeButtonError
+                      : styles.typeButtonIdle,
                     isEditMode && styles.typeButtonDisabled,
                   ]}
                   onPress={() => setType(item.value)}
@@ -436,9 +428,7 @@ function ContentForm({
                     style={[
                       styles.typeButtonText,
                       type === item.value && styles.typeButtonTextSelected,
-                      type !== item.value &&
-                        typeError &&
-                        styles.typeButtonTextError,
+                      type !== item.value && typeError && styles.typeButtonTextError,
                     ]}
                   >
                     {item.label}
@@ -452,46 +442,60 @@ function ContentForm({
           </FormField>
 
           <FormField label="콘텐츠 제목" required error={titleError}>
-            <FormInput
-              tone="secondary"
+            <BandTextInput
               value={title}
               placeholder="콘텐츠 제목을 입력하세요"
-              style={titleError ? styles.inputError : undefined}
+              error={titleError}
               onChangeText={setTitle}
             />
           </FormField>
 
-          <FormField label="설명">
-            <DescriptionInput
+          <FormField label="설명" error={descriptionTooLong && "300자 이내로 입력해주세요"}>
+            <BandTextArea
               value={description}
+              error={descriptionTooLong}
               placeholder="콘텐츠에 대한 설명을 입력하세요"
               onChangeText={setDescription}
             />
           </FormField>
 
-          {type === "VIDEO" && !hasExistingVideo ? (
+          {type === "VIDEO" && (
             <>
-              <FormField label="영상 URL">
-                <FormInput
-                  tone="secondary"
-                  value={mediaUrls}
-                  placeholder="영상 URL을 입력해주세요"
-                  autoCapitalize="none"
-                  onChangeText={setMediaUrls}
+              {!video && (
+                <FormField label="영상 URL">
+                  <LinkField
+                    value={videoUrl}
+                    placeholder="영상 URL을 입력해주세요"
+                    onChangeText={setVideoUrl}
+                    error={showErrors ? videoLinkError : undefined}
+                  />
+                </FormField>
+              )}
+              <FormField label="썸네일 이미지">
+                <ThumbnailUpload
+                  file={
+                    previewUri
+                      ? {
+                          name:
+                            thumbnail?.fileName || previewUri.split("/").pop() || "썸네일",
+                          previewUri,
+                        }
+                      : undefined
+                  }
+                  disabled={isSubmitting}
+                  onPick={() => void selectMedia(() => pickVideoAsset("thumbnail"))}
                 />
-              </FormField>
-
-              <FormField label="썸네일 URL">
-                <FormInput
-                  tone="secondary"
-                  value={thumbnailUrl}
-                  placeholder="대표 이미지 URL을 입력해주세요"
-                  autoCapitalize="none"
-                  onChangeText={setThumbnailUrl}
-                />
+                {!thumbnail && (
+                  <LinkField
+                    value={thumbnailUrl}
+                    placeholder="대표 이미지 URL을 입력해주세요"
+                    onChangeText={setThumbnailUrl}
+                    error={showErrors ? thumbnailLinkError : undefined}
+                  />
+                )}
               </FormField>
             </>
-          ) : null}
+          )}
 
           <FormField label={`태그 (최대 ${MAX_TAGS}개)`}>
             <TagInput tags={tags} onChange={setTags} />
@@ -514,26 +518,9 @@ function ContentForm({
       <MediaSourceSheet
         open={isSourceSheetOpen}
         onClose={() => setIsSourceSheetOpen(false)}
-        onSelect={(camera) => void pickImages(camera)}
+        onSelect={(camera) => void selectMedia(() => pickMedia(camera))}
       />
     </Screen>
-  );
-}
-
-function ImagePreview({ uri, onRemove }: { uri: string; onRemove: () => void }) {
-  return (
-    <View style={styles.preview}>
-      <Image source={{ uri }} style={styles.previewImage} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="사진 삭제"
-        hitSlop={6}
-        style={styles.previewRemove}
-        onPress={onRemove}
-      >
-        <AppIcon name="formCloseCircle" size={16} />
-      </Pressable>
-    </View>
   );
 }
 
@@ -553,105 +540,11 @@ const styles = StyleSheet.create({
   },
   body: {
     gap: 24,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingTop: 24,
   },
   upload: {
     gap: 12,
-  },
-  uploadPanel: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.secondary300,
-    borderRadius: 8,
-    backgroundColor: colors.secondary0,
-    paddingHorizontal: 20,
-    paddingVertical: 35,
-  },
-  uploadTexts: {
-    alignItems: "center",
-    gap: 4,
-  },
-  uploadTitle: {
-    ...textStyles.body1,
-    color: colors.neutral900,
-  },
-  uploadHints: {
-    alignItems: "center",
-  },
-  uploadHint: {
-    ...textStyles.caption2,
-    color: colors.neutral500,
-    textAlign: "center",
-  },
-  previews: {
-    gap: 8,
-  },
-  previewList: {
-    gap: 8,
-    paddingTop: 4,
-    paddingRight: 4,
-  },
-  preview: {
-    width: 52,
-    height: 52,
-  },
-  previewImage: {
-    width: 52,
-    height: 52,
-    borderRadius: 8,
-    backgroundColor: colors.neutral300,
-  },
-  previewRemove: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-  },
-  previewHint: {
-    ...textStyles.caption4,
-    color: colors.neutral600,
-  },
-  videoCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 12,
-    backgroundColor: colors.neutral200,
-    paddingHorizontal: 12,
-    paddingVertical: 13,
-  },
-  videoThumbnail: {
-    width: 108,
-    height: 60,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: 8,
-    backgroundColor: colors.neutral300,
-  },
-  videoTexts: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  videoName: {
-    ...textStyles.caption3,
-    color: colors.neutral900,
-  },
-  videoMeta: {
-    ...textStyles.body5,
-    color: colors.neutral500,
-  },
-  videoRemove: {
-    width: 24,
-    height: 24,
-    alignItems: "center",
-    justifyContent: "center",
   },
   formFields: {
     gap: 16,
@@ -693,9 +586,6 @@ const styles = StyleSheet.create({
   helpText: {
     ...textStyles.body5,
     color: colors.neutral500,
-  },
-  inputError: {
-    borderColor: colors.error,
   },
   submitArea: {
     gap: 8,

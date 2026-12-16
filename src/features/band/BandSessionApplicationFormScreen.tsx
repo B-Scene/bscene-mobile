@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -12,10 +12,8 @@ import {
 
 import {
   SessionChips,
-  SessionCountedTextArea,
   SessionFormTopBar,
   SessionSelect,
-  SessionTextInput,
 } from "@/features/session/RecruitmentApplicationFormParts";
 import {
   useCreateSessionApplicationMutation,
@@ -24,10 +22,19 @@ import {
   useUpdateSessionApplicationMutation,
 } from "@/hooks/api/session/useSessionApplication";
 import { AppHeader } from "@/shared/components/AppHeader";
+import {
+  AddLinkButton,
+  BandTextArea,
+  BandTextInput,
+  FormField as Field,
+  isValidLink,
+  LinkField,
+} from "@/shared/components/band/BandFields";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { bandType } from "@/shared/components/band/typography";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type {
   CreateSessionApplicationRequest,
@@ -513,11 +520,13 @@ function BandSessionApplicationForm({
           region &&
           activities.length >
             0 &&
-          careersValid,
+          careersValid &&
+          portfolioLinks.every((link) => !link.trim() || isValidLink(link)),
       );
     }, [
       activities,
       careers,
+      portfolioLinks,
       genre,
       intro,
       oneLineIntro,
@@ -843,18 +852,17 @@ function BandSessionApplicationForm({
           {step === 1 ? (
             <>
               <Field label="지원서 유형" required>
-                <SessionTextInput
+                <BandTextInput
                   value={purpose}
                   editable={!isDefaultPurpose}
                   maxLength={20}
                   placeholder="지원서 유형을 입력해 주세요 ex) 기본"
-                  style={isDefaultPurpose && styles.inputLocked}
                   onChangeText={setPurpose}
                 />
               </Field>
 
               <Field label="지원서 제목" required>
-                <SessionTextInput
+                <BandTextInput
                   value={title}
                   maxLength={50}
                   placeholder="지원서 제목을 입력해 주세요"
@@ -863,9 +871,8 @@ function BandSessionApplicationForm({
               </Field>
 
               <Field label="지원서 한줄 소개" required>
-                <SessionCountedTextArea
+                <BandTextArea
                   value={oneLineIntro}
-                  height={80}
                   maxLength={50}
                   placeholder={"지원서 목록에 표시될 짧은 소개를 입력해 주세요\n(최대 50자)"}
                   onChangeText={setOneLineIntro}
@@ -873,9 +880,8 @@ function BandSessionApplicationForm({
               </Field>
 
               <Field label="소개글" required>
-                <SessionCountedTextArea
+                <BandTextArea
                   value={intro}
-                  height={140}
                   maxLength={500}
                   placeholder={"활동 경력과 스타일을 소개해 주세요\n(최대 500자)"}
                   onChangeText={setIntro}
@@ -886,8 +892,9 @@ function BandSessionApplicationForm({
 
           {step === 2 ? (
             <>
-              <Field label="파트" required zIndex={4}>
+              <Field label="파트" required>
                 <SessionSelect
+                  title="파트"
                   value={part === "etc" ? "etc." : part}
                   options={PART_OPTIONS}
                   placeholder="파트를 선택해주세요"
@@ -904,8 +911,9 @@ function BandSessionApplicationForm({
                 />
               </Field>
 
-              <Field label="선호 장르" required zIndex={3}>
+              <Field label="선호 장르" required>
                 <SessionSelect
+                  title="선호 장르"
                   value={genre === "etc" ? "etc." : genre}
                   options={GENRE_OPTIONS}
                   placeholder="선호하는 장르를 선택해주세요"
@@ -913,8 +921,9 @@ function BandSessionApplicationForm({
                 />
               </Field>
 
-              <Field label="활동 지역" required zIndex={2}>
+              <Field label="활동 지역" required>
                 <SessionSelect
+                  title="활동 지역"
                   value={region}
                   options={REGION_OPTIONS}
                   placeholder="활동할 수 있는 지역을 선택해주세요"
@@ -950,7 +959,7 @@ function BandSessionApplicationForm({
                       </Pressable>
 
                       <Field label="경력명" required>
-                        <SessionTextInput
+                        <BandTextInput
                           value={career.name}
                           placeholder="밴드 드러머 활동"
                           style={styles.inputWithAction}
@@ -961,7 +970,7 @@ function BandSessionApplicationForm({
                       </Field>
 
                       <Field label="기간" required>
-                        <SessionTextInput
+                        <BandTextInput
                           value={career.period}
                           placeholder="2026.01 - 현재"
                           onChangeText={(value) =>
@@ -971,8 +980,9 @@ function BandSessionApplicationForm({
                       </Field>
 
                       <Field label="상세 내용">
-                        <SessionTextInput
+                        <BandTextInput
                           multiline
+                          textAlignVertical="top"
                           value={career.description}
                           placeholder="활동 내용을 입력해 주세요"
                           style={styles.careerTextArea}
@@ -993,36 +1003,16 @@ function BandSessionApplicationForm({
               <Field label="포트폴리오">
                 <View style={styles.portfolioList}>
                   {portfolioLinks.map((link, index) => (
-                    <View key={`portfolio-${index}`}>
-                      <SessionTextInput
-                        value={link}
-                        autoCapitalize="none"
-                        keyboardType="url"
-                        placeholder="YouTube 또는 영상 링크를 첨부해 주세요"
-                        style={styles.inputWithAction}
-                        onChangeText={(value) =>
-                          updatePortfolioLink(index, value)
-                        }
-                      />
-
-                      {portfolioLinks.length > 1 ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`${index + 1}번째 포트폴리오 삭제`}
-                          hitSlop={6}
-                          style={styles.portfolioDelete}
-                          onPress={() => removePortfolioLink(index)}
-                        >
-                          <AppIcon name="sessionDelete" size={16} />
-                        </Pressable>
-                      ) : null}
-                    </View>
+                    <LinkField
+                      key={index}
+                      value={link}
+                      placeholder="YouTube 또는 영상 링크를 첨부해 주세요"
+                      onChangeText={(value) => updatePortfolioLink(index, value)}
+                      removeLabel={`${index + 1}번째 포트폴리오 삭제`}
+                      onRemove={portfolioLinks.length > 1 ? () => removePortfolioLink(index) : undefined}
+                    />
                   ))}
-
-                  <AddButton
-                    label="+ 포트폴리오 추가"
-                    onPress={addPortfolioLink}
-                  />
+                  <AddLinkButton onPress={addPortfolioLink} />
                 </View>
               </Field>
             </>
@@ -1100,28 +1090,6 @@ function BandSessionApplicationForm({
         }}
       />
     </Screen>
-  );
-}
-
-function Field({
-  label,
-  required = false,
-  zIndex,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  zIndex?: number;
-  children: ReactNode;
-}) {
-  return (
-    <View style={zIndex ? { zIndex } : undefined}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>{label}</Text>
-        {required ? <Text style={styles.requiredMark}>*</Text> : null}
-      </View>
-      {children}
-    </View>
   );
 }
 
@@ -1262,24 +1230,6 @@ const styles = StyleSheet.create({
   fields: {
     gap: 12,
   },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  label: {
-    ...textStyles.body1,
-    color: colors.neutral900,
-  },
-  requiredMark: {
-    ...textStyles.body1,
-    marginLeft: 4,
-    color: colors.error,
-  },
-  inputLocked: {
-    backgroundColor: colors.neutral200,
-    color: colors.neutral600,
-  },
   inputWithAction: {
     paddingRight: 40,
   },
@@ -1310,15 +1260,6 @@ const styles = StyleSheet.create({
   portfolioList: {
     gap: 8,
   },
-  portfolioDelete: {
-    position: "absolute",
-    top: 5,
-    right: 12,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   addButton: {
     height: 44,
     alignItems: "center",
@@ -1345,17 +1286,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.secondary500,
-    paddingTop: 14,
-    paddingBottom: 14,
   },
   submitButtonDisabled: {
     backgroundColor: colors.neutral300,
   },
   submitText: {
-    ...textStyles.body1,
+    ...bandType.button,
     color: colors.white,
   },
   submitTextDisabled: {
-    color: colors.neutral600,
+    color: colors.neutral500,
   },
 });

@@ -1,22 +1,19 @@
 import { router, type Href } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { BandMemberItem } from "@/api/band/bandManagement";
 import { BandBanner } from "@/features/my/BandBanner";
 import { MyHeader } from "@/features/my/MyHeader";
 import { useBandQuery } from "@/hooks/api/band/useBand";
-import {
-  useBandMembersQuery,
-  useRemoveBandMember,
-} from "@/hooks/api/band/useBandManagement";
+import { useBandMembersQuery, useRemoveBandMember } from "@/hooks/api/band/useBandManagement";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
-import { ProfileImage } from "@/shared/components/ProfileImage";
+import { BandProfileCard } from "@/shared/components/band/BandProfileCard";
 import { Screen } from "@/shared/components/Screen";
 import { getPartLabel } from "@/shared/constants/bandLabels";
-import { colors, shadows, textStyles } from "@/shared/constants/theme";
+import { colors, textStyles } from "@/shared/constants/theme";
 
 const getRoleLabel = (member: BandMemberItem) => {
   const typeLabel = member.memberType === "SESSION" ? "세션" : "멤버";
@@ -34,13 +31,10 @@ export function BandMemberManageScreen() {
 
   const members = membersQuery.data ?? [];
   const activeMembers = members.filter((member) => member.status !== "INVITED");
-  const invitedMembers = members.filter(
-    (member) => member.status === "INVITED",
-  );
+  const invitedMembers = members.filter((member) => member.status === "INVITED");
   const myProfileId = activeBand.activeBand?.bandMemberProfileId;
   const viewerIsOwner =
-    members.find((member) => member.bandMemberProfileId === myProfileId)
-      ?.owner ?? false;
+    members.find((member) => member.bandMemberProfileId === myProfileId)?.owner ?? false;
 
   const confirmRemove = async () => {
     if (removeTargetId === null) return;
@@ -97,24 +91,20 @@ export function BandMemberManageScreen() {
               const isSelf = member.bandMemberProfileId === myProfileId;
 
               return (
-                <MemberCard
+                <BandProfileCard
                   key={member.id}
                   name={`${member.profileNickname ?? "닉네임 없음"}${isSelf ? " (나)" : ""}`}
                   meta={getRoleLabel(member)}
                   action={
-                    member.owner ? (
-                      <View style={styles.ownerBadge}>
-                        <Text style={styles.ownerText}>운영자</Text>
-                      </View>
-                    ) : viewerIsOwner ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        hitSlop={8}
-                        onPress={() => setRemoveTargetId(member.userId)}
-                      >
-                        <Text style={styles.removeText}>내보내기</Text>
-                      </Pressable>
-                    ) : null
+                    member.owner
+                      ? { type: "owner", label: "운영자" }
+                      : viewerIsOwner
+                      ? {
+                          type: "action",
+                          label: "내보내기",
+                          onPress: () => setRemoveTargetId(member.userId),
+                        }
+                      : undefined
                   }
                 />
               );
@@ -131,20 +121,18 @@ export function BandMemberManageScreen() {
 
               <View style={styles.pendingList}>
                 {invitedMembers.map((member) => (
-                  <MemberCard
+                  <BandProfileCard
                     key={member.id}
                     name={member.profileNickname ?? "초대 사용자"}
                     meta="초대 발송됨"
                     action={
-                      viewerIsOwner ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          hitSlop={8}
-                          onPress={() => removeMutation.mutate(member.userId)}
-                        >
-                          <Text style={styles.cancelText}>취소</Text>
-                        </Pressable>
-                      ) : null
+                      viewerIsOwner
+                        ? {
+                            type: "action",
+                            label: "취소",
+                            onPress: () => removeMutation.mutate(member.userId),
+                          }
+                        : undefined
                     }
                   />
                 ))}
@@ -167,34 +155,6 @@ export function BandMemberManageScreen() {
   );
 }
 
-function MemberCard({
-  name,
-  meta,
-  action,
-}: {
-  name: string;
-  meta: string;
-  action: ReactNode;
-}) {
-  return (
-    <View style={styles.memberCard}>
-      <View style={styles.memberMain}>
-        <ProfileImage size={40} />
-        <View style={styles.memberText}>
-          <Text numberOfLines={1} style={styles.memberName}>
-            {name}
-          </Text>
-          <Text numberOfLines={1} style={styles.memberMeta}>
-            {meta}
-          </Text>
-        </View>
-      </View>
-
-      {action}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 0,
@@ -206,7 +166,7 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   activeSection: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 16,
   },
   inviteButton: {
@@ -223,7 +183,6 @@ const styles = StyleSheet.create({
   activeList: {
     gap: 14,
     marginTop: 24,
-    paddingHorizontal: 8,
   },
   sectionBand: {
     height: 16,
@@ -239,57 +198,6 @@ const styles = StyleSheet.create({
   },
   pendingList: {
     gap: 14,
-    paddingHorizontal: 32,
-  },
-  memberCard: {
-    ...shadows.card,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    padding: 12,
-  },
-  memberMain: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  memberText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  memberName: {
-    ...textStyles.caption3,
-    color: colors.neutral900,
-  },
-  memberMeta: {
-    ...textStyles.caption2,
-    color: colors.neutral600,
-  },
-  ownerBadge: {
-    flexShrink: 0,
-    borderWidth: 1,
-    borderColor: colors.secondary500,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  ownerText: {
-    ...textStyles.caption3,
-    color: colors.secondary500,
-  },
-  removeText: {
-    ...textStyles.caption4,
-    color: colors.neutral500,
-  },
-  cancelText: {
-    ...textStyles.caption3,
-    color: colors.error,
-    textAlign: "right",
+    paddingHorizontal: 20,
   },
 });

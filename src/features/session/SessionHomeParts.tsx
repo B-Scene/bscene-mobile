@@ -18,6 +18,7 @@ import {
   useAddSessionRecruitmentInterest,
   useRemoveSessionRecruitmentInterest,
 } from "@/hooks/api/session/useSessionRecruitment";
+import { FilterChip } from "@/shared/components/band/BandOptions";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import type { FanGuideAnchor } from "@/features/fan/FanEntryGuide";
@@ -414,26 +415,12 @@ export function SessionFilterBar({
               const selected = values[group.id] !== "전체";
 
               return (
-                <Pressable
+                <FilterChip
                   key={group.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.filterPill,
-                    selected && styles.filterPillSelected,
-                  ]}
+                  label={group.title}
+                  selected={selected}
                   onPress={onOpenFilter}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.filterPillText,
-                      selected && styles.filterPillTextSelected,
-                    ]}
-                  >
-                    {group.title}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </View>
@@ -967,27 +954,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-  },
-  filterPill: {
-    height: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 999,
-    backgroundColor: colors.white,
-    paddingHorizontal: 14,
-  },
-  filterPillSelected: {
-    borderColor: colors.secondary400,
-    backgroundColor: colors.secondary0,
-  },
-  filterPillText: {
-    ...textStyles.caption3,
-    color: colors.neutral600,
-  },
-  filterPillTextSelected: {
-    color: colors.secondary500,
   },
   filterIcon: {
     width: 22,

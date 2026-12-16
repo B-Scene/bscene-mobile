@@ -6,12 +6,10 @@ import { StyleSheet, Text, View } from "react-native";
 import type { BandMemberPart } from "@/api/band/bandManagement";
 import { uploadMediaAsset } from "@/api/media/media";
 import { BandBanner } from "@/features/my/BandBanner";
+import { BandSelectField } from "@/features/band/BandFormParts";
 import {
   ChipGroup,
-  FieldLabel,
-  FormInput,
   ProfileImagePicker,
-  SelectField,
   SubmitButton,
 } from "@/features/my/MyFormParts";
 import { MyHeader } from "@/features/my/MyHeader";
@@ -24,6 +22,11 @@ import {
 } from "@/hooks/api/band/useBandManagement";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
 import { AppState } from "@/shared/components/AppState";
+import {
+  BandTextArea,
+  BandTextInput,
+  FormField,
+} from "@/shared/components/band/BandFields";
 import { Screen } from "@/shared/components/Screen";
 import {
   BAND_GENRE_LABELS,
@@ -301,49 +304,40 @@ function BandProfileEditForm({
           onDelete={image.removeImage}
         />
 
-        <View style={styles.field}>
-          <FieldLabel label="밴드명" required />
-          <FormInput
-            tone="secondary"
+        <FormField label="밴드명" required>
+          <BandTextInput
             value={name}
             placeholder="밴드 이름을 입력해주세요"
             onChangeText={setName}
           />
-        </View>
+        </FormField>
 
-        <View style={styles.chipField}>
-          <FieldLabel label="장르" />
+        <FormField label="장르">
           <ChipGroup
             options={GENRE_OPTIONS}
             tone="secondary"
             isSelected={(value) => value === genre}
             onPress={setGenre}
           />
-        </View>
+        </FormField>
 
-        <View style={styles.chipField}>
-          <FieldLabel label="활동 지역" />
+        <FormField label="활동 지역">
           <ChipGroup
             options={REGION_OPTIONS}
             tone="secondary"
             isSelected={(value) => value === region}
             onPress={setRegion}
           />
-        </View>
+        </FormField>
 
-        <View style={styles.field}>
-          <FieldLabel label="밴드 소개" />
-          <FormInput
-            multiline
-            tone="secondary"
+        <FormField label="밴드 소개">
+          <BandTextArea
             value={description}
             maxLength={1000}
-            textAlignVertical="top"
             placeholder="밴드 소개글을 입력해주세요"
-            style={styles.textArea}
             onChangeText={setDescription}
           />
-        </View>
+        </FormField>
       </View>
 
       {memberProfileId ? (
@@ -358,25 +352,23 @@ function BandProfileEditForm({
               </Text>
             </View>
 
-            <View style={styles.field}>
-              <FieldLabel label="활동명" required />
-              <FormInput
-                tone="secondary"
+            <FormField label="활동명" required>
+              <BandTextInput
                 value={activityName}
                 placeholder="활동명을 입력해주세요"
                 onChangeText={setActivityName}
               />
-            </View>
+            </FormField>
 
-            <View style={styles.field}>
-              <FieldLabel label="파트" required />
-              <SelectField
+            <FormField label="파트" required>
+              <BandSelectField
+                title="파트"
                 value={part}
                 options={partOptions}
                 placeholder="파트를 선택해주세요"
                 onChange={setPart}
               />
-            </View>
+            </FormField>
           </View>
         </>
       ) : null}
@@ -410,18 +402,6 @@ const styles = StyleSheet.create({
     gap: 24,
     paddingHorizontal: 20,
     paddingTop: 24,
-  },
-  field: {
-    gap: 8,
-  },
-  chipField: {
-    gap: 12,
-  },
-  textArea: {
-    height: 60,
-    paddingTop: 9,
-    paddingBottom: 9,
-    paddingRight: 26,
   },
   sectionBand: {
     height: 16,

@@ -1,98 +1,20 @@
-import { useState, type ReactNode } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ViewStyle,
-} from "react-native";
+import { Image } from "expo-image";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FormInput } from "@/features/my/MyFormParts";
+import { AppButton } from "@/shared/components/AppButton";
+import { BandPickerButton, BandTextInput } from "@/shared/components/band/BandFields";
+import { CheckboxOption } from "@/shared/components/band/BandOptions";
+import { bandType } from "@/shared/components/band/typography";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 
-export const DESCRIPTION_MAX_LENGTH = 500;
 export const MAX_TAGS = 8;
 
 // iOS에서 시트가 닫히는 중에 이미지 피커를 띄우면 표시되지 않아, 닫힘 애니메이션 후 실행한다.
 const SHEET_CLOSE_DELAY_MS = 350;
-
-const hasBatchim = (text: string) => {
-  const code = text.trim().slice(-1).charCodeAt(0) - 0xac00;
-
-  return code >= 0 && code <= 11171 && code % 28 !== 0;
-};
-
-export function FormField({
-  label,
-  required = false,
-  error = false,
-  style,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  error?: boolean;
-  style?: ViewStyle;
-  children: ReactNode;
-}) {
-  return (
-    <View style={[styles.field, style]}>
-      <Text style={styles.label}>
-        {label} {required ? <Text style={styles.required}>*</Text> : null}
-      </Text>
-      {children}
-      {error ? (
-        <Text style={styles.errorText}>
-          {label}
-          {hasBatchim(label) ? "은" : "는"} 필수 항목이에요
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-export function DescriptionInput({
-  value,
-  placeholder,
-  error = false,
-  onChangeText,
-}: {
-  value: string;
-  placeholder: string;
-  error?: boolean;
-  onChangeText: (value: string) => void;
-}) {
-  const [focused, setFocused] = useState(false);
-
-  return (
-    <View
-      style={[
-        styles.description,
-        error && styles.inputError,
-        focused && styles.descriptionFocused,
-      ]}
-    >
-      <TextInput
-        multiline
-        value={value}
-        placeholder={placeholder}
-        placeholderTextColor={colors.neutral500}
-        maxLength={DESCRIPTION_MAX_LENGTH}
-        textAlignVertical="top"
-        style={styles.descriptionInput}
-        onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-      />
-      <Text style={styles.count}>
-        {value.length}/{DESCRIPTION_MAX_LENGTH}
-      </Text>
-    </View>
-  );
-}
 
 export function TagInput({
   tags,
@@ -114,8 +36,7 @@ export function TagInput({
 
   return (
     <View style={styles.tags}>
-      <FormInput
-        tone="secondary"
+      <BandTextInput
         value={tagInput}
         placeholder="태그를 입력해주세요"
         editable={tags.length < MAX_TAGS}
@@ -143,6 +64,130 @@ export function TagInput({
         </View>
       ) : null}
     </View>
+  );
+}
+
+type SelectOption<T extends string> = { value: T; label: string };
+
+function SelectSheetBody<T extends string>({
+  title,
+  options,
+  value,
+  onApply,
+  onClose,
+}: {
+  title: string;
+  options: readonly SelectOption<T>[];
+  value: T | "";
+  onApply: (value: T) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [draft, setDraft] = useState<T | "">(value);
+
+  return (
+    <View style={[styles.selectSheet, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}>
+      <View style={styles.selectHandle} />
+      <View style={styles.selectHeader}>
+        <Text style={styles.selectTitle}>{title}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title} 선택 닫기`}
+          hitSlop={10}
+          onPress={onClose}
+        >
+          <Image
+            source={require("@/assets/images/band/session/sheet-close.svg")}
+            contentFit="contain"
+            style={styles.selectClose}
+          />
+        </Pressable>
+      </View>
+
+      <ScrollView style={styles.selectScroll} contentContainerStyle={styles.selectOptions}>
+        {options.map((option) => (
+          <View key={option.value} style={styles.selectCell}>
+            <CheckboxOption
+              label={option.label}
+              selected={draft === option.value}
+              onPress={() => setDraft(option.value)}
+            />
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={styles.selectActions}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.selectReset}
+          onPress={() => setDraft("")}
+        >
+          <Text style={styles.selectResetText}>초기화</Text>
+        </Pressable>
+        <AppButton
+          variant="band"
+          label="선택 완료"
+          disabled={!draft}
+          style={styles.selectApply}
+          onPress={() => {
+            if (draft) onApply(draft);
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Figma Text Field(Type=Select): 탭하면 바텀시트에서 하나를 고른다. */
+export function BandSelectField<T extends string>({
+  title,
+  value,
+  options,
+  placeholder,
+  error,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  value: T | "";
+  options: readonly SelectOption<T>[];
+  placeholder: string;
+  error?: boolean;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+
+  return (
+    <>
+      <BandPickerButton
+        label={title}
+        value={selectedLabel}
+        placeholder={placeholder}
+        error={error}
+        disabled={disabled}
+        open={open}
+        onPress={() => setOpen(true)}
+      />
+      <BottomSheetModal
+        open={open}
+        closeLabel={`${title} 선택 닫기`}
+        onClose={() => setOpen(false)}
+      >
+        <SelectSheetBody
+          key={String(open) + value}
+          title={title}
+          options={options}
+          value={value}
+          onClose={() => setOpen(false)}
+          onApply={(next) => {
+            onChange(next);
+            setOpen(false);
+          }}
+        />
+      </BottomSheetModal>
+    </>
   );
 }
 
@@ -244,48 +289,46 @@ export function RegisterComplete({
 }
 
 const styles = StyleSheet.create({
-  field: {
-    gap: 8,
+  selectSheet: {
+    flexShrink: 1,
+    gap: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
-  label: {
-    ...textStyles.body1,
-    color: colors.neutral900,
+  selectHandle: {
+    width: 36,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 2,
+    backgroundColor: colors.neutral400,
   },
-  required: {
-    color: colors.error,
+  selectHeader: {
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-  errorText: {
-    ...textStyles.body5,
-    color: colors.error,
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
-  description: {
-    height: 60,
+  selectTitle: { ...bandType.button, color: colors.neutral900 },
+  selectClose: { width: 24, height: 24 },
+  selectScroll: { marginHorizontal: -4, flexGrow: 0 },
+  selectOptions: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
+  selectCell: { width: "50%", height: 44, paddingHorizontal: 4 },
+  selectActions: { flexDirection: "row", gap: 8, paddingTop: 12 },
+  selectReset: {
+    width: 96,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.neutral400,
-    borderRadius: 5,
+    borderRadius: 12,
     backgroundColor: colors.white,
-    paddingTop: 6,
-    paddingRight: 13,
-    paddingBottom: 8,
-    paddingLeft: 16,
   },
-  descriptionFocused: {
-    borderColor: colors.secondary500,
-  },
-  descriptionInput: {
-    ...textStyles.caption2,
-    flex: 1,
-    color: colors.neutral900,
-    padding: 0,
-  },
-  count: {
-    ...textStyles.caption4,
-    alignSelf: "flex-end",
-    color: colors.neutral400,
-  },
+  selectResetText: { ...textStyles.label2, color: colors.neutral600 },
+  selectApply: { flex: 1 },
   tags: {
     gap: 10,
   },

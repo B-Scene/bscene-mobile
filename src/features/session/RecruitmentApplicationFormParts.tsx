@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   Keyboard,
   Platform,
@@ -9,12 +9,13 @@ import {
   Text,
   TextInput,
   View,
-  type TextInputProps,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppIcon } from "@/shared/components/AppIcon";
+import { AppButton } from "@/shared/components/AppButton";
+import { BandPickerButton } from "@/shared/components/band/BandFields";
+import { CheckboxOption } from "@/shared/components/band/BandOptions";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, textStyles } from "@/shared/constants/theme";
 
@@ -22,7 +23,6 @@ const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const SHEET_BACKDROP = "rgba(29, 26, 26, 0.5)";
 const FORM_BACK_ICON = require("../../../assets/images/band/session/search-back.svg");
 const FORM_CLOSE_ICON = require("../../../assets/images/band/session/form-close.svg");
-const FORM_CHECK_ICON = require("../../../assets/images/band/session/form-check.svg");
 const SHEET_CLOSE_ICON = require("../../../assets/images/band/session/sheet-close.svg");
 
 const formatDateKey = (date: Date) =>
@@ -91,65 +91,6 @@ export function SessionFormTopBar({
   );
 }
 
-export function SessionTextInput({
-  error = false,
-  multiline = false,
-  style,
-  ...props
-}: TextInputProps & { error?: boolean }) {
-  const [focused, setFocused] = useState(false);
-
-  return (
-    <TextInput
-      placeholderTextColor={colors.neutral500}
-      textAlignVertical={multiline ? "top" : "center"}
-      multiline={multiline}
-      {...props}
-      style={[
-        styles.input,
-        focused && styles.inputFocused,
-        error && styles.inputError,
-        style,
-      ]}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-    />
-  );
-}
-
-export function SessionCountedTextArea({
-  value,
-  maxLength,
-  height,
-  error = false,
-  placeholder,
-  onChangeText,
-}: {
-  value: string;
-  maxLength: number;
-  height: number;
-  error?: boolean;
-  placeholder: string;
-  onChangeText: (value: string) => void;
-}) {
-  return (
-    <View>
-      <SessionTextInput
-        multiline
-        value={value}
-        maxLength={maxLength}
-        error={error}
-        placeholder={placeholder}
-        style={[styles.textArea, { height }]}
-        onChangeText={onChangeText}
-      />
-      <Text pointerEvents="none" style={styles.count}>
-        {value.length}/{maxLength}
-      </Text>
-    </View>
-  );
-}
-
 export function SessionChips({
   options,
   isSelected,
@@ -201,88 +142,45 @@ export function SessionChips({
   );
 }
 
-export function SessionPickerButton({
-  value,
-  placeholder,
-  error = false,
-  trailing,
-  onPress,
-}: {
-  value: string;
-  placeholder: string;
-  error?: boolean;
-  trailing: ReactNode;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      style={[styles.pickerButton, error && styles.inputError]}
-      onPress={onPress}
-    >
-      <Text style={[styles.pickerText, !value && styles.pickerPlaceholder]}>
-        {value || placeholder}
-      </Text>
-      {trailing}
-    </Pressable>
-  );
-}
-
 export function SessionSelect({
+  title,
   value,
   options,
   placeholder,
-  error = false,
+  error,
   onChange,
+  labels,
 }: {
+  title: string;
   value: string;
   options: readonly string[];
   placeholder: string;
   error?: boolean;
+  labels?: Record<string, string>;
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <View style={[styles.select, open && styles.selectOpen]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={[
-          styles.pickerButton,
-          error && styles.inputError,
-          value && styles.selectButtonSelected,
-          open && styles.selectButtonOpen,
-        ]}
-        onPress={() => setOpen((prev) => !prev)}
-      >
-        <Text style={[styles.pickerText, !value && styles.pickerPlaceholder]}>
-          {value || placeholder}
-        </Text>
-        <AppIcon
-          name={open ? "arrowDownYellow" : "arrowDownGray"}
-          width={10}
-          height={6}
-        />
-      </Pressable>
-
-      {open ? (
-        <View style={styles.selectMenu}>
-          {options.map((option) => (
-            <Pressable
-              key={option}
-              accessibilityRole="button"
-              onPress={() => {
-                onChange(option);
-                setOpen(false);
-              }}
-            >
-              <Text style={styles.selectOption}>{option}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
+    <>
+      <BandPickerButton
+        label={title}
+        value={labels?.[value] ?? value}
+        placeholder={placeholder}
+        error={error}
+        open={open}
+        onPress={() => setOpen(true)}
+      />
+      <SessionSelectSheet
+        open={open}
+        title={title}
+        options={options}
+        labels={labels}
+        selectedValue={value}
+        onSelect={onChange}
+        onClose={() => setOpen(false)}
+      />
+    </>
   );
 }
 
@@ -293,19 +191,22 @@ function SheetHandle() {
 function GenreSheetBody({
   title,
   options,
+  labels,
   selectedValue,
   onSelect,
 }: {
   title: string;
   options: readonly string[];
+  labels?: Record<string, string>;
   selectedValue: string;
   onSelect: (value: string) => void;
 }) {
   const [draftValue, setDraftValue] = useState(selectedValue);
+  const insets = useSafeAreaInsets();
   const canApply = draftValue.length > 0;
 
   return (
-    <View style={styles.selectSheet}>
+    <View style={[styles.selectSheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
       <View style={styles.selectSheetHeader}>
         <SheetHandle />
         <Text style={styles.selectSheetTitle}>필터</Text>
@@ -331,7 +232,7 @@ function GenreSheetBody({
                     selected && styles.chipTextSelected,
                   ]}
                 >
-                  {option}
+                  {labels?.[option] ?? option}
                 </Text>
               </Pressable>
             );
@@ -339,16 +240,13 @@ function GenreSheetBody({
         </View>
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
+      <AppButton
+        variant="band"
+        label="확인"
         disabled={!canApply}
-        style={[styles.applyButton, canApply && styles.applyButtonActive]}
+        style={styles.applyButton}
         onPress={() => onSelect(draftValue)}
-      >
-        <Text style={[styles.applyText, canApply && styles.applyTextActive]}>
-          선택완료
-        </Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -357,6 +255,7 @@ export function SessionSelectSheet({
   open,
   title,
   options,
+  labels,
   selectedValue,
   onSelect,
   onClose,
@@ -364,6 +263,7 @@ export function SessionSelectSheet({
   open: boolean;
   title: string;
   options: readonly string[];
+  labels?: Record<string, string>;
   selectedValue: string;
   onSelect: (value: string) => void;
   onClose: () => void;
@@ -379,6 +279,7 @@ export function SessionSelectSheet({
         key={selectedValue}
         title={title}
         options={options}
+        labels={labels}
         selectedValue={selectedValue}
         onSelect={(value) => {
           onSelect(value);
@@ -440,39 +341,17 @@ function CheckboxSelectSheetBody({
         </Pressable>
       </View>
 
-      <View style={styles.checkboxOptions}>
-        {options.map((option) => {
-          const selected = draftValues.includes(option);
-
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: selected }}
-              style={[styles.checkboxOption, selected && styles.checkboxOptionSelected]}
+      <ScrollView style={styles.optionScroll} contentContainerStyle={styles.checkboxOptions}>
+        {options.map((option) => (
+          <View key={option} style={styles.optionCell}>
+            <CheckboxOption
+              label={option === "etc" ? "etc." : option}
+              selected={draftValues.includes(option)}
               onPress={() => toggleValue(option)}
-            >
-              <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
-                {selected ? (
-                  <Image
-                    source={FORM_CHECK_ICON}
-                    contentFit="contain"
-                    style={styles.checkIcon}
-                  />
-                ) : null}
-              </View>
-              <Text
-                style={[
-                  styles.checkboxLabel,
-                  selected && styles.checkboxLabelSelected,
-                ]}
-              >
-                {option === "etc" ? "etc." : option}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+            />
+          </View>
+        ))}
+      </ScrollView>
 
       <View style={styles.checkboxActions}>
         <Pressable
@@ -482,19 +361,13 @@ function CheckboxSelectSheetBody({
         >
           <Text style={styles.checkboxResetText}>초기화</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
+        <AppButton
+          variant="band"
+          label={`${draftValues.length}개 선택 완료`}
           disabled={!canApply}
-          style={[
-            styles.checkboxApplyButton,
-            !canApply && styles.checkboxApplyButtonDisabled,
-          ]}
+          style={styles.checkboxApplyButton}
           onPress={() => onApply(draftValues)}
-        >
-          <Text style={styles.checkboxApplyText}>
-            {draftValues.length}개 선택 완료
-          </Text>
-        </Pressable>
+        />
       </View>
     </View>
   );
@@ -859,36 +732,6 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
     textAlign: "center",
   },
-  input: {
-    ...textStyles.body2,
-    height: 48,
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    color: colors.neutral900,
-    paddingHorizontal: 16,
-    paddingVertical: 0,
-  },
-  inputFocused: {
-    borderColor: colors.secondary500,
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
-  textArea: {
-    paddingTop: 14,
-    paddingBottom: 28,
-  },
-  count: {
-    fontSize: 11,
-    fontWeight: "500",
-    lineHeight: 12,
-    position: "absolute",
-    right: 16,
-    bottom: 12,
-    color: colors.neutral500,
-  },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -930,51 +773,6 @@ const styles = StyleSheet.create({
   chipTextSelected: {
     color: colors.white,
   },
-  pickerButton: {
-    height: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    paddingLeft: 16,
-    paddingRight: 14,
-  },
-  pickerText: {
-    ...textStyles.body2,
-    color: colors.neutral900,
-  },
-  pickerPlaceholder: {
-    color: colors.neutral500,
-  },
-  select: {
-    zIndex: 1,
-  },
-  selectOpen: {
-    zIndex: 20,
-  },
-  selectButtonOpen: {
-    borderColor: colors.secondary500,
-  },
-  selectButtonSelected: {
-    borderColor: colors.secondary500,
-  },
-  selectMenu: {
-    gap: 4,
-    marginTop: 4,
-    borderWidth: 1,
-    borderColor: colors.secondary500,
-    borderRadius: 5,
-    backgroundColor: colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  selectOption: {
-    ...textStyles.caption3,
-    color: colors.neutral600,
-  },
   handle: {
     width: 44,
     height: 4,
@@ -988,7 +786,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
-    paddingBottom: 20,
   },
   selectSheetHeader: {
     height: 70,
@@ -1028,26 +825,9 @@ const styles = StyleSheet.create({
     ...textStyles.caption3,
     color: colors.neutral600,
   },
-  applyButton: {
-    height: 52,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: colors.neutral300,
-    marginHorizontal: 20,
-    marginTop: 16,
-  },
-  applyButtonActive: {
-    backgroundColor: colors.secondary500,
-  },
-  applyText: {
-    ...textStyles.label2,
-    color: colors.neutral600,
-  },
-  applyTextActive: {
-    color: colors.white,
-  },
+  applyButton: { marginHorizontal: 20, marginTop: 16 },
   checkboxSheet: {
+    flexShrink: 1,
     gap: 12,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -1091,53 +871,13 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
   },
+  optionScroll: { marginHorizontal: -4, flexGrow: 0 },
   checkboxOptions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    rowGap: 8,
   },
-  checkboxOption: {
-    width: "48.85%",
-    height: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.neutral300,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    paddingHorizontal: 12,
-  },
-  checkboxOptionSelected: {
-    borderColor: colors.secondary200,
-    backgroundColor: "#fff6e5",
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: colors.neutral400,
-    borderRadius: 4,
-    backgroundColor: colors.white,
-  },
-  checkboxSelected: {
-    borderWidth: 0,
-    backgroundColor: colors.secondary500,
-  },
-  checkIcon: {
-    width: 12,
-    height: 10,
-  },
-  checkboxLabel: {
-    ...textStyles.body2,
-    color: colors.neutral700,
-  },
-  checkboxLabelSelected: {
-    ...textStyles.body1,
-    color: colors.neutral900,
-  },
+  optionCell: { width: "50%", height: 44, paddingHorizontal: 4 },
   checkboxActions: {
     flexDirection: "row",
     gap: 8,
@@ -1157,21 +897,7 @@ const styles = StyleSheet.create({
     ...textStyles.label2,
     color: colors.neutral600,
   },
-  checkboxApplyButton: {
-    height: 52,
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: colors.secondary500,
-  },
-  checkboxApplyButtonDisabled: {
-    backgroundColor: colors.neutral300,
-  },
-  checkboxApplyText: {
-    ...textStyles.label1,
-    color: colors.white,
-  },
+  checkboxApplyButton: { flex: 1 },
   dateSheet: {
     gap: 16,
     borderTopLeftRadius: 24,

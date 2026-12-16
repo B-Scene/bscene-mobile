@@ -1,33 +1,28 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import {
-  Alert,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { uploadMediaAsset } from "@/api/media/media";
+import { DatePickerSheet, TimePickerSheet } from "@/features/band/BandDateTimeSheets";
 import {
-  DatePickerSheet,
-  TimePickerSheet,
-} from "@/features/band/BandDateTimeSheets";
-import {
-  DescriptionInput,
-  FormField,
   MAX_TAGS,
   MediaSourceSheet,
   RegisterComplete,
   TagInput,
 } from "@/features/band/BandFormParts";
+import { SubmitButton } from "@/features/my/MyFormParts";
+import { SessionSelect } from "@/features/session/RecruitmentApplicationFormParts";
 import {
-  FormInput,
-  SelectField,
-  SubmitButton,
-} from "@/features/my/MyFormParts";
+  BandPickerButton,
+  BandTextArea,
+  BandTextInput,
+  DESCRIPTION_LIMIT,
+  FormField,
+  isValidLink,
+  LinkField,
+} from "@/shared/components/band/BandFields";
+import { ImageUpload } from "@/shared/components/band/BandMedia";
 import {
   useBandPerformanceQuery,
   useCreateBandPerformance,
@@ -39,10 +34,7 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
-import {
-  BAND_GENRE_LABELS,
-  BAND_REGION_LABELS,
-} from "@/shared/constants/bandLabels";
+import { BAND_GENRE_LABELS, BAND_REGION_LABELS } from "@/shared/constants/bandLabels";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import type {
@@ -61,11 +53,8 @@ const AGE_RATINGS: { label: string; value: PerformanceAgeRating }[] = [
   { label: "19세 이상", value: "AGE_19" },
 ];
 
-const toOptions = (labels: Record<string, string>) =>
-  Object.entries(labels).map(([value, label]) => ({ value, label }));
-
-const GENRE_OPTIONS = toOptions(BAND_GENRE_LABELS);
-const REGION_OPTIONS = toOptions(BAND_REGION_LABELS);
+const GENRE_OPTIONS = Object.keys(BAND_GENRE_LABELS);
+const REGION_OPTIONS = Object.keys(BAND_REGION_LABELS);
 
 const formatDateRange = (start: string, end: string) => {
   if (!start) return "";
@@ -84,11 +73,10 @@ const parseRouteId = (value?: string | string[]) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 };
 
-type SelectedPosterAsset = {
-  uri: string;
-  fileName?: string | null;
-  mimeType?: string | null;
-};
+type SelectedPosterAsset = Pick<
+  ImagePicker.ImagePickerAsset,
+  "fileSize" | "uri" | "fileName" | "mimeType"
+>;
 
 export function BandPerformanceFormScreen() {
   const params = useLocalSearchParams<{ performanceId?: string }>();
@@ -101,7 +89,10 @@ export function BandPerformanceFormScreen() {
   if (activeBandQuery.isLoading || (isEditMode && performanceQuery.isLoading)) {
     return (
       <Screen contentStyle={styles.container}>
-        <AppHeader title={isEditMode ? "공연 수정" : "공연 등록"} style={styles.stateHeader} />
+        <AppHeader
+          title={isEditMode ? "공연 수정" : "공연 등록"}
+          style={styles.stateHeader}
+        />
         <AppState loading title="공연 정보를 준비하는 중이에요" />
       </Screen>
     );
@@ -110,7 +101,10 @@ export function BandPerformanceFormScreen() {
   if (!bandId) {
     return (
       <Screen contentStyle={styles.container}>
-        <AppHeader title={isEditMode ? "공연 수정" : "공연 등록"} style={styles.stateHeader} />
+        <AppHeader
+          title={isEditMode ? "공연 수정" : "공연 등록"}
+          style={styles.stateHeader}
+        />
         <AppState
           title="등록된 밴드를 찾지 못했어요"
           description="밴드 프로필을 먼저 확인해 주세요."
@@ -161,26 +155,17 @@ function PerformanceForm({
   const [performanceDate, setPerformanceDate] = useState(
     initialPerformance?.performanceDate ?? "",
   );
-  const [endDate, setEndDate] = useState(
-    initialPerformance?.performanceDate ?? "",
-  );
-  const [startTime, setStartTime] = useState(
-    initialPerformance?.startTime.slice(0, 5) ?? "",
-  );
+  const [endDate, setEndDate] = useState(initialPerformance?.performanceDate ?? "");
+  const [startTime, setStartTime] = useState(initialPerformance?.startTime.slice(0, 5) ?? "");
   const [region, setRegion] = useState(initialPerformance?.region ?? "");
   const [venue, setVenue] = useState(initialPerformance?.venue ?? "");
-  const [description, setDescription] = useState(
-    initialPerformance?.description ?? "",
+  const [description, setDescription] = useState(initialPerformance?.description ?? "");
+  const [ticketPrice, setTicketPrice] = useState(initialPerformance?.ticketPrice ?? "");
+  const [ticketLink, setTicketLink] = useState(initialPerformance?.ticketLink ?? "");
+  const [posterImageUrl, setPosterImageUrl] = useState(
+    initialPerformance?.posterImageUrl ?? "",
   );
-  const [ticketPrice, setTicketPrice] = useState(
-    initialPerformance?.ticketPrice ?? "",
-  );
-  const [ticketLink, setTicketLink] = useState(
-    initialPerformance?.ticketLink ?? "",
-  );
-  const posterImageUrl = initialPerformance?.posterImageUrl ?? "";
-  const [selectedPoster, setSelectedPoster] =
-    useState<SelectedPosterAsset | null>(null);
+  const [selectedPoster, setSelectedPoster] = useState<SelectedPosterAsset | null>(null);
   const [ageRating, setAgeRating] = useState<PerformanceAgeRating | "">(
     initialPerformance?.ageRating ?? "",
   );
@@ -192,23 +177,24 @@ function PerformanceForm({
   const [showErrors, setShowErrors] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [completedPerformanceId, setCompletedPerformanceId] = useState<
-    number | null
-  >(null);
+  const [completedPerformanceId, setCompletedPerformanceId] = useState<number | null>(null);
   const isSubmitting =
     createPerformance.isPending || updatePerformance.isPending || uploading;
-  const hasStep1Error = [title, genre, region, ageRating, description].some(
-    (value) => !value.trim(),
-  );
-  const hasStep2Error = [performanceDate, startTime, venue, ticketPrice].some(
-    (value) => !value.trim(),
-  );
+  const descriptionTooLong =
+    description.length > DESCRIPTION_LIMIT && description !== initialPerformance?.description;
+  const hasStep1Error =
+    descriptionTooLong ||
+    [title, genre, region, ageRating, description].some((value) => !value.trim());
+  const linkError = !!ticketLink.trim() && !isValidLink(ticketLink);
+  const hasStep2Error =
+    linkError ||
+    [performanceDate, startTime, venue, ticketPrice].some((value) => !value.trim());
   const posterPreviewUrl = selectedPoster?.uri ?? posterImageUrl.trim();
   const titleError = showErrors && !title.trim();
   const genreError = showErrors && !genre.trim();
   const regionError = showErrors && !region.trim();
   const ageRatingError = showErrors && !ageRating;
-  const descriptionError = showErrors && !description.trim();
+  const descriptionError = descriptionTooLong || (showErrors && !description.trim());
   const dateError = showErrors && !performanceDate.trim();
   const timeError = showErrors && !startTime.trim();
   const venueError = showErrors && !venue.trim();
@@ -256,7 +242,12 @@ function PerformanceForm({
 
     const asset = result.assets[0];
 
+    if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) {
+      Alert.alert("공연 포스터", "10MB 이하의 이미지를 선택해주세요.");
+      return;
+    }
     setSelectedPoster({
+      fileSize: asset.fileSize,
       uri: asset.uri,
       fileName: asset.fileName,
       mimeType: asset.mimeType,
@@ -295,9 +286,11 @@ function PerformanceForm({
         venue: venue.trim(),
         description: description.trim(),
         ticketPrice: ticketPrice.trim(),
-        ticketLink: ticketLink.trim() || undefined,
+        ticketLink: ticketLink.trim() || (initialPerformance?.ticketLink ? "" : undefined),
         posterImageUrl:
-          uploadedPosterUrl || posterImageUrl.trim() || undefined,
+          uploadedPosterUrl ||
+          posterImageUrl.trim() ||
+          (initialPerformance?.posterImageUrl ? "" : undefined),
         ageRating,
         tags: tags.length > 0 ? tags : undefined,
       };
@@ -315,9 +308,7 @@ function PerformanceForm({
       );
       onSuccess(result.performanceId);
     } catch (error) {
-      setSubmitError(
-        getApiErrorMessage(error, "저장에 실패했어요. 다시 시도해주세요"),
-      );
+      setSubmitError(getApiErrorMessage(error, "저장에 실패했어요. 다시 시도해주세요"));
     } finally {
       setUploading(false);
     }
@@ -339,9 +330,7 @@ function PerformanceForm({
         <RegisterComplete
           title={isEditMode ? "공연이 수정됐어요" : "공연이 등록됐어요"}
           description={
-            isEditMode
-              ? "변경사항이 저장됐어요"
-              : "팔로워들에게 공연 소식이\n전달됐어요"
+            isEditMode ? "변경사항이 저장됐어요" : "팔로워들에게 공연 소식이\n전달됐어요"
           }
           rows={[
             { label: "공연명", value: title },
@@ -393,42 +382,33 @@ function PerformanceForm({
           {step === 1 ? (
             <>
               <FormField label="공연명" required error={titleError}>
-                <FormInput
-                  tone="secondary"
+                <BandTextInput
                   value={title}
                   placeholder="공연 제목을 입력해주세요"
-                  style={titleError ? styles.inputError : undefined}
+                  error={titleError}
                   onChangeText={setTitle}
                 />
               </FormField>
 
-              <FormField
-                label="장르"
-                required
-                error={genreError}
-                style={styles.genreField}
-              >
-                <SelectField
-                  overlay
+              <FormField label="장르" required error={genreError}>
+                <SessionSelect
+                  title="장르"
+                  labels={BAND_GENRE_LABELS}
                   value={genre}
                   options={GENRE_OPTIONS}
-                  placeholder="장르 선택"
+                  placeholder="장르를 선택하세요"
                   error={genreError}
                   onChange={setGenre}
                 />
               </FormField>
 
-              <FormField
-                label="지역"
-                required
-                error={regionError}
-                style={styles.regionField}
-              >
-                <SelectField
-                  overlay
+              <FormField label="지역" required error={regionError}>
+                <SessionSelect
+                  title="지역"
+                  labels={BAND_REGION_LABELS}
                   value={region}
                   options={REGION_OPTIONS}
-                  placeholder="지역 선택"
+                  placeholder="지역을 선택하세요"
                   error={regionError}
                   onChange={setRegion}
                 />
@@ -445,8 +425,8 @@ function PerformanceForm({
                         ageRating === item.value
                           ? styles.ageButtonSelected
                           : ageRatingError
-                            ? styles.ageButtonError
-                            : styles.ageButtonIdle,
+                          ? styles.ageButtonError
+                          : styles.ageButtonIdle,
                       ]}
                       onPress={() => setAgeRating(item.value)}
                     >
@@ -454,8 +434,7 @@ function PerformanceForm({
                         numberOfLines={1}
                         style={[
                           styles.ageButtonText,
-                          ageRating === item.value &&
-                            styles.ageButtonTextSelected,
+                          ageRating === item.value && styles.ageButtonTextSelected,
                           ageRating !== item.value &&
                             ageRatingError &&
                             styles.ageButtonTextError,
@@ -469,32 +448,35 @@ function PerformanceForm({
               </FormField>
 
               <FormField label="공연 포스터">
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.posterBox}
-                  onPress={() => setIsSourceSheetOpen(true)}
-                >
-                  {posterPreviewUrl ? (
-                    <Image
-                      accessibilityLabel="공연 포스터"
-                      source={{ uri: posterPreviewUrl }}
-                      style={styles.posterPreview}
-                    />
-                  ) : (
-                    <View style={styles.posterPlaceholder}>
-                      <AppIcon name="formAddImage" size={24} />
-                      <Text style={styles.posterPlaceholderText}>
-                        공연 포스터를 업로드해주세요
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
+                <ImageUpload
+                  disabled={isSubmitting}
+                  file={
+                    posterPreviewUrl
+                      ? {
+                          previewUri: posterPreviewUrl,
+                          name: selectedPoster?.fileName || "공연 포스터",
+                          status: selectedPoster?.fileSize
+                            ? (selectedPoster.fileSize / 1024 / 1024).toFixed(1) + "MB"
+                            : undefined,
+                        }
+                      : undefined
+                  }
+                  onPick={() => setIsSourceSheetOpen(true)}
+                  onRemove={() => {
+                    setSelectedPoster(null);
+                    setPosterImageUrl("");
+                  }}
+                />
               </FormField>
 
-              <FormField label="공연 소개" required error={descriptionError}>
-                <DescriptionInput
+              <FormField
+                label="공연 소개"
+                required
+                error={descriptionTooLong ? "300자 이내로 입력해주세요" : descriptionError}
+              >
+                <BandTextArea
                   value={description}
-                  placeholder="공연에 대해 소개해주세요"
+                  placeholder="공연에 대해 소개해주세요 (최대 300자)"
                   error={descriptionError}
                   onChangeText={setDescription}
                 />
@@ -507,51 +489,51 @@ function PerformanceForm({
           ) : (
             <>
               <FormField label="공연 날짜" required error={dateError}>
-                <PickerButton
+                <BandPickerButton
                   value={formatDateRange(performanceDate, endDate)}
                   placeholder="날짜 선택"
-                  icon="formCalendar"
+                  type="date"
+                  open={isDatePickerOpen}
                   error={dateError}
                   onPress={() => setIsDatePickerOpen(true)}
                 />
               </FormField>
 
               <FormField label="공연 시작 시간" required error={timeError}>
-                <PickerButton
+                <BandPickerButton
                   value={startTime}
                   placeholder="시간 선택"
-                  icon="formClock"
+                  open={isTimePickerOpen}
+                  trailing={<AppIcon name="formClock" size={24} />}
                   error={timeError}
                   onPress={() => setIsTimePickerOpen(true)}
                 />
               </FormField>
 
               <FormField label="공연 장소" required error={venueError}>
-                <FormInput
-                  tone="secondary"
+                <BandTextInput
                   value={venue}
                   placeholder="공연 장소를 작성해주세요"
-                  style={venueError ? styles.inputError : undefined}
+                  error={venueError}
                   onChangeText={setVenue}
                 />
               </FormField>
 
               <FormField label="티켓 가격" required error={priceError}>
-                <FormInput
-                  tone="secondary"
+                <BandTextInput
                   value={ticketPrice}
                   placeholder="티켓 가격을 작성해주세요"
-                  style={priceError ? styles.inputError : undefined}
+                  error={priceError}
                   onChangeText={setTicketPrice}
                 />
               </FormField>
 
               <FormField label="티켓 예매 링크 (선택)">
-                <FormInput
-                  tone="secondary"
+                <LinkField
                   value={ticketLink}
                   placeholder="예매 링크 또는 관련 게시글 링크를 첨부해주세요"
-                  autoCapitalize="none"
+                  error={showErrors ? linkError : undefined}
+                  onRemove={() => setTicketLink("")}
                   onChangeText={setTicketLink}
                 />
               </FormField>
@@ -585,7 +567,11 @@ function PerformanceForm({
       <MediaSourceSheet
         open={isSourceSheetOpen}
         onClose={() => setIsSourceSheetOpen(false)}
-        onSelect={(camera) => void pickPoster(camera)}
+        onSelect={(camera) => {
+          void pickPoster(camera).catch(() => {
+            Alert.alert("공연 포스터", "이미지를 불러오지 못했어요. 다시 선택해주세요.");
+          });
+        }}
       />
 
       <DatePickerSheet
@@ -626,50 +612,19 @@ function PerformanceForm({
   );
 }
 
-function PickerButton({
-  value,
-  placeholder,
-  icon,
-  error,
-  onPress,
-}: {
-  value: string;
-  placeholder: string;
-  icon: "formCalendar" | "formClock";
-  error: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      style={[styles.pickerButton, error && styles.inputError]}
-      onPress={onPress}
-    >
-      <Text style={[styles.pickerText, !value && styles.pickerPlaceholder]}>
-        {value || placeholder}
-      </Text>
-      <AppIcon name={icon} size={16} />
-    </Pressable>
-  );
-}
-
 function StepIndicator({ step }: { step: Step }) {
   return (
     <View style={styles.stepWrap}>
       <View style={[styles.stepItem, styles.stepItemFirst]}>
         <AppIcon name={step > 1 ? "formStepDone" : "formStep1"} size={24} />
-        <Text
-          style={[styles.stepLabel, step === 1 && styles.stepLabelActive]}
-        >
+        <Text style={[styles.stepLabel, step === 1 && styles.stepLabelActive]}>
           기본 정보
         </Text>
       </View>
       <View style={[styles.stepLine, step > 1 && styles.stepLineActive]} />
       <View style={styles.stepItem}>
         <AppIcon name={step === 2 ? "formStep2Active" : "formStep2"} size={24} />
-        <Text
-          style={[styles.stepLabel, step === 2 && styles.stepLabelActive]}
-        >
+        <Text style={[styles.stepLabel, step === 2 && styles.stepLabelActive]}>
           일정 & 장소
         </Text>
       </View>
@@ -750,15 +705,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     boxShadow: "0px 0px 8px 0px rgba(0, 0, 0, 0.08)",
   },
-  genreField: {
-    zIndex: 3,
-  },
-  regionField: {
-    zIndex: 2,
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
   ageRow: {
     flexDirection: "row",
     gap: 8,
@@ -791,44 +737,6 @@ const styles = StyleSheet.create({
   },
   ageButtonTextError: {
     color: colors.error,
-  },
-  posterBox: {
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 5,
-    overflow: "hidden",
-    backgroundColor: colors.white,
-  },
-  posterPreview: {
-    width: "100%",
-    height: 128,
-  },
-  posterPlaceholder: {
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 16,
-  },
-  posterPlaceholderText: {
-    ...textStyles.caption2,
-    color: colors.neutral500,
-  },
-  pickerButton: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.neutral400,
-    borderRadius: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 5,
-  },
-  pickerText: {
-    ...textStyles.caption2,
-    flex: 1,
-    color: colors.neutral900,
-  },
-  pickerPlaceholder: {
-    color: colors.neutral500,
   },
   submitArea: {
     gap: 8,
