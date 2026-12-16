@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import { isAxiosError } from "axios";
 import {
   router,
   useLocalSearchParams,
@@ -7,6 +8,7 @@ import {
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -18,6 +20,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type {
   BandMemberItem,
@@ -49,6 +52,7 @@ import {
   textStyles,
 } from "@/shared/constants/theme";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import type {
   LiveReservationCoHostCandidate,
   LiveReservationResponse,
@@ -361,6 +365,7 @@ const getReservationThumbnailUrl = (
   "";
 
 export function LiveCreateScreen() {
+  const insets = useSafeAreaInsets();
   const params =
     useLocalSearchParams<{
       reservationLiveId?: string;
@@ -444,6 +449,7 @@ export function LiveCreateScreen() {
     isUploadingThumbnail,
     setIsUploadingThumbnail,
   ] = useState(false);
+  const submittingRef = useRef(false);
 
   const [
     isMicTestOpen,
@@ -880,6 +886,10 @@ export function LiveCreateScreen() {
 
   const submit =
     async () => {
+      if (submittingRef.current || isPending) {
+        return;
+      }
+
       if (
         !title.trim()
       ) {
@@ -897,6 +907,9 @@ export function LiveCreateScreen() {
         );
         return;
       }
+
+      submittingRef.current = true;
+      let requestStage: "thumbnail" | "create" | "update" = "thumbnail";
 
       try {
         const thumbnailImageUrl =
@@ -919,6 +932,7 @@ export function LiveCreateScreen() {
         };
 
         if (isEdit) {
+          requestStage = "update";
           await updateReservationMutation.mutateAsync(
             {
               liveId:
@@ -955,13 +969,22 @@ export function LiveCreateScreen() {
           return;
         }
 
+        // 웹 라이브 생성 요청과 동일하게 비어 있는 선택 필드는 전송하지 않는다.
+        // 일부 서버 검증은 null과 필드 생략을 다르게 처리한다.
+        const createPayload = {
+          title: payload.title,
+          ...(payload.description ? { description: payload.description } : {}),
+          ...(payload.thumbnailImageUrl
+            ? { thumbnailImageUrl: payload.thumbnailImageUrl, thumbnailUrl: payload.thumbnailImageUrl }
+            : {}),
+          ...(payload.scheduledAt ? { scheduledAt: payload.scheduledAt } : {}),
+          coHost: getSubmitCoHostIds(),
+        };
+
+        requestStage = "create";
         const result =
           await createMutation.mutateAsync(
-            {
-              ...payload,
-              coHost:
-                getSubmitCoHostIds(),
-            },
+            createPayload,
           );
 
         if (
@@ -985,20 +1008,53 @@ export function LiveCreateScreen() {
           result.liveId ??
           result.audioStreamId;
 
+        if (!Number.isFinite(liveId) || liveId <= 0) {
+          throw new Error("라이브 생성 응답에 라이브 ID가 없어요.");
+        }
+
         router.replace(
           `/band/live/room/${liveId}` as Parameters<
             typeof router.replace
           >[0],
         );
-      } catch {
+      } catch (error) {
+        if (__DEV__) {
+          console.warn("[live-create] request failed", {
+            stage: requestStage,
+            endpoint: requestStage === "thumbnail" ? "/media/presigned-url or upload" : "/lives",
+            status: isAxiosError(error) ? error.response?.status : undefined,
+            code: isAxiosError<{ code?: string }>(error) ? error.response?.data?.code : undefined,
+          });
+        }
+
+        const fallbackMessage = isEdit
+          ? "라이브 예약을 수정하지 못했어요."
+          : mode === "reserve"
+            ? "라이브를 예약하지 못했어요."
+            : "라이브를 시작하지 못했어요.";
+        const detail = getApiErrorMessage(error, fallbackMessage).trim() || fallbackMessage;
+        const responseCode = isAxiosError<{ code?: string }>(error)
+          ? error.response?.data?.code
+          : undefined;
+        const responseStatus = isAxiosError(error)
+          ? error.response?.status
+          : undefined;
+        const diagnosticCode = responseCode || responseStatus;
+        const message = detail !== fallbackMessage
+          ? detail
+          : requestStage === "thumbnail"
+            ? `썸네일 업로드에 실패했어요.${diagnosticCode ? ` (${diagnosticCode})` : ""}`
+            : isAxiosError(error) && !error.response
+              ? "네트워크 연결을 확인한 뒤 다시 시도해 주세요."
+              : error instanceof Error && error.message === "라이브 생성 응답에 라이브 ID가 없어요."
+                ? error.message
+                : `${fallbackMessage}${diagnosticCode ? ` (${diagnosticCode})` : ""}`;
         Alert.alert(
           "라이브",
-          isEdit
-            ? "라이브 예약을 수정하지 못했어요."
-            : mode === "reserve"
-              ? "라이브를 예약하지 못했어요."
-              : "라이브를 시작하지 못했어요.",
+          message,
         );
+      } finally {
+        submittingRef.current = false;
       }
     };
 
@@ -1105,9 +1161,7 @@ export function LiveCreateScreen() {
   return (
     <Screen
       edges={["top"]}
-      contentStyle={
-        styles.container
-      }
+      contentStyle={styles.container}
     >
       <AppHeader
         title={titleText}
@@ -1123,9 +1177,7 @@ export function LiveCreateScreen() {
       />
 
       <View
-        style={
-          styles.content
-        }
+        style={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 20) }]}
       >
         <View
           style={
@@ -1151,7 +1203,7 @@ export function LiveCreateScreen() {
                 "instant"
               }
               title="지금 바로 시작"
-              description="즉시 라이브를 시작합니다"
+              description={"즉시\n라이브를 시작합니다"}
               disabled={isEdit}
               onPress={() =>
                 setMode(
@@ -1183,14 +1235,6 @@ export function LiveCreateScreen() {
             styles.formCard
           }
         >
-          <Text
-            style={
-              styles.cardTitle
-            }
-          >
-            라이브 정보
-          </Text>
-
           <View
             style={
               styles.fields
@@ -1245,22 +1289,18 @@ export function LiveCreateScreen() {
                 <TextInput
                   value={description}
                   multiline
-                  maxLength={100}
+                  maxLength={50}
                   textAlignVertical="top"
-                  placeholder="라이브에 대해 소개해주세요 (선택)"
+                  placeholder="라이브에 대해 소개해주세요 (최대 50자)"
                   placeholderTextColor={colors.neutral500}
                   style={styles.textArea}
                   onChangeText={setDescription}
                 />
-                <Text style={styles.descriptionCount}>{description.length}/100</Text>
+                <Text style={styles.descriptionCount}>{description.length}/50</Text>
               </View>
             </View>
 
-            <View
-              style={
-                styles.thumbnailRow
-              }
-            >
+            <View style={styles.thumbnailRow}>
               <Text
                 style={
                   styles.thumbnailLabel
@@ -1271,54 +1311,28 @@ export function LiveCreateScreen() {
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="썸네일 이미지 추가"
-                style={
-                  styles.thumbnailButton
-                }
-                onPress={() =>
-                  void pickThumbnail()
-                }
+                accessibilityLabel="썸네일 이미지 선택"
+                style={[styles.thumbnailField, thumbnailPreviewUrl && styles.thumbnailFieldSelected]}
+                onPress={() => void pickThumbnail()}
               >
                 {thumbnailPreviewUrl ? (
-                  <Image
-                    source={{
-                      uri:
-                        thumbnailPreviewUrl,
-                    }}
-                    contentFit="cover"
-                    style={
-                      styles.thumbnailImage
-                    }
-                  />
+                  <>
+                    <Image source={{ uri: thumbnailPreviewUrl }} contentFit="cover" style={styles.thumbnailImage} />
+                    <View style={styles.thumbnailSelectedText}>
+                      <Text numberOfLines={1} style={styles.thumbnailFileName}>
+                        {thumbnailAsset?.fileName || thumbnailPreviewUrl.split("/").pop()?.split("?")[0] || "선택한 이미지"}
+                      </Text>
+                      <Text style={styles.thumbnailSelectedHint}>이미지를 누르면{"\n"}변경할 수 있어요</Text>
+                    </View>
+                  </>
                 ) : (
-                  <AppIcon
-                    name="formAddImage"
-                    size={24}
-                  />
+                  <>
+                    <AppIcon name="formAddImage" size={24} />
+                    <Text style={styles.thumbnailDescription}>라이브를 대표할 이미지에요</Text>
+                    <Text style={styles.thumbnailHint}>권장 사이즈 16:9 (1280*720)</Text>
+                  </>
                 )}
               </Pressable>
-
-              <View
-                style={
-                  styles.thumbnailDescriptionWrap
-                }
-              >
-                <Text
-                  style={
-                    styles.thumbnailDescription
-                  }
-                >
-                  라이브를 대표할 이미지에요.
-                </Text>
-
-                <Text
-                  style={
-                    styles.thumbnailHint
-                  }
-                >
-                  권장 사이즈 16:9 (1280*720)
-                </Text>
-              </View>
             </View>
           </View>
         </View>
@@ -1731,22 +1745,22 @@ const styles =
     },
 
     cardTitle: {
-      ...textStyles.body1,
+      ...textStyles.body6,
       color:
         colors.neutral900,
     },
 
     choiceList: {
       flexDirection: "row",
-      gap: 20,
+      gap: 9,
     },
 
     choiceCard: {
       flex: 1,
-      minHeight: 60,
+      minHeight: 64,
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 12,
+      gap: 8,
       borderWidth: 1,
       borderColor:
         colors.neutral400,
@@ -1755,7 +1769,7 @@ const styles =
       backgroundColor:
         colors.white,
       paddingHorizontal: 12,
-      paddingVertical: 12,
+      paddingVertical: 9,
     },
 
     submitButtonPressed: {
@@ -1764,14 +1778,14 @@ const styles =
 
     choiceCardSelected: {
       borderColor:
-        colors.secondary300,
+        colors.secondary200,
       backgroundColor:
         CHOICE_SELECTED_BACKGROUND,
     },
 
     radio: {
-      width: 12,
-      height: 12,
+      width: 15,
+      height: 15,
       marginTop: 3,
     },
 
@@ -1782,9 +1796,9 @@ const styles =
     },
 
     choiceTitle: {
-      ...textStyles.caption3,
+      ...textStyles.body6,
       color:
-        colors.neutral600,
+        colors.neutral500,
     },
 
     choiceTitleSelected: {
@@ -1793,9 +1807,11 @@ const styles =
     },
 
     choiceDescription: {
-      ...textStyles.caption4,
+      fontSize: 10,
+      fontWeight: "500",
+      lineHeight: 10,
       color:
-        colors.neutral400,
+        colors.neutral500,
     },
 
     choiceDescriptionSelected: {
@@ -1853,7 +1869,7 @@ const styles =
     },
 
     fields: {
-      gap: 16,
+      gap: 12,
     },
 
     fieldRow: {
@@ -1911,54 +1927,70 @@ const styles =
     },
 
     thumbnailRow: {
-      minHeight: 56,
-      flexDirection: "row",
-      alignItems: "flex-start",
+      gap: 8,
     },
 
     thumbnailLabel: {
-      ...textStyles.caption3,
-      width: 76,
+      ...textStyles.body6,
       color:
         colors.neutral900,
     },
 
-    thumbnailButton: {
-      width: 56,
-      height: 56,
+    thumbnailField: {
+      width: "100%",
+      height: 120,
       alignItems: "center",
       justifyContent: "center",
-      overflow: "hidden",
+      gap: 6,
       borderWidth: 1,
       borderColor:
         colors.neutral400,
-      borderRadius: 5,
+      borderRadius: 8,
       backgroundColor:
-        colors.neutral100,
+        colors.white,
+    },
+
+    thumbnailFieldSelected: {
+      flexDirection: "row",
+      justifyContent: "flex-start",
+      gap: 16,
+      borderWidth: 0,
     },
 
     thumbnailImage: {
-      width: "100%",
-      height: "100%",
+      width: 160,
+      height: 90,
+      borderRadius: 8,
     },
 
-    thumbnailDescriptionWrap: {
+    thumbnailSelectedText: {
       flex: 1,
       minWidth: 0,
-      marginLeft: 10,
+      gap: 6,
+    },
+
+    thumbnailFileName: {
+      ...textStyles.body2,
+      color: colors.neutral700,
+    },
+
+    thumbnailSelectedHint: {
+      ...textStyles.caption2,
+      color: colors.neutral500,
     },
 
     thumbnailDescription: {
-      ...textStyles.caption2,
+      ...textStyles.caption3,
       color:
         colors.neutral500,
     },
 
     thumbnailHint: {
-      ...textStyles.caption4,
+      fontSize: 11,
+      fontWeight: "500",
+      lineHeight: 12,
       color:
         colors.neutral500,
-      marginTop: 18,
     },
 
     micTestCard: {

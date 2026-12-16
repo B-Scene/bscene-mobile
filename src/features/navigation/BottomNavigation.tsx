@@ -161,7 +161,7 @@ export function BottomNavigation({
   const isFanMode = mode === "fan";
   const paddingBottom = Math.max(insets.bottom, isFanMode ? FAN_TAB_CONTENT_BOTTOM : 10);
 
-  if (pathname === "/fan/explore/search") return null;
+  if (pathname === "/fan/explore/search" || pathname === "/band/live/create") return null;
 
   if (
     !ignoreHiddenRoutes &&
