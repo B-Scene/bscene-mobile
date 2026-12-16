@@ -1,4 +1,9 @@
-import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { isAxiosError } from "axios";
+import {
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+} from "expo-audio";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -30,6 +35,12 @@ import { AppState } from "@/shared/components/AppState";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
+import { logLiveDiagnostic } from "@/shared/utils/liveDiagnostics";
+import {
+  createReplayPlaylistHeaders,
+  hasUrlAuthorization,
+  sanitizeMediaUrlForLog,
+} from "@/shared/utils/liveMediaAuth";
 import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 
@@ -59,6 +70,20 @@ const formatTime = (totalSeconds: number) => {
 
 const goToReplayList = () => router.replace("/fan/live/replays" as Href);
 
+// 음원 불러오기가 이 시간 안에 끝나지 않으면 실패로 안내한다.
+const REPLAY_LOAD_TIMEOUT_MS = 15_000;
+
+// GET /lives/{liveId}/replay 실패 안내 (LIVE404_3: 업로드된 세그먼트가 아직 없거나 만료)
+const getReplayQueryErrorTitle = (error: unknown) => {
+  const code = isAxiosError<{ code?: string }>(error)
+    ? error.response?.data?.code
+    : undefined;
+
+  return code === "LIVE404_3"
+    ? "다시보기를 준비 중이거나 보관 기간이 지났어요"
+    : "다시보기를 불러오지 못했어요";
+};
+
 export function FanLiveReplayScreen() {
   const params = useLocalSearchParams<{ liveId?: string }>();
   const liveId = parseId(params.liveId);
@@ -69,6 +94,7 @@ export function FanLiveReplayScreen() {
   const audioPlayer = useAudioPlayer(null);
   const status = useAudioPlayerStatus(audioPlayer);
   const [playbackError, setPlaybackError] = useState("");
+  const [isLoadTimedOut, setIsLoadTimedOut] = useState(false);
   const [dragSeconds, setDragSeconds] = useState<number | null>(null);
   const [trackWidth, setTrackWidth] = useState(0);
   const replayGuide = useLiveReplayGuide(Boolean(replay), isDesignPreview);
@@ -86,9 +112,30 @@ export function FanLiveReplayScreen() {
 
         if (!token) throw new Error("로그인이 필요합니다.");
 
+        // iOS 무음 스위치가 켜져 있어도 다시보기 소리가 나도록 한다.
+        await setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
+          interruptionMode: "doNotMix",
+          shouldPlayInBackground: false,
+        }).catch(() => {});
+
+        if (!active) return;
+
+        const uri = resolveLiveMediaUrl(replay.playbackUrl);
+
+        logLiveDiagnostic("replay.load", {
+          url: sanitizeMediaUrlForLog(uri),
+          signed: hasUrlAuthorization(uri),
+        });
+
+        // 플레이리스트(/api/lives/{id}/replay/playlist)는 인증이 필요하지만, 안의 세그먼트는 S3 서명 URL 이다.
+        // Authorization 헤더는 세그먼트 요청에도 붙어 S3 가 거부하므로 쿠키(access_token)로 인증한다.
         audioPlayer.replace({
-          uri: resolveLiveMediaUrl(replay.playbackUrl),
-          headers: { Authorization: `Bearer ${token}` },
+          uri,
+          headers: hasUrlAuthorization(uri)
+            ? undefined
+            : createReplayPlaylistHeaders(token),
         });
       } catch (error) {
         if (!active) return;
@@ -109,6 +156,29 @@ export function FanLiveReplayScreen() {
     };
   }, [audioPlayer, replay?.playbackUrl]);
 
+  const isReplayLoaded = status.isLoaded;
+
+  useEffect(() => {
+    if (!replay?.playbackUrl || isReplayLoaded || isDesignPreview) return;
+
+    const timer = setTimeout(() => {
+      logLiveDiagnostic("replay.load-timeout", {
+        isBuffering: audioPlayer.isBuffering,
+      });
+
+      setIsLoadTimedOut(true);
+    }, REPLAY_LOAD_TIMEOUT_MS);
+
+    return () => clearTimeout(timer);
+  }, [audioPlayer, isDesignPreview, isReplayLoaded, replay?.playbackUrl]);
+
+  // 늦게라도 음원이 로드되면 시간 초과 안내는 보이지 않는다.
+  const visibleError =
+    playbackError ||
+    (isLoadTimedOut && !isReplayLoaded
+      ? "다시보기 음원을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      : "");
+
   if (!isDesignPreview && query.isLoading) {
     return (
       <Screen contentStyle={styles.stateContainer}>
@@ -127,7 +197,11 @@ export function FanLiveReplayScreen() {
           onBack={goToReplayList}
         />
         <AppState
-          title="다시보기를 불러오지 못했어요"
+          title={
+            query.isError
+              ? getReplayQueryErrorTitle(query.error)
+              : "다시보기를 불러오지 못했어요"
+          }
           actionLabel={query.isError ? "다시 시도" : "목록으로"}
           onAction={() => {
             if (query.isError) {
@@ -213,8 +287,8 @@ export function FanLiveReplayScreen() {
         </Pressable>
       </View>
 
-      {playbackError ? (
-        <Text style={styles.error}>{playbackError}</Text>
+      {visibleError ? (
+        <Text style={styles.error}>{visibleError}</Text>
       ) : null}
 
       <View style={styles.hero}>

@@ -223,7 +223,8 @@ export interface EnterLiveResponse {
     | string
     | null;
 
-  playback: LivePlayback;
+  // 청취자는 믹서 출력(HLS)이 준비되기 전(isLive=false)에 입장하면 서버가 null 을 준다.
+  playback: LivePlayback | null;
 
   monitorPlaybackUrl?:
     | string

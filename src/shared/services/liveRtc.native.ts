@@ -2,6 +2,11 @@ import type { RTCPeerConnection as RTCPeerConnectionType } from "react-native-we
 import { NativeModules } from "react-native";
 
 import { resolveLiveMediaUrl } from "@/api/live/live";
+import { logLiveDiagnostic } from "@/shared/utils/liveDiagnostics";
+import {
+  createLiveMediaAuthorization,
+  sanitizeMediaUrlForLog,
+} from "@/shared/utils/liveMediaAuth";
 import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
 
 type WebRtcModule = typeof import("react-native-webrtc");
@@ -38,53 +43,38 @@ const loadWebRtcModule = async (): Promise<WebRtcModule> => {
   }
 };
 
-const BASE64 =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+/** 실패 구간을 구분하기 위한 단계 코드. 화면 안내 문구에 함께 노출해 QA 시 구간을 특정한다. */
+export type LiveRtcStage =
+  | "mic"
+  | "offer"
+  | "signaling"
+  | "ice";
 
-const base64EncodeAscii = (value: string) => {
-  let output = "";
-  let index = 0;
+export class LiveRtcError extends Error {
+  stage: LiveRtcStage;
 
-  while (index < value.length) {
-    const chr1 = value.charCodeAt(index++);
+  status?: number;
 
-    const chr2 = value.charCodeAt(index++);
-
-    const chr3 = value.charCodeAt(index++);
-
-    const enc1 = chr1 >> 2;
-
-    const enc2 = ((chr1 & 3) << 4) | (chr2 >> 4);
-
-    let enc3 = ((chr2 & 15) << 2) | (chr3 >> 6);
-
-    let enc4 = chr3 & 63;
-
-    if (Number.isNaN(chr2)) {
-      enc3 = 64;
-      enc4 = 64;
-    } else if (Number.isNaN(chr3)) {
-      enc4 = 64;
-    }
-
-    output +=
-      BASE64.charAt(enc1) +
-      BASE64.charAt(enc2) +
-      BASE64.charAt(enc3) +
-      BASE64.charAt(enc4);
+  constructor(
+    stage: LiveRtcStage,
+    message: string,
+    status?: number,
+  ) {
+    super(message);
+    this.name = "LiveRtcError";
+    this.stage = stage;
+    this.status = status;
   }
-
-  return output;
-};
+}
 
 const getRtcAuthorization = async () => {
   const token = await secureTokenStorage.getAccessToken();
 
   if (!token) {
-    throw new Error("로그인이 필요합니다.");
+    throw new LiveRtcError("signaling", "로그인이 필요합니다.");
   }
 
-  return `Basic ${base64EncodeAscii(`bscene:${token}`)}`;
+  return createLiveMediaAuthorization(token);
 };
 
 const waitForIceGatheringComplete = (peer: RTCPeerConnectionType) => {
@@ -109,37 +99,142 @@ const waitForIceGatheringComplete = (peer: RTCPeerConnectionType) => {
   });
 };
 
+const ICE_CONNECT_TIMEOUT_MS = 10_000;
+
+// SDP 교환만으로는 실제 미디어 경로가 열렸는지 알 수 없어 ICE/DTLS 연결 완료까지 기다린다.
+const waitForPeerConnected = (peer: RTCPeerConnectionType) =>
+  new Promise<void>((resolve, reject) => {
+    if (peer.connectionState === "connected") {
+      resolve();
+
+      return;
+    }
+
+    const cleanup = () => {
+      clearTimeout(timeout);
+      peer.onconnectionstatechange = null;
+    };
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(
+        new LiveRtcError(
+          "ice",
+          `미디어 서버와 오디오 연결(ICE)이 완료되지 않았어요. (상태: ${peer.connectionState}/${peer.iceConnectionState})`,
+        ),
+      );
+    }, ICE_CONNECT_TIMEOUT_MS);
+
+    peer.onconnectionstatechange = () => {
+      if (peer.connectionState === "connected") {
+        cleanup();
+        resolve();
+      } else if (peer.connectionState === "failed") {
+        cleanup();
+        reject(
+          new LiveRtcError(
+            "ice",
+            "미디어 서버와 오디오 연결(ICE)에 실패했어요.",
+          ),
+        );
+      }
+    };
+  });
+
+// WHIP Location 은 nginx 가 /rtc/... 로 바꿔 준다. 그 외 상대 경로면 송출 URL 의 origin 기준으로 해석한다.
+const resolveSessionUrl = (
+  location: string | null,
+  requestUrl: string,
+) => {
+  if (!location) {
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(location) || location.startsWith("/rtc/")) {
+    return resolveLiveMediaUrl(location);
+  }
+
+  const origin = requestUrl.match(/^https?:\/\/[^/]+/i)?.[0];
+
+  return origin && location.startsWith("/")
+    ? `${origin}${location}`
+    : resolveLiveMediaUrl(location);
+};
+
 const createRtcSession = async ({
+  kind,
   url,
   sdpOffer,
 }: {
+  kind: "WHIP" | "WHEP";
   url: string;
   sdpOffer: string;
 }) => {
   const authorization = await getRtcAuthorization();
+  const requestUrl = resolveLiveMediaUrl(url);
 
-  const response = await fetch(resolveLiveMediaUrl(url), {
-    method: "POST",
+  let response: Response;
 
-    headers: {
-      Authorization: authorization,
+  try {
+    response = await fetch(requestUrl, {
+      method: "POST",
 
-      "Content-Type": "application/sdp",
+      headers: {
+        Authorization: authorization,
 
-      Accept: "application/sdp",
-    },
+        "Content-Type": "application/sdp",
 
-    body: sdpOffer,
+        Accept: "application/sdp",
+      },
+
+      body: sdpOffer,
+    });
+  } catch {
+    logLiveDiagnostic("rtc.signaling.network", {
+      kind,
+      url: sanitizeMediaUrlForLog(requestUrl),
+    });
+
+    throw new LiveRtcError(
+      "signaling",
+      `${kind} 서버에 연결하지 못했어요. 네트워크를 확인해 주세요.`,
+    );
+  }
+
+  logLiveDiagnostic("rtc.signaling.response", {
+    kind,
+    status: response.status,
+    url: sanitizeMediaUrlForLog(requestUrl),
   });
 
   if (!response.ok) {
-    throw new Error(`RTC 연결에 실패했어요. (${response.status})`);
+    const reason =
+      response.status === 401
+        ? "인증 실패"
+        : response.status === 403
+          ? "송출 권한 없음 또는 방송 상태 아님"
+          : response.status === 404
+            ? "송출 경로 없음"
+            : "서버 오류";
+
+    throw new LiveRtcError(
+      "signaling",
+      `${kind} 연결에 실패했어요. (${response.status} ${reason})`,
+      response.status,
+    );
   }
 
   const sdpAnswer = await response.text();
 
-  const sessionUrl =
-    response.headers.get("Location") ?? response.headers.get("location");
+  const sessionUrl = resolveSessionUrl(
+    response.headers.get("Location") ?? response.headers.get("location"),
+    requestUrl,
+  );
+
+  if (!sessionUrl) {
+    // 세션 정리(DELETE)를 못 할 뿐 송출 자체는 가능하므로 진단 로그만 남긴다.
+    logLiveDiagnostic("rtc.signaling.no-location", { kind });
+  }
 
   return {
     sdpAnswer,
@@ -157,7 +252,7 @@ const deleteRtcSession = async (
   }
 
   try {
-    await fetch(resolveLiveMediaUrl(sessionUrl), {
+    await fetch(sessionUrl, {
       method: "DELETE",
 
       headers: {
@@ -199,6 +294,11 @@ const watchConnection = (
     disposed = true;
 
     clearDisconnectTimer();
+
+    logLiveDiagnostic("rtc.connection.lost", {
+      connectionState: peer.connectionState,
+      iceConnectionState: peer.iceConnectionState,
+    });
 
     onConnectionLost?.();
   };
@@ -244,6 +344,60 @@ const watchConnection = (
   };
 };
 
+/** 송출 진단값. 서버로 실제 오디오 패킷이 나가는지, 마이크 입력이 있는지 확인한다. */
+export type LiveRtcSendStats = {
+  connectionState: string;
+  iceConnectionState: string;
+  trackEnabled: boolean | null;
+  packetsSent: number | null;
+  bytesSent: number | null;
+  /** 마이크 입력 누적 에너지. 값이 계속 0 이면 마이크 입력이 들어오지 않는 상태다. */
+  totalAudioEnergy: number | null;
+  audioLevel: number | null;
+};
+
+type StatsEntry = Record<string, unknown> & { type?: string; kind?: string };
+
+const toNumber = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const collectSendStats = async (
+  peer: RTCPeerConnectionType,
+  trackEnabled: boolean | null,
+): Promise<LiveRtcSendStats> => {
+  const result: LiveRtcSendStats = {
+    connectionState: String(peer.connectionState),
+    iceConnectionState: String(peer.iceConnectionState),
+    trackEnabled,
+    packetsSent: null,
+    bytesSent: null,
+    totalAudioEnergy: null,
+    audioLevel: null,
+  };
+
+  try {
+    const report = (await peer.getStats()) as unknown as {
+      forEach: (callback: (entry: StatsEntry) => void) => void;
+    };
+
+    report.forEach((entry) => {
+      if (entry.type === "outbound-rtp" && entry.kind === "audio") {
+        result.packetsSent = toNumber(entry.packetsSent);
+        result.bytesSent = toNumber(entry.bytesSent);
+      }
+
+      if (entry.type === "media-source" && entry.kind === "audio") {
+        result.totalAudioEnergy = toNumber(entry.totalAudioEnergy);
+        result.audioLevel = toNumber(entry.audioLevel);
+      }
+    });
+  } catch {
+    // 통계를 못 얻어도 송출에는 영향이 없다.
+  }
+
+  return result;
+};
+
 export type LiveRtcHandle = {
   peerConnection: RTCPeerConnectionType;
 
@@ -252,6 +406,9 @@ export type LiveRtcHandle = {
   setMicEnabled: (enabled: boolean) => void;
 
   setPlaybackEnabled: (enabled: boolean) => void;
+
+  /** 송출 통계(WHIP 전용). 수신(WHEP) 핸들은 null 을 돌려준다. */
+  getSendStats: () => Promise<LiveRtcSendStats | null>;
 };
 
 export const startWhipBroadcast = async (
@@ -260,6 +417,9 @@ export const startWhipBroadcast = async (
 ): Promise<LiveRtcHandle> => {
   const { mediaDevices, RTCPeerConnection } = await loadWebRtcModule();
 
+  logLiveDiagnostic("rtc.whip.start", { url: sanitizeMediaUrlForLog(whipUrl) });
+
+  // 권한 거부 오류(NotAllowedError 등)는 그대로 올려 화면에서 권한 안내를 하게 한다.
   const stream = await mediaDevices.getUserMedia({
     audio: true,
     video: false,
@@ -267,36 +427,66 @@ export const startWhipBroadcast = async (
 
   const peer = new RTCPeerConnection();
 
+  const cleanupOnError = () => {
+    stream.getTracks().forEach((track) => track.stop());
+
+    peer.close();
+  };
+
+  // 서버(믹서)는 마이크 OFF 도 "무음 송출"로 간주하므로 트랙은 유지하고 enabled 만 끈다.
   stream.getTracks().forEach((track) => {
     track.enabled = false;
 
     peer.addTrack(track, stream);
   });
 
-  const offer = await peer.createOffer();
+  let sessionUrl: string | null = null;
+  let authorization = "";
 
-  await peer.setLocalDescription(offer);
+  try {
+    const offer = await peer.createOffer();
 
-  await waitForIceGatheringComplete(peer);
+    await peer.setLocalDescription(offer);
 
-  const sdpOffer = peer.localDescription?.sdp;
+    await waitForIceGatheringComplete(peer);
 
-  if (!sdpOffer) {
-    stream.getTracks().forEach((track) => track.stop());
+    const sdpOffer = peer.localDescription?.sdp;
 
-    peer.close();
+    if (!sdpOffer) {
+      throw new LiveRtcError("offer", "WHIP SDP Offer 생성에 실패했어요.");
+    }
 
-    throw new Error("WHIP SDP Offer 생성에 실패했어요.");
+    const session = await createRtcSession({
+      kind: "WHIP",
+      url: whipUrl,
+      sdpOffer,
+    });
+
+    sessionUrl = session.sessionUrl;
+    authorization = session.authorization;
+
+    await peer.setRemoteDescription({
+      type: "answer",
+      sdp: session.sdpAnswer,
+    });
+
+    await waitForPeerConnected(peer);
+  } catch (error) {
+    logLiveDiagnostic("rtc.whip.failed", {
+      stage: error instanceof LiveRtcError ? error.stage : "unknown",
+      connectionState: peer.connectionState,
+      iceConnectionState: peer.iceConnectionState,
+    });
+
+    cleanupOnError();
+
+    await deleteRtcSession(sessionUrl, authorization);
+
+    throw error;
   }
 
-  const { sdpAnswer, sessionUrl, authorization } = await createRtcSession({
-    url: whipUrl,
-    sdpOffer,
-  });
-
-  await peer.setRemoteDescription({
-    type: "answer",
-    sdp: sdpAnswer,
+  logLiveDiagnostic("rtc.whip.connected", {
+    audioTracks: stream.getAudioTracks().length,
   });
 
   const stopWatching = watchConnection(peer, options.onConnectionLost);
@@ -318,9 +508,17 @@ export const startWhipBroadcast = async (
       stream.getAudioTracks().forEach((track) => {
         track.enabled = enabled;
       });
+
+      logLiveDiagnostic("rtc.whip.mic", { enabled });
     },
 
     setPlaybackEnabled: () => {},
+
+    getSendStats: () =>
+      collectSendStats(
+        peer,
+        stream.getAudioTracks()[0]?.enabled ?? null,
+      ),
   };
 };
 
@@ -336,29 +534,42 @@ export const startWhepPlayback = async (
     direction: "recvonly",
   });
 
-  const offer = await peer.createOffer();
+  let sessionUrl: string | null = null;
+  let authorization = "";
 
-  await peer.setLocalDescription(offer);
+  try {
+    const offer = await peer.createOffer();
 
-  await waitForIceGatheringComplete(peer);
+    await peer.setLocalDescription(offer);
 
-  const sdpOffer = peer.localDescription?.sdp;
+    await waitForIceGatheringComplete(peer);
 
-  if (!sdpOffer) {
+    const sdpOffer = peer.localDescription?.sdp;
+
+    if (!sdpOffer) {
+      throw new LiveRtcError("offer", "WHEP SDP Offer 생성에 실패했어요.");
+    }
+
+    const session = await createRtcSession({
+      kind: "WHEP",
+      url: whepUrl,
+      sdpOffer,
+    });
+
+    sessionUrl = session.sessionUrl;
+    authorization = session.authorization;
+
+    await peer.setRemoteDescription({
+      type: "answer",
+      sdp: session.sdpAnswer,
+    });
+  } catch (error) {
     peer.close();
 
-    throw new Error("WHEP SDP Offer 생성에 실패했어요.");
+    await deleteRtcSession(sessionUrl, authorization);
+
+    throw error;
   }
-
-  const { sdpAnswer, sessionUrl, authorization } = await createRtcSession({
-    url: whepUrl,
-    sdpOffer,
-  });
-
-  await peer.setRemoteDescription({
-    type: "answer",
-    sdp: sdpAnswer,
-  });
 
   const stopWatching = watchConnection(peer, options.onConnectionLost);
 
@@ -382,5 +593,7 @@ export const startWhepPlayback = async (
         }
       });
     },
+
+    getSendStats: async () => null,
   };
 };
