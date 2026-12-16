@@ -1,7 +1,12 @@
+import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BandTextInput } from "@/shared/components/band/BandFields";
+import { AppButton } from "@/shared/components/AppButton";
+import { BandPickerButton, BandTextInput } from "@/shared/components/band/BandFields";
+import { CheckboxOption } from "@/shared/components/band/BandOptions";
+import { bandType } from "@/shared/components/band/typography";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
@@ -59,6 +64,130 @@ export function TagInput({
         </View>
       ) : null}
     </View>
+  );
+}
+
+type SelectOption<T extends string> = { value: T; label: string };
+
+function SelectSheetBody<T extends string>({
+  title,
+  options,
+  value,
+  onApply,
+  onClose,
+}: {
+  title: string;
+  options: readonly SelectOption<T>[];
+  value: T | "";
+  onApply: (value: T) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [draft, setDraft] = useState<T | "">(value);
+
+  return (
+    <View style={[styles.selectSheet, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}>
+      <View style={styles.selectHandle} />
+      <View style={styles.selectHeader}>
+        <Text style={styles.selectTitle}>{title}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title} 선택 닫기`}
+          hitSlop={10}
+          onPress={onClose}
+        >
+          <Image
+            source={require("@/assets/images/band/session/sheet-close.svg")}
+            contentFit="contain"
+            style={styles.selectClose}
+          />
+        </Pressable>
+      </View>
+
+      <ScrollView style={styles.selectScroll} contentContainerStyle={styles.selectOptions}>
+        {options.map((option) => (
+          <View key={option.value} style={styles.selectCell}>
+            <CheckboxOption
+              label={option.label}
+              selected={draft === option.value}
+              onPress={() => setDraft(option.value)}
+            />
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={styles.selectActions}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.selectReset}
+          onPress={() => setDraft("")}
+        >
+          <Text style={styles.selectResetText}>초기화</Text>
+        </Pressable>
+        <AppButton
+          variant="band"
+          label="선택 완료"
+          disabled={!draft}
+          style={styles.selectApply}
+          onPress={() => {
+            if (draft) onApply(draft);
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Figma Text Field(Type=Select): 탭하면 바텀시트에서 하나를 고른다. */
+export function BandSelectField<T extends string>({
+  title,
+  value,
+  options,
+  placeholder,
+  error,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  value: T | "";
+  options: readonly SelectOption<T>[];
+  placeholder: string;
+  error?: boolean;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+
+  return (
+    <>
+      <BandPickerButton
+        label={title}
+        value={selectedLabel}
+        placeholder={placeholder}
+        error={error}
+        disabled={disabled}
+        open={open}
+        onPress={() => setOpen(true)}
+      />
+      <BottomSheetModal
+        open={open}
+        closeLabel={`${title} 선택 닫기`}
+        onClose={() => setOpen(false)}
+      >
+        <SelectSheetBody
+          key={String(open) + value}
+          title={title}
+          options={options}
+          value={value}
+          onClose={() => setOpen(false)}
+          onApply={(next) => {
+            onChange(next);
+            setOpen(false);
+          }}
+        />
+      </BottomSheetModal>
+    </>
   );
 }
 
@@ -160,6 +289,46 @@ export function RegisterComplete({
 }
 
 const styles = StyleSheet.create({
+  selectSheet: {
+    flexShrink: 1,
+    gap: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  selectHandle: {
+    width: 36,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 2,
+    backgroundColor: colors.neutral400,
+  },
+  selectHeader: {
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  selectTitle: { ...bandType.button, color: colors.neutral900 },
+  selectClose: { width: 24, height: 24 },
+  selectScroll: { marginHorizontal: -4, flexGrow: 0 },
+  selectOptions: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
+  selectCell: { width: "50%", height: 44, paddingHorizontal: 4 },
+  selectActions: { flexDirection: "row", gap: 8, paddingTop: 12 },
+  selectReset: {
+    width: 96,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+  },
+  selectResetText: { ...textStyles.label2, color: colors.neutral600 },
+  selectApply: { flex: 1 },
   tags: {
     gap: 10,
   },

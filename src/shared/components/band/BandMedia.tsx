@@ -62,8 +62,9 @@ function SelectedFile({
           accessibilityRole="button"
           accessibilityLabel={poster ? "포스터 삭제" : "파일 삭제"}
           disabled={disabled}
+          hitSlop={poster ? 4 : undefined}
           onPress={onRemove}
-          style={[styles.center, styles.remove]}
+          style={[styles.center, poster ? styles.posterRemove : styles.remove]}
         >
           <Image
             source={require("@/assets/images/band/controls/remove.svg")}
@@ -256,6 +257,8 @@ const styles = StyleSheet.create({
   posterDetails: { gap: 24 },
   info: { flex: 1, gap: spacing.xs, minWidth: 0 },
   remove: { width: 44, height: 44 },
+  // 포스터 삭제 버튼은 보이는 영역 36pt, hitSlop으로 터치 영역 44pt 유지
+  posterRemove: { width: 36, height: 36 },
   title: { ...bandType.emphasis, color: colors.neutral900 },
   hint: { ...bandType.hint, color: colors.neutral500 },
   poster: { height: 120, gap: 6 },

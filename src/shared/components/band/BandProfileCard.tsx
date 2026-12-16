@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ProfileImage } from "@/shared/components/ProfileImage";
-import { colors, radius, shadows } from "@/shared/constants/theme";
+import { colors, radius } from "@/shared/constants/theme";
 import { bandType } from "./typography";
 
 type ProfileAction =
@@ -74,7 +74,7 @@ export function BandProfileCard({
 
 const styles = StyleSheet.create({
   card: {
-    ...shadows.card,
+    boxShadow: "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
     flexDirection: "row",
     alignItems: "center",
     gap: 16,

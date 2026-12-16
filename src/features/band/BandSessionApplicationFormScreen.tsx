@@ -34,6 +34,7 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { bandType } from "@/shared/components/band/typography";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type {
   CreateSessionApplicationRequest,
@@ -1285,17 +1286,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.secondary500,
-    paddingTop: 14,
-    paddingBottom: 14,
   },
   submitButtonDisabled: {
     backgroundColor: colors.neutral300,
   },
   submitText: {
-    ...textStyles.body1,
+    ...bandType.button,
     color: colors.white,
   },
   submitTextDisabled: {
-    color: colors.neutral600,
+    color: colors.neutral500,
   },
 });

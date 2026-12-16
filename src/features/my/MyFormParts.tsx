@@ -12,6 +12,7 @@ import {
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import type { SvgIconName } from "@/shared/constants/svgIcons";
+import { bandType } from "@/shared/components/band/typography";
 import { colors, textStyles } from "@/shared/constants/theme";
 
 type Tone = "primary" | "secondary";
@@ -431,8 +432,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   submitText: {
-    ...textStyles.label1,
-    color: colors.neutral600,
+    ...bandType.button,
+    color: colors.neutral500,
   },
   submitTextActive: {
     color: colors.white,

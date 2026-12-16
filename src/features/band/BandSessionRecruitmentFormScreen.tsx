@@ -30,6 +30,7 @@ import {
 } from "@/shared/components/band/BandFields";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { bandType } from "@/shared/components/band/typography";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import type {
@@ -775,8 +776,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary500,
   },
   submitText: {
-    ...textStyles.label1,
-    color: colors.neutral600,
+    ...bandType.button,
+    color: colors.neutral500,
   },
   submitTextActive: {
     color: colors.white,
