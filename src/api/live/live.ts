@@ -1038,18 +1038,28 @@ export const resolveLiveMediaUrl =
       return pathOrUrl;
     }
 
-    const mediaBase =
-      base.replace(
-        /\/api$/,
-        "",
-      );
-
     const path =
       pathOrUrl.startsWith(
         "/",
       )
         ? pathOrUrl
         : `/${pathOrUrl}`;
+
+    // MediaMTX 경로(/hls, /rtc)는 nginx 에서 /api 밖으로 프록시된다.
+    // 그 외 상대 경로(예: 다시보기 플레이리스트 /lives/{id}/replay/playlist)는 API 경로(/api) 아래다.
+    if (
+      !/^\/(hls|rtc)\//.test(
+        path,
+      )
+    ) {
+      return `${base}${path}`;
+    }
+
+    const mediaBase =
+      base.replace(
+        /\/api$/,
+        "",
+      );
 
     return `${mediaBase}${path}`;
   };

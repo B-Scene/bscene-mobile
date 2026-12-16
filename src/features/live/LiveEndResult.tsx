@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { Image } from "expo-image";
 import { useState } from "react";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/hooks/api/live/useLive";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import { colors, textStyles } from "@/shared/constants/theme";
 
 export type LiveEndSummary = {
@@ -74,6 +76,26 @@ function SummaryRow({
   );
 }
 
+// POST /lives/{liveId}/replay 실패 코드별 안내 (서버 dev 브랜치 StreamErrorCode 기준)
+const getReplayRequestErrorMessage = (error: unknown) => {
+  const code = isAxiosError<{ code?: string }>(error)
+    ? error.response?.data?.code
+    : undefined;
+
+  switch (code) {
+    case "LIVE409_4":
+      return "아직 방송 종료 처리가 끝나지 않았어요. 잠시 후 다시 시도해 주세요.";
+    case "LIVE404_4":
+      return "저장된 녹음 파일이 없어요. 방송 중 음성이 송출되지 않았거나 녹음 보관 기간(72시간)이 지났을 수 있어요.";
+    case "LIVE403_1":
+      return "다시보기는 방송을 진행한 방장만 허용할 수 있어요.";
+    case "LIVE404_1":
+      return "라이브 정보를 찾을 수 없어요.";
+    default:
+      return getApiErrorMessage(error, "다시보기 요청에 실패했어요. 잠시 후 다시 시도해 주세요.");
+  }
+};
+
 export function LiveEndResult({
   liveId,
   summary: localSummary,
@@ -84,6 +106,9 @@ export function LiveEndResult({
   onGoLiveTab: () => void;
 }) {
   const [isReplayConfirmOpen, setIsReplayConfirmOpen] = useState(false);
+  // 서버는 202 로 저장 요청만 접수하고 업로드는 비동기로 진행한다(상태 조회 API 없음).
+  // 그래서 요청 접수와 생성 완료를 구분해, 접수 후에는 '요청됨'으로만 표시한다.
+  const [isReplayRequested, setIsReplayRequested] = useState(false);
   const { data: serverSummary } = useLiveSummaryQuery(liveId);
   const replayMutation = useRequestLiveReplayMutation();
 
@@ -98,6 +123,10 @@ export function LiveEndResult({
   const handleReplayConfirm = async () => {
     setIsReplayConfirmOpen(false);
 
+    if (replayMutation.isPending || isReplayRequested) {
+      return;
+    }
+
     if (liveId === null) {
       Alert.alert(
         "다시보기 허용",
@@ -108,9 +137,13 @@ export function LiveEndResult({
 
     try {
       await replayMutation.mutateAsync(liveId);
-      Alert.alert("다시보기 허용", "다시보기 저장 요청이 접수되었어요.");
-    } catch {
-      Alert.alert("다시보기 허용", "다시보기 요청에 실패했어요.");
+      setIsReplayRequested(true);
+      Alert.alert(
+        "다시보기 허용",
+        "다시보기 저장을 요청했어요.\n녹음 파일 업로드가 끝나면 팬들의 다시보기 목록에 공개돼요.",
+      );
+    } catch (error) {
+      Alert.alert("다시보기 허용", getReplayRequestErrorMessage(error));
     }
   };
 
@@ -162,13 +195,23 @@ export function LiveEndResult({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: replayMutation.isPending }}
-            disabled={replayMutation.isPending}
-            style={[styles.button, styles.buttonFilled]}
+            accessibilityState={{
+              disabled: replayMutation.isPending || isReplayRequested,
+            }}
+            disabled={replayMutation.isPending || isReplayRequested}
+            style={[
+              styles.button,
+              styles.buttonFilled,
+              isReplayRequested && styles.buttonDone,
+            ]}
             onPress={() => setIsReplayConfirmOpen(true)}
           >
             <Text style={[styles.buttonText, styles.buttonFilledText]}>
-              {replayMutation.isPending ? "요청 중" : "다시보기 허용하기"}
+              {replayMutation.isPending
+                ? "요청 중"
+                : isReplayRequested
+                  ? "다시보기 요청됨"
+                  : "다시보기 허용하기"}
             </Text>
           </Pressable>
         </View>
@@ -282,6 +325,9 @@ const styles = StyleSheet.create({
   },
   buttonFilled: {
     backgroundColor: colors.secondary500,
+  },
+  buttonDone: {
+    opacity: 0.5,
   },
   buttonText: {
     ...textStyles.label2,

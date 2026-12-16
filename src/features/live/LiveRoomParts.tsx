@@ -89,6 +89,17 @@ function ElapsedTime({ startedAt }: { startedAt?: string | null }) {
   );
 }
 
+/**
+ * 채팅 영역 배경색. 라이브 방 하단 Safe Area(홈 인디케이터 영역)도 같은 색으로 채워
+ * 채팅 배경이 화면 끝까지 끊김 없이 이어지게 한다.
+ * - band: 7699 BG_Yellow (#FEF2D7 · 80%)
+ * - fan: 7699:89659 BG_Yellow (#FFF5F8 · 85%)
+ */
+export const LIVE_CHAT_AREA_BACKGROUND = {
+  band: "rgba(254, 242, 215, 0.8)",
+  fan: "rgba(255, 245, 248, 0.85)",
+} as const;
+
 export function LiveRoomHeader({
   tone,
   startedAt,
@@ -1145,11 +1156,11 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   chatAreaBand: {
-    backgroundColor: "rgba(254, 242, 215, 0.8)",
+    backgroundColor: LIVE_CHAT_AREA_BACKGROUND.band,
   },
   // 7699:89659 BG_Yellow — #FFF5F8 · opacity 85%
   chatAreaFan: {
-    backgroundColor: "rgba(255, 245, 248, 0.85)",
+    backgroundColor: LIVE_CHAT_AREA_BACKGROUND.fan,
   },
   chatList: {
     alignSelf: "center",

@@ -148,6 +148,13 @@ export const useRequestLiveReplayMutation =
             "replays",
           ],
         });
+
+        // 라이브 홈(팬 모드 다시보기 섹션 포함)도 다시 불러온다.
+        // 서버 업로드가 비동기라 즉시 목록에 없을 수 있다.
+        void queryClient.invalidateQueries({
+          queryKey:
+            liveKeys.home(),
+        });
       },
     });
   };

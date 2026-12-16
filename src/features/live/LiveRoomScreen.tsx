@@ -8,6 +8,7 @@ import {
 } from "axios";
 
 import {
+    setAudioModeAsync,
     useAudioPlayer,
 } from "expo-audio";
 
@@ -24,11 +25,16 @@ import {
     AppState,
     BackHandler,
     Keyboard,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
     View,
 } from "react-native";
+
+import {
+    useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import {
     enterLive,
@@ -58,10 +64,21 @@ import {
 } from "@/hooks/api/live/useLiveEvents";
 
 import {
+    LiveRtcError,
     startWhepPlayback,
     startWhipBroadcast,
     type LiveRtcHandle,
 } from "@/shared/services/liveRtc";
+
+import {
+    logLiveDiagnostic,
+} from "@/shared/utils/liveDiagnostics";
+
+import {
+    createLiveMediaAuthorization,
+    hasUrlAuthorization,
+    sanitizeMediaUrlForLog,
+} from "@/shared/utils/liveMediaAuth";
 
 import {
     secureTokenStorage,
@@ -72,6 +89,7 @@ import {
 } from "@/shared/utils/createClientMsgId";
 
 import {
+    LIVE_CHAT_AREA_BACKGROUND,
     LiveRoomActionBar,
     LiveRoomBanner,
     LiveRoomChatList,
@@ -135,6 +153,78 @@ const RTC_RETRY_DELAY_MS =
 
 const MAX_RTC_RETRY_ATTEMPTS =
   5;
+
+// HLS: play() 호출 후 이 시간 안에 실제 재생(재생 위치 증가)이 확인되지 않으면 다시 불러온다.
+const HLS_START_TIMEOUT_MS =
+  15_000;
+
+// HLS: 재생 중 재생 위치가 이 시간 이상 멈추면 끊긴 것으로 보고 다시 불러온다.
+const HLS_STALL_TIMEOUT_MS =
+  12_000;
+
+const HLS_CHECK_INTERVAL_MS =
+  1_000;
+
+// 청취자 입장 시 아직 믹서 출력(HLS)이 준비되지 않아 playback 이 비어 있으면 입장 API 를 다시 호출한다.
+const PLAYBACK_WAIT_INTERVAL_MS =
+  3_000;
+
+const MAX_PLAYBACK_WAIT_ATTEMPTS =
+  20;
+
+// 송출 통계 확인 주기와, 마이크 ON 상태에서 문제를 판단하기까지 연속 횟수
+const SEND_STATS_INTERVAL_MS =
+  5_000;
+
+const SEND_STATS_ALERT_COUNT =
+  2;
+
+// iOS: 마이크 테스트(expo-audio)가 끝나면 세션이 재생 전용(.playback)으로 남는다.
+// WebRTC 송출 전 녹음 가능 세션으로 되돌린다. Android 에는 영향이 없다.
+const prepareAudioSessionForBroadcast =
+  async () => {
+    try {
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
+        interruptionMode: "doNotMix",
+        shouldPlayInBackground: false,
+      });
+    } catch (error) {
+      logLiveDiagnostic("audio-session.broadcast.failed", {
+        message: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  };
+
+// iOS: 기본값(playsInSilentMode=false)이면 무음 스위치가 켜진 기기에서 라이브 소리가 나지 않는다.
+const prepareAudioSessionForListening =
+  async () => {
+    try {
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+        interruptionMode: "doNotMix",
+        shouldPlayInBackground: false,
+      });
+    } catch (error) {
+      logLiveDiagnostic("audio-session.listen.failed", {
+        message: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  };
+
+const getMediaErrorMessage = (
+  error: unknown,
+) => {
+  if (error instanceof LiveRtcError) {
+    return error.message;
+  }
+
+  return error instanceof Error
+    ? error.message
+    : "라이브 오디오 연결에 실패했어요.";
+};
 
 const CO_HOST_APPROVAL_POLL_MS =
   3000;
@@ -261,14 +351,26 @@ const isMicPermissionError = (
     ));
 
 // 방장 라이브 종료 실패 시 다시 시도할지 묻는다.
+// 종료 API 가 실패한 상태이므로 어떤 선택이든 종료 결과 화면은 보여 주지 않는다.
 const askCloseRetry = () =>
   new Promise<
-    "retry" | "leave"
+    "retry" | "leave" | "stay"
   >((resolve) => {
     Alert.alert(
       "라이브 종료",
       "라이브를 종료하지 못했어요. 그냥 나가면 라이브가 계속 진행 중으로 남을 수 있어요.",
       [
+        {
+          text: "방송 계속하기",
+
+          style:
+            "cancel",
+
+          onPress: () =>
+            resolve(
+              "stay",
+            ),
+        },
         {
           text: "그냥 나가기",
 
@@ -498,6 +600,17 @@ export function LiveRoomScreen({
   const hasShownEndSummaryRef =
     useRef(false);
 
+  // 방장이 종료를 확정한 뒤(종료 API 요청 전부터) true.
+  // 종료 중 들어오는 live-ended 이벤트·미디어 끊김이 화면 이동이나 재연결을 일으키지 않게 막는다.
+  const isEndingRef =
+    useRef(false);
+
+  // 종료 중 끊긴 오디오를, 방장이 '방송 계속하기'를 고르면 다시 연결하기 위한 진입점
+  const reconnectMediaRef =
+    useRef<(() => void) | null>(
+      null,
+    );
+
   const isMicMutedRef =
     useRef(true);
 
@@ -508,6 +621,50 @@ export function LiveRoomScreen({
 
   const audioPlayer =
     useAudioPlayer(null);
+
+  const safeAreaInsets =
+    useSafeAreaInsets();
+
+  // 키보드가 열리면 하단 Safe Area 채움 영역을 숨겨 입력창과 키보드 사이 틈을 없앤다.
+  const [
+    isKeyboardVisible,
+    setIsKeyboardVisible,
+  ] = useState(false);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios"
+        ? "keyboardWillShow"
+        : "keyboardDidShow";
+
+    const hideEvent =
+      Platform.OS === "ios"
+        ? "keyboardWillHide"
+        : "keyboardDidHide";
+
+    const showSubscription =
+      Keyboard.addListener(
+        showEvent,
+        () =>
+          setIsKeyboardVisible(
+            true,
+          ),
+      );
+
+    const hideSubscription =
+      Keyboard.addListener(
+        hideEvent,
+        () =>
+          setIsKeyboardVisible(
+            false,
+          ),
+      );
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     setPlayerVolume(audioPlayer, isPlaybackMuted ? 0 : 1);
@@ -616,11 +773,39 @@ export function LiveRoomScreen({
         >
       | null = null;
 
-    const scheduleRetry =
+    // HLS 실제 재생 여부를 확인하는 타이머
+    let hlsWatchTimer:
+      | ReturnType<
+          typeof setInterval
+        >
+      | null = null;
+
+    // 청취자 playback 대기(입장 API 재호출) 타이머
+    let playbackWaitTimer:
+      | ReturnType<
+          typeof setTimeout
+        >
+      | null = null;
+
+    const stopHlsWatch =
       () => {
+        if (hlsWatchTimer) {
+          clearInterval(
+            hlsWatchTimer,
+          );
+
+          hlsWatchTimer = null;
+        }
+      };
+
+    const scheduleRetry =
+      (
+        reason?: string,
+      ) => {
         if (
           !active ||
-          retryTimer
+          retryTimer ||
+          isEndingRef.current
         ) {
           return;
         }
@@ -629,8 +814,19 @@ export function LiveRoomScreen({
           retryAttempts >=
           MAX_RTC_RETRY_ATTEMPTS
         ) {
+          logLiveDiagnostic(
+            "media.retry.exhausted",
+            {
+              protocol:
+                live.playback?.protocol,
+              reason,
+            },
+          );
+
           setMediaError(
-            "라이브 오디오 연결에 실패했어요. 나갔다가 다시 입장해 주세요.",
+            reason
+              ? `라이브 오디오 연결에 실패했어요. 나갔다가 다시 입장해 주세요. (${reason})`
+              : "라이브 오디오 연결에 실패했어요. 나갔다가 다시 입장해 주세요.",
           );
 
           return;
@@ -675,11 +871,215 @@ export function LiveRoomScreen({
         scheduleRetry();
       };
 
+    // play() 호출만으로 연결 성공 처리하지 않고, 재생 위치가 실제로 늘어나는지 확인한다.
+    // 시작 후 일정 시간 재생되지 않거나 재생 중 멈추면 다시 불러온다.
+    const watchHlsPlayback =
+      () => {
+        stopHlsWatch();
+
+        const startedAt =
+          Date.now();
+
+        let lastTime =
+          audioPlayer.currentTime;
+
+        let lastProgressAt =
+          startedAt;
+
+        let isPlaying =
+          false;
+
+        hlsWatchTimer =
+          setInterval(() => {
+            if (!active) {
+              stopHlsWatch();
+
+              return;
+            }
+
+            const now =
+              Date.now();
+
+            const currentTime =
+              audioPlayer.currentTime;
+
+            if (
+              currentTime >
+              lastTime
+            ) {
+              lastTime =
+                currentTime;
+
+              lastProgressAt =
+                now;
+
+              if (!isPlaying) {
+                isPlaying =
+                  true;
+
+                retryAttempts = 0;
+
+                isFirstConnect = false;
+
+                logLiveDiagnostic(
+                  "hls.playing",
+                  {
+                    startMs:
+                      now -
+                      startedAt,
+                  },
+                );
+
+                setMediaError("");
+
+                setMediaConnected(
+                  true,
+                );
+              }
+
+              return;
+            }
+
+            const timeout =
+              isPlaying
+                ? HLS_STALL_TIMEOUT_MS
+                : HLS_START_TIMEOUT_MS;
+
+            if (
+              now -
+                lastProgressAt <
+              timeout
+            ) {
+              return;
+            }
+
+            stopHlsWatch();
+
+            logLiveDiagnostic(
+              isPlaying
+                ? "hls.stalled"
+                : "hls.start-timeout",
+              {
+                isLoaded:
+                  audioPlayer.isLoaded,
+                isBuffering:
+                  audioPlayer.isBuffering,
+                playing:
+                  audioPlayer.playing,
+                currentTime,
+              },
+            );
+
+            setMediaConnected(
+              false,
+            );
+
+            scheduleRetry(
+              audioPlayer.isLoaded
+                ? "HLS 재생 멈춤"
+                : "HLS 불러오기 실패",
+            );
+          }, HLS_CHECK_INTERVAL_MS);
+      };
+
+    // 믹서 출력(HLS)이 준비되기 전에 입장한 청취자는 playback 이 비어 있다.
+    // 같은 live 로는 복구되지 않으므로 입장 API 를 다시 불러 playback 을 받는다.
+    const waitForPlayback =
+      (
+        attempt: number,
+      ) => {
+        if (
+          attempt >=
+          MAX_PLAYBACK_WAIT_ATTEMPTS
+        ) {
+          setMediaError(
+            "방송 오디오가 아직 준비되지 않았어요. 잠시 후 다시 입장해 주세요.",
+          );
+
+          return;
+        }
+
+        setMediaError(
+          "방송 오디오를 준비하고 있어요.",
+        );
+
+        playbackWaitTimer =
+          setTimeout(() => {
+            playbackWaitTimer =
+              null;
+
+            void (async () => {
+              try {
+                const result =
+                  await enterLive(
+                    live.liveId,
+                  );
+
+                if (!active) {
+                  return;
+                }
+
+                if (
+                  result.playback?.playbackUrl
+                ) {
+                  logLiveDiagnostic(
+                    "playback.ready",
+                    {
+                      attempt,
+                      protocol:
+                        result.playback.protocol,
+                    },
+                  );
+
+                  applyLive(result);
+
+                  return;
+                }
+              } catch (error) {
+                logLiveDiagnostic(
+                  "playback.wait.error",
+                  {
+                    status:
+                      getApiErrorStatus(
+                        error,
+                      ),
+                    code: getApiErrorCode(
+                      error,
+                    ),
+                  },
+                );
+              }
+
+              if (active) {
+                waitForPlayback(
+                  attempt + 1,
+                );
+              }
+            })();
+          }, PLAYBACK_WAIT_INTERVAL_MS);
+      };
+
     const connectMedia =
       async () => {
         try {
           const playback =
             live.playback;
+
+          if (
+            !playback?.playbackUrl
+          ) {
+            logLiveDiagnostic(
+              "playback.missing",
+              {
+                role:
+                  playback?.role,
+              },
+            );
+
+            waitForPlayback(0);
+
+            return;
+          }
 
           if (
             playback.protocol ===
@@ -694,16 +1094,45 @@ export function LiveRoomScreen({
               );
             }
 
-            audioPlayer.replace({
-              uri:
-                resolveLiveMediaUrl(
-                  playback.playbackUrl,
-                ),
+            await prepareAudioSessionForListening();
 
-              headers: {
-                Authorization:
-                  `Bearer ${token}`,
+            if (!active) {
+              return;
+            }
+
+            const uri =
+              resolveLiveMediaUrl(
+                playback.playbackUrl,
+              );
+
+            logLiveDiagnostic(
+              "hls.load",
+              {
+                url: sanitizeMediaUrlForLog(
+                  uri,
+                ),
+                signed:
+                  hasUrlAuthorization(
+                    uri,
+                  ),
               },
+            );
+
+            // MediaMTX HLS 는 Basic 인증(비밀번호 = Access Token)만 허용한다. Bearer 는 401.
+            audioPlayer.replace({
+              uri,
+
+              headers:
+                hasUrlAuthorization(
+                  uri,
+                )
+                  ? undefined
+                  : {
+                      Authorization:
+                        createLiveMediaAuthorization(
+                          token,
+                        ),
+                    },
             });
 
             audioPlayer.play();
@@ -711,9 +1140,7 @@ export function LiveRoomScreen({
             if (active) {
               setMediaError("");
 
-              setMediaConnected(
-                true,
-              );
+              watchHlsPlayback();
             }
 
             return;
@@ -723,6 +1150,12 @@ export function LiveRoomScreen({
             playback.protocol ===
             "WHIP"
           ) {
+            await prepareAudioSessionForBroadcast();
+
+            if (!active) {
+              return;
+            }
+
             const handle =
               await startWhipBroadcast(
                 playback.playbackUrl,
@@ -804,13 +1237,33 @@ export function LiveRoomScreen({
             return;
           }
 
+          logLiveDiagnostic(
+            "media.connect.failed",
+            {
+              protocol:
+                live.playback?.protocol,
+              stage:
+                error instanceof LiveRtcError
+                  ? error.stage
+                  : undefined,
+              status:
+                error instanceof LiveRtcError
+                  ? error.status
+                  : undefined,
+            },
+          );
+
           // 권한 거부 등 재시도해도 안 되는 오류만 바로 안내하고, 나머지는 재연결 경로로 보낸다.
           if (
             !isNonRetryableMediaError(
               error,
             )
           ) {
-            scheduleRetry();
+            scheduleRetry(
+              error instanceof LiveRtcError
+                ? error.message
+                : undefined,
+            );
 
             return;
           }
@@ -820,17 +1273,37 @@ export function LiveRoomScreen({
               error,
             )
               ? "마이크 권한이 필요해요. 설정에서 마이크 접근을 허용한 뒤 다시 입장해 주세요."
-              : error instanceof Error
-                ? error.message
-                : "라이브 오디오 연결에 실패했어요.",
+              : getMediaErrorMessage(
+                  error,
+                ),
           );
         }
       };
 
     void connectMedia();
 
+    reconnectMediaRef.current =
+      () => {
+        if (
+          !active ||
+          rtcRef.current ||
+          retryTimer
+        ) {
+          return;
+        }
+
+        retryAttempts = 0;
+
+        void connectMedia();
+      };
+
     return () => {
       active = false;
+
+      reconnectMediaRef.current =
+        null;
+
+      stopHlsWatch();
 
       if (retryTimer) {
         clearTimeout(
@@ -840,7 +1313,20 @@ export function LiveRoomScreen({
         retryTimer = null;
       }
 
-      audioPlayer.pause();
+      if (playbackWaitTimer) {
+        clearTimeout(
+          playbackWaitTimer,
+        );
+
+        playbackWaitTimer = null;
+      }
+
+      if (
+        live.playback?.protocol ===
+        "HLS"
+      ) {
+        audioPlayer.pause();
+      }
 
       const rtc =
         rtcRef.current;
@@ -857,9 +1343,162 @@ export function LiveRoomScreen({
       );
     };
   }, [
+    applyLive,
     audioPlayer,
     isDesignPreview,
     live,
+  ]);
+
+  // 송출 진단: 마이크가 켜진 상태에서 실제 오디오가 서버로 나가는지(packetsSent)와
+  // 마이크 입력이 들어오는지(totalAudioEnergy)를 주기적으로 확인한다.
+  const [
+    sendWarning,
+    setSendWarning,
+  ] = useState("");
+
+  const isWhipConnected =
+    mediaConnected &&
+    live?.playback?.protocol ===
+      "WHIP";
+
+  useEffect(() => {
+    if (
+      !isWhipConnected ||
+      isDesignPreview
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+
+    let previousPackets:
+      | number
+      | null = null;
+
+    let previousEnergy:
+      | number
+      | null = null;
+
+    let noPacketCount = 0;
+
+    let noEnergyCount = 0;
+
+    const timer =
+      setInterval(() => {
+        void (async () => {
+          const stats =
+            await rtcRef.current?.getSendStats();
+
+          if (
+            cancelled ||
+            !stats
+          ) {
+            return;
+          }
+
+          const packetsDelta =
+            stats.packetsSent !== null &&
+            previousPackets !== null
+              ? stats.packetsSent -
+                previousPackets
+              : null;
+
+          const energyDelta =
+            stats.totalAudioEnergy !== null &&
+            previousEnergy !== null
+              ? stats.totalAudioEnergy -
+                previousEnergy
+              : null;
+
+          previousPackets =
+            stats.packetsSent;
+
+          previousEnergy =
+            stats.totalAudioEnergy;
+
+          // 마이크 OFF(무음 송출)일 때는 판단하지 않는다.
+          if (
+            stats.trackEnabled !== true
+          ) {
+            noPacketCount = 0;
+            noEnergyCount = 0;
+
+            setSendWarning("");
+
+            return;
+          }
+
+          noPacketCount =
+            packetsDelta === 0
+              ? noPacketCount + 1
+              : 0;
+
+          noEnergyCount =
+            packetsDelta !== null &&
+            packetsDelta > 0 &&
+            energyDelta === 0
+              ? noEnergyCount + 1
+              : 0;
+
+          if (
+            noPacketCount ===
+              SEND_STATS_ALERT_COUNT ||
+            noEnergyCount ===
+              SEND_STATS_ALERT_COUNT
+          ) {
+            logLiveDiagnostic(
+              "rtc.send.warning",
+              {
+                connectionState:
+                  stats.connectionState,
+                iceConnectionState:
+                  stats.iceConnectionState,
+                packetsSent:
+                  stats.packetsSent,
+                bytesSent:
+                  stats.bytesSent,
+                packetsDelta,
+                energyDelta,
+                audioLevel:
+                  stats.audioLevel,
+              },
+            );
+          }
+
+          if (
+            noPacketCount >=
+            SEND_STATS_ALERT_COUNT
+          ) {
+            setSendWarning(
+              "음성이 서버로 전송되지 않고 있어요. 네트워크를 확인해 주세요. (송출 패킷 0)",
+            );
+
+            return;
+          }
+
+          if (
+            noEnergyCount >=
+            SEND_STATS_ALERT_COUNT
+          ) {
+            setSendWarning(
+              "마이크 입력이 감지되지 않아요. 다른 앱이 마이크를 쓰고 있는지 확인한 뒤 다시 입장해 주세요. (마이크 입력 0)",
+            );
+
+            return;
+          }
+
+          setSendWarning("");
+        })();
+      }, SEND_STATS_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+
+      clearInterval(timer);
+    };
+  }, [
+    isDesignPreview,
+    isWhipConnected,
   ]);
 
   // 내가 보낸 메시지별 전송 실패 판정 타이머
@@ -1031,6 +1670,56 @@ export function LiveRoomScreen({
       ],
     );
 
+  // 방장(밴드 모드)만 종료 결과 화면을 본다. 팬·공동 진행자는 기존처럼 안내 후 퇴장한다.
+  // 결과 화면으로 한 번 전환되면 이후 어떤 종료 이벤트도 화면을 바꾸지 않는다.
+  const showEndSummary =
+    useCallback(
+      (
+        endedAt?: string | null,
+      ) => {
+        const isLiveOwner =
+          live?.isBroadcaster ===
+            true ||
+          live?.playback?.role ===
+            "BROADCASTER";
+
+        if (
+          mode !== "band" ||
+          !isLiveOwner ||
+          !live
+        ) {
+          return false;
+        }
+
+        if (
+          hasShownEndSummaryRef.current
+        ) {
+          return true;
+        }
+
+        hasShownEndSummaryRef.current =
+          true;
+
+        setEndSummary({
+          title: live.title,
+          durationSec:
+            getLiveDurationSec(
+              live.startedAt,
+              endedAt,
+            ),
+          // 누적 청취자 수는 LiveEndResult 에서 서버 요약(GET /lives/{id}/summary)으로 채운다.
+          totalListeners: null,
+        });
+
+        // live 를 비우면 미디어·채팅·SSE 연결이 정리된다.
+        setMediaConnected(false);
+        setLive(null);
+
+        return true;
+      },
+      [live, mode],
+    );
+
   const chat =
     useLiveChatSocket({
       liveId:
@@ -1050,9 +1739,17 @@ export function LiveRoomScreen({
         handleChatError,
 
       onEnded: () => {
+        // 방장이 직접 종료 중이면 종료 API 결과를 기준으로 결과 화면을 띄우므로 무시한다.
+        // (종료 API 응답보다 live-ended 가 먼저 오면 Alert 확인으로 결과 화면을 벗어나던 문제)
         if (
-          hasShownEndSummaryRef.current
+          hasShownEndSummaryRef.current ||
+          isEndingRef.current
         ) {
+          return;
+        }
+
+        // 방장이 종료하지 않았는데 서버가 종료한 경우에도 방장은 결과 화면을 본다.
+        if (showEndSummary()) {
           return;
         }
 
@@ -1115,21 +1812,21 @@ export function LiveRoomScreen({
   const isOwner =
     live?.isBroadcaster ===
       true ||
-    live?.playback.role ===
+    live?.playback?.role ===
       "BROADCASTER";
 
   const canRequestCoHost =
     mode === "band" &&
-    live?.playback.role ===
+    live?.playback?.role ===
       "LISTENER";
 
   const isBroadcastProtocol =
-    live?.playback.protocol ===
+    live?.playback?.protocol ===
     "WHIP";
 
   const canBroadcast =
     isOwner ||
-    live?.playback.role ===
+    live?.playback?.role ===
       "CO_HOST";
 
   const otherCoPublishers =
@@ -1199,11 +1896,11 @@ export function LiveRoomScreen({
           );
 
         if (
-          result.playback.role !==
+          result.playback?.role !==
             "CO_HOST" ||
-          result.playback.protocol !==
+          result.playback?.protocol !==
             "WHIP" ||
-          !result.playback.playbackUrl
+          !result.playback?.playbackUrl
         ) {
           return false;
         }
@@ -1600,47 +2297,19 @@ export function LiveRoomScreen({
 
   const exitLive =
     useCallback(async () => {
-      const showEndSummary = (
-        endedAt?: string | null,
-      ) => {
-        if (
-          mode !== "band" ||
-          !isOwner ||
-          !live
-        ) {
-          return false;
-        }
-
-        hasShownEndSummaryRef.current =
-          true;
-
-        setEndSummary({
-          title: live.title,
-          durationSec:
-            getLiveDurationSec(
-              live.startedAt,
-              endedAt,
-            ),
-          // 누적 청취자 수는 LiveEndResult 에서 서버 요약(GET /lives/{id}/summary)으로 채운다.
-          totalListeners: null,
-        });
-
-        setMediaConnected(false);
-        setLive(null);
-
-        return true;
-      };
+      const goLiveTab = () =>
+        router.replace(
+          `/${mode}/live` as Parameters<
+            typeof router.replace
+          >[0],
+        );
 
       if (isDesignPreview) {
         if (showEndSummary()) {
           return;
         }
 
-        router.replace(
-          `/${mode}/live` as Parameters<
-            typeof router.replace
-          >[0],
-        );
+        goLiveTab();
 
         return;
       }
@@ -1651,41 +2320,27 @@ export function LiveRoomScreen({
         return;
       }
 
-      let endedAt:
-        | string
-        | null = null;
+      const releaseMedia =
+        async () => {
+          const rtc =
+            rtcRef.current;
 
-      // 방장 종료 실패 시 다시 시도하거나 그냥 나갈 수 있게 한다.
-      const closeAsOwner =
-        async (): Promise<
-          string | null
-        > => {
-          try {
-            const closed =
-              await closeMutation.mutateAsync(
-                liveId,
-              );
+          rtcRef.current =
+            null;
 
-            return (
-              closed?.endedAt ??
-              null
-            );
-          } catch {
-            if (
-              (await askCloseRetry()) ===
-              "retry"
-            ) {
-              return closeAsOwner();
-            }
+          if (rtc) {
+            await rtc.close();
+          }
 
-            return null;
+          if (
+            live?.playback?.protocol ===
+            "HLS"
+          ) {
+            audioPlayer.pause();
           }
         };
 
-      if (isOwner) {
-        endedAt =
-          await closeAsOwner();
-      } else {
+      if (!isOwner) {
         try {
           await leaveMutation.mutateAsync(
             liveId,
@@ -1693,31 +2348,107 @@ export function LiveRoomScreen({
         } catch {
           // 청취자/공동 진행자는 나가기 실패 시에도 이동을 허용
         }
-      }
 
-      const rtc =
-        rtcRef.current;
+        await releaseMedia();
 
-      rtcRef.current =
-        null;
+        goLiveTab();
 
-      if (rtc) {
-        await rtc.close();
-      }
-
-      audioPlayer.pause();
-
-      if (
-        showEndSummary(endedAt)
-      ) {
         return;
       }
 
-      router.replace(
-        `/${mode}/live` as Parameters<
-          typeof router.replace
-        >[0],
+      // 방장: 종료 API 요청 전부터 종료 중으로 표시한다.
+      // 이 사이 도착하는 live-ended 이벤트·WHIP 끊김은 화면 이동이나 재연결을 일으키지 않는다.
+      isEndingRef.current =
+        true;
+
+      logLiveDiagnostic(
+        "live.close.start",
       );
+
+      // 종료 API 성공 시 endedAt, 실패 후 사용자의 선택은 "leave" | "stay"
+      const closeAsOwner =
+        async (): Promise<
+          | { ok: true; endedAt: string | null }
+          | { ok: false; choice: "leave" | "stay" }
+        > => {
+          try {
+            const closed =
+              await closeMutation.mutateAsync(
+                liveId,
+              );
+
+            return {
+              ok: true,
+              endedAt:
+                closed?.endedAt ??
+                null,
+            };
+          } catch (error) {
+            logLiveDiagnostic(
+              "live.close.failed",
+              {
+                status:
+                  getApiErrorStatus(
+                    error,
+                  ),
+                code: getApiErrorCode(
+                  error,
+                ),
+              },
+            );
+
+            const choice =
+              await askCloseRetry();
+
+            if (
+              choice ===
+              "retry"
+            ) {
+              return closeAsOwner();
+            }
+
+            return {
+              ok: false,
+              choice,
+            };
+          }
+        };
+
+      const result =
+        await closeAsOwner();
+
+      if (!result.ok) {
+        if (
+          result.choice ===
+          "stay"
+        ) {
+          // 방송을 계속한다. 종료 중 끊긴 오디오가 있으면 다시 연결한다.
+          isEndingRef.current =
+            false;
+
+          reconnectMediaRef.current?.();
+
+          return;
+        }
+
+        // 종료되지 않은 라이브를 종료된 것처럼 결과 화면에 보여 주지 않는다.
+        await releaseMedia();
+
+        goLiveTab();
+
+        return;
+      }
+
+      logLiveDiagnostic(
+        "live.close.success",
+      );
+
+      // 결과 화면을 먼저 확정한다. (live 를 비우면 미디어·채팅 연결도 정리된다)
+      showEndSummary(
+        result.endedAt,
+      );
+
+      await releaseMedia();
     }, [
       audioPlayer,
       closeMutation,
@@ -1727,6 +2458,7 @@ export function LiveRoomScreen({
       live,
       liveId,
       mode,
+      showEndSummary,
     ]);
 
   const [
@@ -2251,12 +2983,24 @@ export function LiveRoomScreen({
   };
 
   return (
+    // 하단 Safe Area 는 SafeAreaView(흰색) 대신 아래 채움 영역으로 처리해
+    // 채팅 배경색이 홈 인디케이터 영역까지 끊김 없이 이어지게 한다.
     <Screen
       scroll={false}
+      edges={[
+        "top",
+        "left",
+        "right",
+      ]}
       contentStyle={
         styles.container
       }
     >
+      <View
+        style={
+          styles.roomBody
+        }
+      >
       <LiveRoomHeader
         tone={tone}
         startedAt={live.startedAt}
@@ -2282,6 +3026,17 @@ export function LiveRoomScreen({
             tone === "band"
               ? colors.error
               : colors.primary400
+          }
+        />
+      ) : null}
+
+      {isWhipConnected &&
+      sendWarning &&
+      !mediaError ? (
+        <LiveRoomBanner
+          message={sendWarning}
+          backgroundColor={
+            colors.error
           }
         />
       ) : null}
@@ -2616,6 +3371,21 @@ export function LiveRoomScreen({
           void acceptRequester();
         }}
       />
+      </View>
+
+      {isKeyboardVisible ? null : (
+        <View
+          pointerEvents="none"
+          style={{
+            height:
+              safeAreaInsets.bottom,
+            backgroundColor:
+              LIVE_CHAT_AREA_BACKGROUND[
+                tone
+              ],
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -2628,6 +3398,10 @@ const styles =
       paddingVertical: 0,
       backgroundColor:
         colors.white,
+    },
+
+    roomBody: {
+      flex: 1,
     },
 
     stateContainer: {
