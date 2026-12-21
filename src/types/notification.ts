@@ -7,7 +7,7 @@ export interface NotificationApiResponse<T> {
   timeStamp?: string;
 }
 
-export type PushTokenPlatform = "WEB";
+export type PushTokenPlatform = "WEB" | "ANDROID" | "IOS";
 
 export interface RegisterPushTokenRequest {
   token: string;

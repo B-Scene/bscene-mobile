@@ -310,11 +310,10 @@ test('ordinary rerenders do not duplicate listeners and web has none', () => {
   assert.equal(web.listenerCount, 0);
 });
 
-function createPushRegistration({ platform = 'ios', device = true, permission = 'granted', requested = 'granted', projectId = 'project-test', error } = {}) {
+function createPushRegistration({ platform = 'ios', device = true, permission = 'granted', requested = 'granted', error } = {}) {
   const calls = [];
   const fn = (name, result) => async (...args) => { calls.push([name, ...args]); return result; };
-  const api = loadTypeScript('src/shared/utils/expoNotifications.ts', {
-    'expo-constants': { __esModule: true, default: { easConfig: { projectId } } },
+  const api = loadTypeScript('src/shared/utils/pushNotifications.ts', {
     'expo-device': { isDevice: device },
     'react-native': { Platform: { OS: platform } },
     'expo-notifications': {
@@ -322,25 +321,33 @@ function createPushRegistration({ platform = 'ios', device = true, permission = 
       setNotificationChannelAsync: fn('channel'),
       getPermissionsAsync: fn('permission', { status: permission }),
       requestPermissionsAsync: fn('request', { status: requested }),
-      getExpoPushTokenAsync: async (options) => {
-        calls.push(['token', options]);
+    },
+    '@/shared/utils/fcmToken': {
+      getFcmToken: async () => {
+        calls.push(['token']);
         if (error) throw error;
-        return { data: 'ExponentPushToken[test-only]' };
+        return 'fcm-token-test-only';
       },
     },
   });
-  return { calls, run: api.requestExpoPushToken };
+  return { calls, run: api.requestPushToken, runGranted: api.getGrantedPushToken };
 }
 
-test('push registration skips unsupported simulated devices', async () => {
+test('push registration skips unsupported simulated devices and web', async () => {
   const registration = createPushRegistration({ device: false });
   assert.equal((await registration.run()).status, 'unavailable');
   assert.deepEqual(registration.calls, []);
+  const web = createPushRegistration({ platform: 'web' });
+  assert.equal((await web.run()).status, 'unavailable');
+  assert.equal(await web.runGranted(), null);
+  assert.deepEqual(web.calls, []);
 });
 
-test('Android creates its channel before requesting permission', async () => {
+test('Android creates its channel before requesting permission and reports ANDROID', async () => {
   const registration = createPushRegistration({ platform: 'android', permission: 'undetermined' });
-  assert.equal((await registration.run()).status, 'granted');
+  const result = await registration.run();
+  assert.equal(result.status, 'granted');
+  assert.equal(result.platform, 'ANDROID');
   assert.deepEqual(registration.calls.map(([name]) => name), ['channel', 'permission', 'request', 'token']);
 });
 
@@ -350,11 +357,21 @@ test('denied permission never obtains a token', async () => {
   assert.equal(registration.calls.some(([name]) => name === 'token'), false);
 });
 
-test('granted permission uses the configured project without another permission prompt', async () => {
+test('granted permission returns the FCM token for iOS without another permission prompt', async () => {
   const registration = createPushRegistration();
-  assert.equal((await registration.run()).token, 'ExponentPushToken[test-only]');
+  const result = await registration.run();
+  assert.equal(result.token, 'fcm-token-test-only');
+  assert.equal(result.platform, 'IOS');
   assert.equal(registration.calls.some(([name]) => name === 'request'), false);
-  assert.equal(registration.calls.at(-1)[1].projectId, 'project-test');
+});
+
+test('silent re-registration never prompts and skips when permission is missing', async () => {
+  const missing = createPushRegistration({ permission: 'undetermined' });
+  assert.equal(await missing.runGranted(), null);
+  assert.deepEqual(missing.calls.map(([name]) => name), ['permission']);
+  const granted = createPushRegistration({ platform: 'android' });
+  assert.deepEqual({ ...(await granted.runGranted()) }, { token: 'fcm-token-test-only', platform: 'ANDROID' });
+  assert.equal(granted.calls.some(([name]) => name === 'request'), false);
 });
 
 test('push token issuance errors remain visible to the caller', async () => {
@@ -372,7 +389,7 @@ test('push registration and read requests keep the existing server contract and 
   const api = loadTypeScript('src/api/notification.ts', {
     axios: { AxiosError: Error }, '@/api/axiosInstance': { axiosInstance: client },
   });
-  const body = { token: 'ExponentPushToken[test-only]', platform: 'WEB' };
+  const body = { token: 'fcm-token-test-only', platform: 'IOS' };
   await api.registerPushToken(body);
   await api.markNotificationAsRead(7);
   assert.deepEqual(calls, [

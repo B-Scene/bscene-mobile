@@ -19,6 +19,7 @@ import {
 import {
   NativeNotificationBridge,
 } from "@/shared/components/NativeNotificationBridge";
+import { PushTokenSync } from "@/shared/components/PushTokenSync";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <NativeNotificationBridge />
+      <PushTokenSync />
 
       <Stack
         screenOptions={{

@@ -34,7 +34,7 @@ import {
 import { useRegisterPushToken } from "@/hooks/api/notification/useNotification";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors } from "@/shared/constants/theme";
-import { requestExpoPushToken } from "@/shared/utils/expoNotifications";
+import { requestPushToken } from "@/shared/utils/pushNotifications";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -698,7 +698,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   if (step === "notification-permission") {
     const requestNotificationPermission = async () => {
       try {
-        const result = await requestExpoPushToken();
+        const result = await requestPushToken();
 
         if (result.status === "unavailable") {
           Alert.alert(
@@ -725,7 +725,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
         await registerPushTokenMutation.mutateAsync({
           token: result.token,
-          platform: "WEB",
+          platform: result.platform,
         });
         router.push("/onboarding/complete");
       } catch {
