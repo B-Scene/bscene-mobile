@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   replayBadge: {
-    minWidth: 52,
+    minWidth: 61,
     height: 22,
     flexShrink: 0,
     alignItems: "center",
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
   },
   controls: {
     marginTop: 45,
-    paddingHorizontal: 22.5,
+    paddingHorizontal: 20,
   },
   track: {
     height: THUMB_SIZE,
@@ -606,11 +606,13 @@ const styles = StyleSheet.create({
   },
   elapsed: {
     ...textStyles.body5,
+    fontSize: 11,
     fontWeight: "700",
     color: colors.neutral600,
   },
   total: {
     ...textStyles.body5,
+    fontSize: 11,
     fontWeight: "700",
     color: colors.neutral600,
     opacity: 0.4,

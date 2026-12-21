@@ -819,7 +819,7 @@ const styles = StyleSheet.create({
   },
 
   bandContent: {
-    paddingHorizontal: 22.5,
+    paddingHorizontal: 20,
   },
 
   bandSection: {
@@ -895,8 +895,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 17.5,
     bottom: -5,
-    width: 27,
-    height: 12,
+    minWidth: 32,
+    height: 16,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 30,
@@ -905,6 +905,8 @@ const styles = StyleSheet.create({
 
   liveBadgeText: {
     ...textStyles.label4,
+    fontSize: 11,
+    lineHeight: 14,
     color: colors.white,
   },
 
@@ -951,8 +953,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 16,
     bottom: 9,
-    width: 51,
-    height: 22,
+    width: 68,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -1069,7 +1071,7 @@ const styles = StyleSheet.create({
   },
 
   fanContent: {
-    paddingHorizontal: 22.5,
+    paddingHorizontal: 20,
   },
 
   fanLoadingText: {
@@ -1135,12 +1137,12 @@ const styles = StyleSheet.create({
 
   replayScroll: {
     marginTop: 16,
-    marginHorizontal: -22.5,
+    marginHorizontal: -20,
   },
 
   replayRow: {
     gap: 12,
-    paddingHorizontal: 22.5,
+    paddingHorizontal: 20,
   },
 
   // Figma 11/13 팬모드 홈 다시보기 카드(7699:88897): 110 폭, 썸네일 68, 정보 gap 2
@@ -1173,8 +1175,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 7,
     bottom: 5,
-    width: 49,
-    height: 13,
+    minWidth: 53,
+    height: 18,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -1183,7 +1185,9 @@ const styles = StyleSheet.create({
   },
 
   replayDurationText: {
-    ...textStyles.body5,
+    ...textStyles.caption3,
+    fontSize: 11,
+    lineHeight: 16,
     color: colors.white,
   },
 
@@ -1221,7 +1225,7 @@ const styles = StyleSheet.create({
 
   replayMetaText: {
     ...textStyles.body5,
-    color: colors.neutral500,
+    color: "#737373",
   },
 
   fanEmpty: {
