@@ -10,6 +10,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.bscene.mobile",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -26,6 +27,7 @@
     },
     "android": {
       "package": "com.bscene.mobile",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -61,6 +63,7 @@
       ],
       "expo-secure-store",
       "expo-notifications",
+      "@react-native-firebase/app",
       [
         "expo-image-picker",
         {
@@ -75,6 +78,9 @@
             "extraMavenRepos": [
               "https://devrepo.kakao.com/nexus/content/groups/public/"
             ]
+          },
+          "ios": {
+            "useFrameworks": "dynamic"
           }
         }
       ],
