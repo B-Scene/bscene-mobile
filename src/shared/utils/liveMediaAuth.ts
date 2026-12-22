@@ -43,15 +43,6 @@ const base64EncodeAscii = (value: string) => {
 export const createLiveMediaAuthorization = (accessToken: string) =>
   `Basic ${base64EncodeAscii(`bscene:${accessToken}`)}`;
 
-/**
- * 다시보기 플레이리스트(/api/lives/{id}/replay/playlist)는 Bearer 헤더 또는 access_token 쿠키로 인증한다.
- * 플레이리스트 안의 세그먼트는 S3 서명 URL 이라, 플레이어가 같은 헤더를 세그먼트 요청에도 붙이면
- * S3 가 "인증 방식 중복"으로 거부한다. 그래서 S3 가 무시하는 쿠키 헤더로 플레이리스트만 인증한다.
- */
-export const createReplayPlaylistHeaders = (accessToken: string) => ({
-  Cookie: `access_token=${accessToken}`,
-});
-
 const SIGNED_URL_PARAMS = [
   "X-Amz-Signature",
   "X-Amz-Credential",
