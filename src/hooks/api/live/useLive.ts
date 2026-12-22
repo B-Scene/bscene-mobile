@@ -337,6 +337,13 @@ export const useReplayPlaybackQuery =
           liveId,
         ),
 
+      // This read increments the server's replay view count. Automatic retries,
+      // remounts and focus refreshes must not count the same visit again.
+      retry: false,
+      staleTime: Infinity,
+      refetchOnMount: false,
+      refetchOnWindowFocus: false,
+
       enabled:
         liveId > 0 &&
         enabled,
