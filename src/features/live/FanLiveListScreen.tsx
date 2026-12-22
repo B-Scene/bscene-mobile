@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 32,
-    paddingHorizontal: 23,
+    paddingHorizontal: 20,
     paddingTop: 16,
   },
   replayHint: {
@@ -562,6 +562,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sortButton: {
+    minHeight: 32,
+    justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.neutral300,
     paddingHorizontal: 15,
@@ -644,15 +646,17 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 7,
     bottom: 5,
-    width: 32,
-    height: 10,
+    minWidth: 53,
+    height: 18,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 2,
     backgroundColor: colors.neutral900,
   },
   replayDurationText: {
-    ...textStyles.caption5,
+    ...textStyles.caption3,
+    fontSize: 11,
+    lineHeight: 16,
     color: colors.white,
   },
   replayInfo: {
@@ -685,7 +689,7 @@ const styles = StyleSheet.create({
   },
   replayMeta: {
     ...textStyles.body5,
-    color: "#A1A1AA",
+    color: "#737373",
   },
   emptyWrap: {
     width: 219,

@@ -231,37 +231,37 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
             icon="users"
             label="멤버"
             left={51}
-            top={770 - bottomShift}
+            top={752 - bottomShift}
             glowStyle={styles.bandGlow}
           />
-          <Text style={[styles.guideText, { left: 26.5, top: 680 - bottomShift, width: 100 }]}>
+          <Text style={[styles.guideText, { left: 26.5, top: 662 - bottomShift, width: 100 }]}>
             밴드 멤버를{"\n"}라이브에{"\n"}초대할 수 있어요
           </Text>
-          <Arrow height={20} style={{ left: 70, top: 742 - bottomShift }} />
+          <Arrow height={20} style={{ left: 70, top: 724 - bottomShift }} />
 
-          <View style={[styles.micPreview, { left: 163.5, top: 748 - bottomShift }]}>
+          <View style={[styles.micPreview, { left: 163.5, top: 730 - bottomShift }]}>
             <Image
               source={require("../../../assets/images/live/live-c-mic-muted.svg")}
               style={styles.micPreviewIcon}
               contentFit="contain"
             />
           </View>
-          <Text style={[styles.guideText, { left: 141, top: 630 - bottomShift, width: 110 }]}>
-            스피커 버튼을 눌러{"\n"}라이브 소리를{"\n"}켜거나 끌 수 있어요
+          <Text style={[styles.guideText, { left: 141, top: 612 - bottomShift, width: 110 }]}>
+            마이크 버튼을 눌러{"\n"}라이브 음성을{"\n"}켜거나 끌 수 있어요
           </Text>
-          <Arrow height={48} style={{ left: 190, top: 692 - bottomShift }} />
+          <Arrow height={48} style={{ left: 190, top: 674 - bottomShift }} />
 
           <GuideAction
             icon="chat"
             label="채팅"
             left={292}
-            top={770 - bottomShift}
+            top={752 - bottomShift}
             glowStyle={styles.bandGlow}
           />
-          <Text style={[styles.guideText, { left: 262, top: 680 - bottomShift, width: 110 }]}>
+          <Text style={[styles.guideText, { left: 262, top: 662 - bottomShift, width: 110 }]}>
             채팅으로{"\n"}팬들과 실시간으로{"\n"}소통할 수 있어요
           </Text>
-          <Arrow height={20} style={{ left: 312, top: 742 - bottomShift }} />
+          <Arrow height={20} style={{ left: 312, top: 724 - bottomShift }} />
         </View>
       </Pressable>
     </Modal>
@@ -306,7 +306,7 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             style={[
               styles.exitPreview,
               styles.fanGlow,
-              { left: 321, top: 73 + topShift },
+              { left: 325, top: 73 + topShift },
             ]}
           >
             <Text style={styles.exitPreviewText}>나가기</Text>
@@ -345,36 +345,36 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             icon="users"
             label="멤버"
             left={51}
-            top={770 - bottomShift}
+            top={752 - bottomShift}
             glowStyle={styles.fanGlow}
           />
-          <Text style={[styles.guideText, { left: 28, top: 680 - bottomShift, width: 96 }]}>
+          <Text style={[styles.guideText, { left: 28, top: 662 - bottomShift, width: 96 }]}>
             라이브에 참여한{"\n"}밴드 멤버를{"\n"}확인할 수 있어요
           </Text>
-          <Arrow height={20} style={{ left: 71, top: 742 - bottomShift }} />
+          <Arrow height={20} style={{ left: 71, top: 724 - bottomShift }} />
 
-          <View style={[styles.soundPreview, { left: 163, top: 748 - bottomShift }]}>
+          <View style={[styles.soundPreview, { left: 163, top: 730 - bottomShift }]}>
             <View style={styles.soundPreviewSolidFill} />
             <View style={styles.soundPreviewIcon}>
               <AppIcon name="volume" size={42} />
             </View>
           </View>
-          <Text style={[styles.guideText, { left: 151, top: 630 - bottomShift, width: 90 }]}>
+          <Text style={[styles.guideText, { left: 151, top: 612 - bottomShift, width: 90 }]}>
             스피커 버튼을 눌러{"\n"}라이브 소리를{"\n"}조절할 수 있어요
           </Text>
-          <Arrow height={48} style={{ left: 191, top: 692 - bottomShift }} />
+          <Arrow height={48} style={{ left: 191, top: 674 - bottomShift }} />
 
           <GuideAction
             icon="chat"
             label="채팅"
             left={292}
-            top={770 - bottomShift}
+            top={752 - bottomShift}
             glowStyle={styles.fanGlow}
           />
-          <Text style={[styles.guideText, { left: 271, top: 680 - bottomShift, width: 90 }]}>
+          <Text style={[styles.guideText, { left: 271, top: 662 - bottomShift, width: 90 }]}>
             채팅으로{"\n"}밴드와 실시간으로{"\n"}소통할 수 있어요
           </Text>
-          <Arrow height={20} style={{ left: 313, top: 742 - bottomShift }} />
+          <Arrow height={20} style={{ left: 313, top: 724 - bottomShift }} />
         </View>
       </Pressable>
     </Modal>
@@ -435,7 +435,7 @@ export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
             },
           ]}
         >
-          <View style={[styles.exitPreview, styles.fanGlow, { left: 321, top: 73 }]}>
+          <View style={[styles.exitPreview, styles.fanGlow, { left: 325, top: 73 }]}>
             <Text style={styles.exitPreviewText}>나가기</Text>
           </View>
           <View style={styles.closePreview}>
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
   exitPreview: {
     ...shadows.card,
     position: "absolute",
-    height: 26,
+    height: 32,
     justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.white,
@@ -621,9 +621,9 @@ const styles = StyleSheet.create({
   },
   timelinePreview: {
     position: "absolute",
-    left: 10,
+    left: 20,
     top: 532,
-    width: 373,
+    width: 353,
     height: 32,
     justifyContent: "center",
     borderRadius: 12,

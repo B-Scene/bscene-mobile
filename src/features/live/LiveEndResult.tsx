@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   },
   container: {
     alignItems: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingTop: 103,
     paddingBottom: 32,
     backgroundColor: colors.white,
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    maxWidth: 330,
+    maxWidth: 353,
     gap: 8,
     borderRadius: 8,
     backgroundColor: colors.white,
@@ -305,17 +305,17 @@ const styles = StyleSheet.create({
   },
   actions: {
     width: "100%",
-    maxWidth: 329,
+    maxWidth: 353,
     flexDirection: "row",
-    gap: 20,
+    gap: 17,
     marginTop: 22,
   },
   button: {
     flex: 1,
-    height: 48,
+    height: 52,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
   },
   buttonOutline: {

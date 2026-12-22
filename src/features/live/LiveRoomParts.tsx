@@ -915,6 +915,7 @@ export function LiveRoomReportModal({
 }
 
 export function LiveRoomMemberSheet({
+  tone,
   liveId,
   open,
   isDesignPreview = false,
@@ -981,8 +982,8 @@ export function LiveRoomMemberSheet({
                   ? member.part.map(getPartLabel).join(" · ")
                   : "포지션 미정"}
                 action={member.isLeader ? (
-                  <View style={styles.memberRoleBadge}>
-                    <Text style={styles.memberRole}>진행자</Text>
+                  <View style={[styles.memberRoleBadge, tone === "fan" && styles.memberRoleBadgeFan]}>
+                    <Text style={[styles.memberRole, tone === "fan" && styles.memberRoleFan]}>진행자</Text>
                   </View>
                 ) : null}
               />
@@ -1004,8 +1005,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
     marginTop: 10,
-    paddingLeft: 31,
-    paddingRight: 24,
+    paddingLeft: 20,
+    paddingRight: 20,
   },
   headerInfo: {
     flex: 1,
@@ -1045,6 +1046,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     borderRadius: 100,
     backgroundColor: colors.white,
+    minWidth: 48,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 8,
     paddingVertical: 4,
     boxShadow: "0px 0px 8px 0px rgba(198, 40, 40, 0.25)",
@@ -1167,8 +1172,8 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 393,
     gap: 12,
-    paddingLeft: 28,
-    paddingRight: 27,
+    paddingHorizontal: 20,
+    paddingTop: 9,
   },
   chatHandleButton: {
     height: 16,
@@ -1215,6 +1220,7 @@ const styles = StyleSheet.create({
   },
   bubble: {
     width: 191,
+    maxWidth: "100%",
     flexShrink: 1,
     minHeight: 28,
     justifyContent: "center",
@@ -1228,9 +1234,11 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
   },
   chatTime: {
-    ...textStyles.caption4,
+    ...textStyles.caption2,
+    fontSize: 11,
+    lineHeight: 16,
     color: colors.neutral600,
-    marginRight: 10,
+    marginRight: 0,
   },
   chatTimeFailed: {
     color: colors.error,
@@ -1319,7 +1327,7 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
     // 채팅을 펼치면 하단 바가 사라지므로 입력창이 화면 하단에 붙는다.
-    bottom: 24,
+    bottom: 42,
     zIndex: 30,
   },
   composerError: {
@@ -1367,12 +1375,12 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    bottom: 24,
+    bottom: 42,
     zIndex: 30,
     height: 62,
   },
   actionBarLayerBand: {
-    bottom: 32,
+    bottom: 50,
   },
   actionBar: {
     ...shadows.card,
@@ -1393,6 +1401,8 @@ const styles = StyleSheet.create({
   actionLabel: {
     ...textStyles.label4,
     color: colors.neutral900,
+    fontSize: 11,
+    lineHeight: 14,
   },
   actionCenter: {
     position: "absolute",
@@ -1471,18 +1481,18 @@ const styles = StyleSheet.create({
   },
   reportActionText: {
     ...textStyles.label2,
-    color: "#007AFF",
+    color: "#141414",
   },
   blockActionText: {
     ...textStyles.label2,
-    color: "#FF3B30",
+    color: "#C62828",
   },
   cancelAction: {
     height: 52,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: colors.neutral400,
+    backgroundColor: "#ECECEC",
   },
   cancelActionText: {
     ...textStyles.label1,
@@ -1565,6 +1575,7 @@ const styles = StyleSheet.create({
   reasonDescription: {
     ...textStyles.body5,
     color: colors.neutral600,
+    flexShrink: 1,
   },
   detailTitle: {
     ...textStyles.body1,
@@ -1572,12 +1583,12 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   detailCaption: {
-    ...textStyles.body5,
+    ...textStyles.body2,
     color: colors.neutral600,
     marginTop: 2,
   },
   detailBox: {
-    height: 97,
+    height: 140,
     borderWidth: 1,
     borderColor: colors.neutral400,
     borderRadius: 8,
@@ -1618,14 +1629,14 @@ const styles = StyleSheet.create({
     paddingTop: 136,
   },
   reportSuccessIconFrame: {
-    width: 120,
-    height: 120,
+    width: 128,
+    height: 128,
     alignItems: "center",
     justifyContent: "center",
   },
   reportSuccessIcon: {
-    width: 100,
-    height: 100,
+    width: 128,
+    height: 128,
   },
   reportSuccessTitle: {
     fontSize: 32,
@@ -1649,10 +1660,13 @@ const styles = StyleSheet.create({
   },
   reportSuccessActions: {
     width: "100%",
-    gap: 12,
+    maxWidth: 353,
+    flexDirection: "row",
+    gap: 17,
     marginTop: 18,
   },
   reportBlockButton: {
+    flex: 1,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
@@ -1666,6 +1680,7 @@ const styles = StyleSheet.create({
     color: colors.primary400,
   },
   reportReturnButton: {
+    flex: 1,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
@@ -1677,7 +1692,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   sheet: {
-    minHeight: 236,
+    minHeight: 390,
     flexShrink: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -1722,5 +1737,11 @@ const styles = StyleSheet.create({
   memberRole: {
     ...textStyles.caption3,
     color: colors.secondary500,
+  },
+  memberRoleBadgeFan: {
+    borderColor: colors.primary400,
+  },
+  memberRoleFan: {
+    color: colors.primary400,
   },
 });
