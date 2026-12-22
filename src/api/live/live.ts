@@ -630,6 +630,27 @@ export const getReplayPlayback =
     );
   };
 
+/** Fetch the authenticated manifest on the B:Scene API only. Never pass these
+ * request headers to the native player or to S3 segment requests. */
+export const getReplayPlaylist = async (
+  liveId: number,
+  signal?: AbortSignal,
+): Promise<string> => {
+  const response = await axiosInstance.get<string>(
+    `/lives/${liveId}/replay/playlist`,
+    {
+      responseType: "text",
+      timeout: 15_000,
+      signal,
+      headers: { Accept: "application/vnd.apple.mpegurl" },
+    },
+  );
+  if (typeof response.data !== "string") {
+    throw new Error("다시보기 재생 목록을 불러오지 못했어요.");
+  }
+  return response.data;
+};
+
 const toPositiveId = (
   value: unknown,
 ) => {

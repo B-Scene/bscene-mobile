@@ -1,11 +1,11 @@
 import { isAxiosError } from "axios";
 import {
   setAudioModeAsync,
-  useAudioPlayer,
-  useAudioPlayerStatus,
+  useAudioPlaylist,
+  useAudioPlaylistStatus,
 } from "expo-audio";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -21,7 +21,14 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 
-import { resolveLiveMediaUrl } from "@/api/live/live";
+import { getReplayPlaylist } from "@/api/live/live";
+import {
+  isExpectedReplayPlaylistUrl,
+  locateReplayPosition,
+  parseReplayPlaylist,
+  toReplayAudioSources,
+  type ReplayPlaylist,
+} from "@/features/live/replayPlaylist";
 import { liveDesignPreviewReplay } from "@/features/live/liveDesignPreview";
 import { LiveWaveform } from "@/features/live/LiveWaveform";
 import {
@@ -34,14 +41,8 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
+import { config } from "@/shared/constants/config";
 import { colors, textStyles } from "@/shared/constants/theme";
-import { logLiveDiagnostic } from "@/shared/utils/liveDiagnostics";
-import {
-  createReplayPlaylistHeaders,
-  hasUrlAuthorization,
-  sanitizeMediaUrlForLog,
-} from "@/shared/utils/liveMediaAuth";
-import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 
 const SEEK_SECONDS = 10;
@@ -91,86 +92,137 @@ export function FanLiveReplayScreen() {
   const isDesignPreview = __DEV__ && designPreviewEnabled;
   const query = useReplayPlaybackQuery(liveId, !isDesignPreview);
   const replay = isDesignPreview ? liveDesignPreviewReplay : query.data;
-  const audioPlayer = useAudioPlayer(null);
-  const status = useAudioPlayerStatus(audioPlayer);
+  const replayPlaybackUrl = replay?.playbackUrl;
+  const [manifest, setManifest] = useState<ReplayPlaylist | null>(null);
+  // Each source is a standalone S3 MP4 and intentionally has no headers.
+  const playlist = useAudioPlaylist({
+    sources: toReplayAudioSources(manifest),
+  });
+  const status = useAudioPlaylistStatus(playlist);
   const [playbackError, setPlaybackError] = useState("");
+  const [isFetchingPlaylist, setIsFetchingPlaylist] = useState(false);
   const [isLoadTimedOut, setIsLoadTimedOut] = useState(false);
   const [dragSeconds, setDragSeconds] = useState<number | null>(null);
   const [trackWidth, setTrackWidth] = useState(0);
   const replayGuide = useLiveReplayGuide(Boolean(replay), isDesignPreview);
+  const requestInFlight = useRef(false);
+  const requestController = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  const pendingSeek = useRef<{ index: number; seconds: number; play: boolean } | null>(null);
+  const playbackSnapshot = useRef({ seconds: 0, playing: false });
+  const elapsedFromStatus = (manifest?.segments ?? [])
+    .slice(0, status.currentIndex)
+    .reduce((sum, segment) => sum + segment.durationSec, 0) + status.currentTime;
+  useEffect(() => {
+    playbackSnapshot.current = { seconds: elapsedFromStatus, playing: status.playing };
+  }, [elapsedFromStatus, status.playing]);
 
   useEffect(() => {
-    if (!replay?.playbackUrl) return;
-
-    let active = true;
-
-    const preparePlayback = async () => {
-      setPlaybackError("");
-
-      try {
-        const token = await secureTokenStorage.getAccessToken();
-
-        if (!token) throw new Error("로그인이 필요합니다.");
-
-        // iOS 무음 스위치가 켜져 있어도 다시보기 소리가 나도록 한다.
-        await setAudioModeAsync({
-          allowsRecording: false,
-          playsInSilentMode: true,
-          interruptionMode: "doNotMix",
-          shouldPlayInBackground: false,
-        }).catch(() => {});
-
-        if (!active) return;
-
-        const uri = resolveLiveMediaUrl(replay.playbackUrl);
-
-        logLiveDiagnostic("replay.load", {
-          url: sanitizeMediaUrlForLog(uri),
-          signed: hasUrlAuthorization(uri),
-        });
-
-        // 플레이리스트(/api/lives/{id}/replay/playlist)는 인증이 필요하지만, 안의 세그먼트는 S3 서명 URL 이다.
-        // Authorization 헤더는 세그먼트 요청에도 붙어 S3 가 거부하므로 쿠키(access_token)로 인증한다.
-        audioPlayer.replace({
-          uri,
-          headers: hasUrlAuthorization(uri)
-            ? undefined
-            : createReplayPlaylistHeaders(token),
-        });
-      } catch (error) {
-        if (!active) return;
-
-        setPlaybackError(
-          error instanceof Error
-            ? error.message
-            : "다시보기 재생을 준비하지 못했어요.",
-        );
-      }
-    };
-
-    void preparePlayback();
-
+    mounted.current = true;
     return () => {
-      active = false;
-      audioPlayer.pause();
+      mounted.current = false;
+      requestController.current?.abort();
     };
-  }, [audioPlayer, replay?.playbackUrl]);
+  }, []);
 
-  const isReplayLoaded = status.isLoaded;
+  const loadManifest = useCallback(async (resumeSeconds = 0, play = false) => {
+    if (!replayPlaybackUrl || isDesignPreview || requestInFlight.current) return;
+    requestInFlight.current = true;
+    const controller = new AbortController();
+    requestController.current = controller;
+    setIsFetchingPlaylist(true);
+    setPlaybackError("");
+    setIsLoadTimedOut(false);
+
+    try {
+      if (!isExpectedReplayPlaylistUrl(replayPlaybackUrl, liveId, config.apiBaseUrl)) {
+        throw new Error("다시보기 재생 주소가 올바르지 않아요.");
+      }
+
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+        interruptionMode: "doNotMix",
+        shouldPlayInBackground: false,
+      });
+      const parsed = parseReplayPlaylist(await getReplayPlaylist(liveId, controller.signal));
+      if (!mounted.current) return;
+      pendingSeek.current = {
+        ...locateReplayPosition(parsed.segments, resumeSeconds),
+        play,
+      };
+      setManifest(parsed);
+    } catch (error) {
+      if (!mounted.current) return;
+      setPlaybackError(
+        error instanceof Error && !isAxiosError(error)
+          ? error.message
+          : "다시보기 음원을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
+    } finally {
+      requestInFlight.current = false;
+      if (requestController.current === controller) requestController.current = null;
+      if (mounted.current) setIsFetchingPlaylist(false);
+    }
+  }, [isDesignPreview, liveId, replayPlaybackUrl]);
 
   useEffect(() => {
-    if (!replay?.playbackUrl || isReplayLoaded || isDesignPreview) return;
+    const timer = setTimeout(() => void loadManifest(), 0);
+    return () => clearTimeout(timer);
+  }, [loadManifest]);
+
+  // The playlist's own lifecycle releases the native player on unmount.
+  useEffect(() => () => playlist.pause(), [playlist]);
+
+  useEffect(() => {
+    const subscription = playlist.addListener("playlistStatusUpdate", (nativeStatus) => {
+      // Android Media3 includes an error field in this event, although Expo's
+      // public AudioPlaylistStatus type omits it. Never display the native
+      // message: it may contain the signed S3 URL.
+      const error = (nativeStatus as typeof nativeStatus & { error?: unknown }).error;
+      if (!error) return;
+      if (manifest && manifest.expiresAt <= Date.now() + 30_000) {
+        void loadManifest(playbackSnapshot.current.seconds, playbackSnapshot.current.playing);
+      } else {
+        setPlaybackError("다시보기 음원을 재생하지 못했어요. 다시 불러와 주세요.");
+      }
+    });
+    return () => subscription.remove();
+  }, [loadManifest, manifest, playlist]);
+
+  useEffect(() => {
+    const target = pendingSeek.current;
+    if (!manifest || !target || !status.isLoaded) return;
+    if (status.currentIndex !== target.index) {
+      playlist.skipTo(target.index);
+      return;
+    }
+    pendingSeek.current = null;
+    void playlist.seekTo(target.seconds).then(() => {
+      if (target.play) playlist.play();
+    });
+  }, [manifest, playlist, status.currentIndex, status.isLoaded]);
+
+  useEffect(() => {
+    if (!manifest || isDesignPreview) return;
+    const remaining = manifest.expiresAt - Date.now();
+    const timer = setTimeout(() => {
+      void loadManifest(playbackSnapshot.current.seconds, playbackSnapshot.current.playing);
+    }, Math.max(0, remaining - 60_000));
+    return () => clearTimeout(timer);
+  }, [isDesignPreview, loadManifest, manifest]);
+
+  const isReplayLoaded = Boolean(manifest) && status.isLoaded;
+
+  useEffect(() => {
+    if (!manifest || isReplayLoaded || isDesignPreview || isFetchingPlaylist) return;
 
     const timer = setTimeout(() => {
-      logLiveDiagnostic("replay.load-timeout", {
-        isBuffering: audioPlayer.isBuffering,
-      });
-
       setIsLoadTimedOut(true);
     }, REPLAY_LOAD_TIMEOUT_MS);
 
     return () => clearTimeout(timer);
-  }, [audioPlayer, isDesignPreview, isReplayLoaded, replay?.playbackUrl]);
+  }, [isDesignPreview, isFetchingPlaylist, isReplayLoaded, manifest, playlist]);
 
   // 늦게라도 음원이 로드되면 시간 초과 안내는 보이지 않는다.
   const visibleError =
@@ -216,9 +268,8 @@ export function FanLiveReplayScreen() {
     );
   }
 
-  const totalSeconds =
-    replay.durationSec ?? replay.durationSeconds ?? status.duration ?? 0;
-  const elapsedSeconds = dragSeconds ?? status.currentTime;
+  const totalSeconds = manifest?.durationSec ?? replay.durationSec ?? replay.durationSeconds ?? 0;
+  const elapsedSeconds = dragSeconds ?? elapsedFromStatus;
   const progress =
     totalSeconds > 0
       ? Math.min(1, Math.max(0, elapsedSeconds / totalSeconds))
@@ -229,23 +280,42 @@ export function FanLiveReplayScreen() {
     Math.max(trackWidth - THUMB_SIZE / 2, THUMB_SIZE / 2),
   );
 
-  const seekTo = (seconds: number) => {
-    void audioPlayer.seekTo(Math.min(totalSeconds, Math.max(0, seconds)));
+  const seekTo = (seconds: number, playAfterSeek = status.playing) => {
+    if (!manifest || !isReplayLoaded || playbackError) return;
+    const clamped = Math.min(totalSeconds, Math.max(0, seconds));
+    if (manifest.expiresAt <= Date.now() + 30_000) {
+      void loadManifest(clamped, playAfterSeek);
+      return;
+    }
+    const target = locateReplayPosition(manifest.segments, clamped);
+    if (target.index === status.currentIndex) {
+      void playlist.seekTo(target.seconds).then(() => {
+        if (playAfterSeek) playlist.play();
+      });
+    } else {
+      pendingSeek.current = { ...target, play: playAfterSeek };
+      playlist.skipTo(target.index);
+    }
   };
 
   const togglePlayback = async () => {
     try {
       if (status.playing) {
-        audioPlayer.pause();
+        playlist.pause();
         return;
       }
 
-      // 끝까지 재생한 뒤에는 처음부터 다시 재생한다.
-      if (totalSeconds > 0 && status.currentTime >= totalSeconds - 0.5) {
-        await audioPlayer.seekTo(0);
+      if (!manifest || !isReplayLoaded || playbackError) return;
+      if (manifest.expiresAt <= Date.now() + 30_000) {
+        await loadManifest(elapsedFromStatus, true);
+        return;
       }
-
-      audioPlayer.play();
+      // At the end, restart at the first independent MP4 segment.
+      if (status.didJustFinish || (totalSeconds > 0 && elapsedFromStatus >= totalSeconds - 0.5)) {
+        seekTo(0, true);
+        return;
+      }
+      playlist.play();
       setPlaybackError("");
     } catch {
       setPlaybackError("다시보기를 재생하지 못했어요.");
@@ -288,7 +358,15 @@ export function FanLiveReplayScreen() {
       </View>
 
       {visibleError ? (
-        <Text style={styles.error}>{visibleError}</Text>
+        <Pressable
+          accessibilityRole="button"
+          disabled={isFetchingPlaylist}
+          onPress={() => void loadManifest(elapsedFromStatus, false)}
+        >
+          <Text style={styles.error}>{visibleError} · 다시 불러오기</Text>
+        </Pressable>
+      ) : isFetchingPlaylist || !isReplayLoaded ? (
+        <Text style={styles.error}>다시보기 음원을 준비하는 중이에요</Text>
       ) : null}
 
       <View style={styles.hero}>
@@ -386,13 +464,14 @@ export function FanLiveReplayScreen() {
         <View style={styles.buttons}>
           <SeekButton
             direction="backward"
-            onPress={() => seekTo(status.currentTime - SEEK_SECONDS)}
+            onPress={() => seekTo(elapsedFromStatus - SEEK_SECONDS)}
           />
 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={status.playing ? "일시 정지" : "재생"}
-            style={[styles.playButton, !status.isLoaded && styles.disabled]}
+            disabled={!isReplayLoaded || isFetchingPlaylist || Boolean(playbackError)}
+            style={[styles.playButton, (!isReplayLoaded || isFetchingPlaylist || Boolean(playbackError)) && styles.disabled]}
             onPress={() => void togglePlayback()}
           >
             {status.playing ? (
@@ -407,7 +486,7 @@ export function FanLiveReplayScreen() {
 
           <SeekButton
             direction="forward"
-            onPress={() => seekTo(status.currentTime + SEEK_SECONDS)}
+            onPress={() => seekTo(elapsedFromStatus + SEEK_SECONDS)}
           />
         </View>
       </View>
