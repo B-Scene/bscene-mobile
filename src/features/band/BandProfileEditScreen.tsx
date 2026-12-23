@@ -32,6 +32,12 @@ import {
   BAND_GENRE_LABELS,
   BAND_PART_LABELS,
   BAND_REGION_LABELS,
+  getBandGenreCodes,
+  getBandRegionCodes,
+  MAX_BAND_GENRES,
+  MAX_BAND_REGIONS,
+  toggleBandTag,
+  type BandTagSource,
 } from "@/shared/constants/bandLabels";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
@@ -53,6 +59,12 @@ const getBandSaveFailureReason = (error: unknown) => {
 };
 
 const DELETED_IMAGE = "__deleted__";
+
+const isSameTags = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((value) => b.includes(value));
+
+const pickKnownTags = (values: string[], labels: Record<string, string>) =>
+  values.filter((value) => value in labels);
 
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -110,10 +122,8 @@ function BandProfileEditForm({
 }: {
   bandId: number;
   memberProfileId: number | null;
-  band: {
+  band: BandTagSource & {
     name: string;
-    genre: string;
-    region: string;
     profileImageUrl: string | null;
     description: string | null;
   };
@@ -126,8 +136,12 @@ function BandProfileEditForm({
   const updateMember = useUpdateBandMemberProfile(memberProfileId);
   const image = useProfileImageSelection();
   const [name, setName] = useState(band.name);
-  const [genre, setGenre] = useState(band.genre);
-  const [region, setRegion] = useState(band.region);
+  const [genres, setGenres] = useState(() =>
+    pickKnownTags(getBandGenreCodes(band), BAND_GENRE_LABELS),
+  );
+  const [regions, setRegions] = useState(() =>
+    pickKnownTags(getBandRegionCodes(band), BAND_REGION_LABELS),
+  );
   const [description, setDescription] = useState(band.description ?? "");
   const [activityName, setActivityName] = useState(member?.nickname ?? "");
   const [part, setPart] = useState<BandMemberPart | "">(
@@ -137,8 +151,8 @@ function BandProfileEditForm({
   const [errorMessage, setErrorMessage] = useState("");
   const [savedBand, setSavedBand] = useState({
     name: band.name,
-    genre: band.genre,
-    region: band.region,
+    genres: pickKnownTags(getBandGenreCodes(band), BAND_GENRE_LABELS),
+    regions: pickKnownTags(getBandRegionCodes(band), BAND_REGION_LABELS),
     description: band.description ?? "",
   });
   const [savedMember, setSavedMember] = useState({
@@ -147,7 +161,9 @@ function BandProfileEditForm({
   });
   const [savedImageKey, setSavedImageKey] = useState<string | null>(null);
 
-  const isValid = Boolean(name.trim() && genre && region);
+  const isValid = Boolean(
+    name.trim() && genres.length > 0 && regions.length > 0,
+  );
   const isSubmitting =
     isUploading || updateBand.isPending || updateMember.isPending;
   const displayedImage =
@@ -166,8 +182,8 @@ function BandProfileEditForm({
   const isBandChanged =
     isImageChanged ||
     name.trim() !== savedBand.name ||
-    genre !== savedBand.genre ||
-    region !== savedBand.region ||
+    !isSameTags(genres, savedBand.genres) ||
+    !isSameTags(regions, savedBand.regions) ||
     description.trim() !== savedBand.description.trim();
   const isMemberChanged = Boolean(
     memberProfileId &&
@@ -198,8 +214,8 @@ function BandProfileEditForm({
 
     const nextBand = {
       name: name.trim(),
-      genre,
-      region,
+      genres,
+      regions,
       description: description.trim(),
     };
 
@@ -306,21 +322,29 @@ function BandProfileEditForm({
           />
         </FormField>
 
-        <FormField label="장르">
+        <FormField label={`장르 (최대 ${MAX_BAND_GENRES}개)`} required>
           <ChipGroup
             options={GENRE_OPTIONS}
             tone="secondary"
-            isSelected={(value) => value === genre}
-            onPress={setGenre}
+            isSelected={(value) => genres.includes(value)}
+            onPress={(value) =>
+              setGenres((current) =>
+                toggleBandTag(current, value, MAX_BAND_GENRES),
+              )
+            }
           />
         </FormField>
 
-        <FormField label="활동 지역">
+        <FormField label={`활동 지역 (최대 ${MAX_BAND_REGIONS}개)`} required>
           <ChipGroup
             options={REGION_OPTIONS}
             tone="secondary"
-            isSelected={(value) => value === region}
-            onPress={setRegion}
+            isSelected={(value) => regions.includes(value)}
+            onPress={(value) =>
+              setRegions((current) =>
+                toggleBandTag(current, value, MAX_BAND_REGIONS),
+              )
+            }
           />
         </FormField>
 

@@ -17,6 +17,8 @@ export interface FanHomeNewsItem {
   bandProfileImageUrl?: string | null;
   bandImageUrl?: string | null;
   profileImageUrl?: string | null;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   title?: string | null;
@@ -47,6 +49,8 @@ export interface FanHomeRecommendedBand {
   profileImageUrl?: string | null;
   imageUrl?: string | null;
   thumbnailUrl?: string | null;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   description?: string | null;
@@ -142,6 +146,8 @@ export interface FanPerformanceCastingBand {
   thumbnailUrl?: string | null;
   avatarUrl?: string | null;
   logoUrl?: string | null;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   bandGenre?: string | null;
   region?: string | null;
@@ -242,6 +248,8 @@ export interface FollowingPostItem {
   profileImageUrl?: string | null;
   avatarUrl?: string | null;
   logoUrl?: string | null;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   title?: string | null;

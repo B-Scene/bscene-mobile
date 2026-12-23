@@ -55,8 +55,8 @@ export interface BandMemberCandidate {
 
 export interface UpdateBandProfileRequest {
   name?: string;
-  genre?: string;
-  region?: string;
+  genres?: string[];
+  regions?: string[];
   profileImageUrl?: string;
   deleteProfileImage?: boolean;
   description?: string;
@@ -100,8 +100,8 @@ const assertNullableSuccess = <T>(
 
 export interface CreateBandRequest {
   name: string;
-  genre: string;
-  region: string;
+  genres: string[];
+  regions: string[];
   bandMemberProfileId: number;
   profileImageUrl?: string;
   description?: string;

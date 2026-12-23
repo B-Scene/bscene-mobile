@@ -34,6 +34,10 @@ import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
 import { Toast } from "@/shared/components/Toast";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import type {
@@ -232,7 +236,11 @@ const mapNewsItem = (item: FanHomeNewsItem, index: number): NewsCardItem => {
     detailId,
     bandName: item.bandName ?? "밴드명",
     meta:
-      compactMeta([item.genre, item.region, formatPostedAgo(item)]) ||
+      compactMeta([
+        formatBandGenres(item),
+        formatBandRegions(item),
+        formatPostedAgo(item),
+      ]) ||
       "장르 · 지역",
     title: item.content ?? item.title ?? "새로운 소식이 도착했어요",
     tags: item.tags ?? [],
@@ -270,7 +278,10 @@ const mapBandItem = (
     bandId,
     name: band.bandName ?? band.name ?? item.bandName ?? item.name ?? "밴드명",
     meta:
-      compactMeta([band.genre ?? item.genre, band.region ?? item.region]) ||
+      compactMeta([
+        formatBandGenres(band) || formatBandGenres(item),
+        formatBandRegions(band) || formatBandRegions(item),
+      ]) ||
       "장르 · 지역",
     description:
       band.description ??

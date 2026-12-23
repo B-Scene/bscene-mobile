@@ -28,8 +28,9 @@ import { Toast } from "@/shared/components/Toast";
 import {
   BAND_GENRE_LABELS,
   BAND_REGION_LABELS,
-  getGenreLabel,
-  getRegionLabel,
+  formatBandGenres,
+  formatBandRegions,
+  type BandTagSource,
 } from "@/shared/constants/bandLabels";
 import { colors, shadows } from "@/shared/constants/theme";
 
@@ -688,14 +689,12 @@ export function useExploreFollow() {
   return { toggleFollow, followLayer };
 }
 
-export const getBandSubtitle = (band: {
-  band?: { genre?: string | null; region?: string | null };
-  genre?: string | null;
-  region?: string | null;
-}) => {
+export const getBandSubtitle = (
+  band: BandTagSource & { band?: BandTagSource },
+) => {
   const info = band.band ?? band;
-  const genre = info.genre ? getGenreLabel(info.genre) : "장르";
-  const region = info.region ? getRegionLabel(info.region) : "지역";
+  const genre = formatBandGenres(info, "장르");
+  const region = formatBandRegions(info, "지역");
 
   return `${genre} · ${region}`;
 };
@@ -1027,8 +1026,8 @@ export function ExploreNewsCard({
     info.text ??
     "";
   const meta = [
-    info.genre ? getGenreLabel(info.genre) : null,
-    info.region ? getRegionLabel(info.region) : null,
+    formatBandGenres(info) || null,
+    formatBandRegions(info) || null,
     formatPostedAgo(info.createdAt),
   ]
     .filter(Boolean)

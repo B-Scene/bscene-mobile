@@ -14,6 +14,10 @@ import {
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import {
+  formatSessionBandGenres,
+  formatSessionBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { formatDDayLabel } from "@/shared/utils/dDay";
 import type { PostingManagementItem } from "@/types/user/postingManagement";
@@ -149,7 +153,13 @@ function PostingCard({
             <Text style={styles.cardTitle}>{posting.recruitmentTitle}</Text>
             <View style={styles.metaRow}>
               <Text numberOfLines={1} style={styles.cardMeta}>
-                {`${posting.bandName} · ${posting.bandGenre} · ${posting.bandRegion}`}
+                {[
+                  posting.bandName,
+                  formatSessionBandGenres(posting),
+                  formatSessionBandRegions(posting),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Text>
               <View style={styles.metaDivider} />
               <Text style={styles.postedAgo}>

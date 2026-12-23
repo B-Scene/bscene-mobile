@@ -6,6 +6,10 @@ import { useFollowingPostsInfiniteQuery } from "@/hooks/api/fan/useFanHome";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors } from "@/shared/constants/theme";
 
 import type { FollowingPostItem } from "@/types/fan/home";
@@ -90,7 +94,7 @@ function FollowedNewsRow({
       }
       bandName={item.bandName ?? "밴드명"}
       meta={
-        [item.genre, item.region, formatPostedAgo(item)]
+        [formatBandGenres(item), formatBandRegions(item), formatPostedAgo(item)]
           .filter(Boolean)
           .join(" · ") || "장르 · 지역"
       }

@@ -13,8 +13,8 @@ export interface MyBandProfileSummary {
   bandMemberProfileId: number;
   profileImageUrl: string | null;
   bandName: string;
-  genre: string;
-  region: string;
+  genres: string[];
+  regions: string[];
   isActive: boolean;
 }
 

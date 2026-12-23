@@ -30,6 +30,16 @@ const toText = (value: unknown, fallback = "") => {
 const toNullableText = (value: unknown) =>
   typeof value === "string" ? value : null;
 
+const toTextList = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value.filter(
+      (item): item is string =>
+        typeof item === "string" && item.trim().length > 0,
+    );
+  }
+  return typeof value === "string" && value.trim() ? [value] : [];
+};
+
 const pick = (record: RawRecord, keys: string[]) => {
   for (const key of keys) {
     const value = record[key];
@@ -78,8 +88,13 @@ const normalizeBandProfile = (value: unknown): MyBandProfileSummary | null => {
       pick(record, ["bandName", "name"]) ?? pick(nestedBand, ["bandName", "name"]),
       "밴드",
     ),
-    genre: toText(pick(record, ["genre"]) ?? pick(nestedBand, ["genre"])),
-    region: toText(pick(record, ["region"]) ?? pick(nestedBand, ["region"])),
+    genres: toTextList(
+      pick(record, ["genres", "genre"]) ?? pick(nestedBand, ["genres", "genre"]),
+    ),
+    regions: toTextList(
+      pick(record, ["regions", "region"]) ??
+        pick(nestedBand, ["regions", "region"]),
+    ),
     isActive: record.isActive === true || record.active === true,
   };
 };

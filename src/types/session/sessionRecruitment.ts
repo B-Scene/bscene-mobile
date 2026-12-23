@@ -74,8 +74,10 @@ export interface SessionRecruitmentListItem {
   isInterested: boolean;
   recruitmentTitle: string;
   bandName: string;
-  bandGenre: string;
-  bandRegion: string;
+  bandGenres?: string[] | null;
+  bandRegions?: string[] | null;
+  bandGenre?: string | null;
+  bandRegion?: string | null;
   postedAgo: number;
   summary: string;
   part: string;
@@ -107,8 +109,10 @@ export interface SessionRecruitmentDetailResponse {
   bandId: number;
   bandName: string;
   bandProfileImageUrl: string | null;
-  bandGenre: string;
-  bandRegion: string;
+  bandGenres?: string[] | null;
+  bandRegions?: string[] | null;
+  bandGenre?: string | null;
+  bandRegion?: string | null;
   isInterested?: boolean;
 }
 

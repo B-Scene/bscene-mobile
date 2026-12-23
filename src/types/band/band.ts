@@ -11,8 +11,8 @@ export interface BandDetailResponse {
   bandId: number;
   ownerId: number;
   name: string;
-  genre: string;
-  region: string;
+  genres: string[];
+  regions: string[];
   profileImageUrl: string | null;
   description: string | null;
   followerCount: number;

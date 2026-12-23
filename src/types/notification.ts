@@ -28,6 +28,8 @@ export interface NotificationBandInvite {
   position?: string | null;
   part?: string | null;
   role?: string | null;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   memberCount?: number | null;

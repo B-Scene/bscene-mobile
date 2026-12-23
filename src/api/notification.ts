@@ -44,6 +44,14 @@ const toStringOrEmpty = (value: unknown) =>
 const toStringOrNull = (value: unknown) =>
   typeof value === "string" && value.trim().length > 0 ? value : null;
 
+const toStringListOrNull = (value: unknown) =>
+  Array.isArray(value)
+    ? value.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0,
+      )
+    : null;
+
 const toBoolean = (value: unknown) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "number") return value !== 0;
@@ -172,6 +180,8 @@ const normalizeNotificationItem = (
       position: toStringOrNull(value.bandInvite.position),
       part: toStringOrNull(value.bandInvite.part),
       role: toStringOrNull(value.bandInvite.role),
+      genres: toStringListOrNull(value.bandInvite.genres),
+      regions: toStringListOrNull(value.bandInvite.regions),
       genre: toStringOrNull(value.bandInvite.genre),
       region: toStringOrNull(value.bandInvite.region),
       memberCount: toNumberOrNull(value.bandInvite.memberCount),

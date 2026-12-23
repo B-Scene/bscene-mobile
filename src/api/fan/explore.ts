@@ -142,6 +142,8 @@ const normalizeBandDetail = (result: FanExploreBandDetail) => {
     id: result.id ?? bandInfo.id,
     name: result.name ?? bandInfo.name,
     bandName: result.bandName ?? result.name ?? bandInfo.bandName ?? bandInfo.name,
+    genres: result.genres ?? bandInfo.genres,
+    regions: result.regions ?? bandInfo.regions,
     genre: result.genre ?? bandInfo.genre,
     region: result.region ?? bandInfo.region,
     profileImageUrl:

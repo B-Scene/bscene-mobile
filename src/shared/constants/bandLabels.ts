@@ -50,3 +50,85 @@ export const getRegionLabel = (region: string) =>
   BAND_REGION_LABELS[region] ?? region;
 
 export const getPartLabel = (part: string) => BAND_PART_LABELS[part] ?? part;
+
+export const MAX_BAND_GENRES = 3;
+export const MAX_BAND_REGIONS = 2;
+
+type TagValue = string | null | undefined;
+
+export type BandTagSource = {
+  genres?: readonly TagValue[] | null;
+  genre?: TagValue;
+  regions?: readonly TagValue[] | null;
+  region?: TagValue;
+};
+
+const collectTags = (
+  list: readonly TagValue[] | null | undefined,
+  single: TagValue,
+) => {
+  const values = Array.isArray(list) && list.length > 0 ? list : [single];
+
+  return values.filter(
+    (value): value is string =>
+      typeof value === "string" && value.trim().length > 0,
+  );
+};
+
+export const getBandGenreCodes = (source: BandTagSource) =>
+  collectTags(source.genres, source.genre);
+
+export const getBandRegionCodes = (source: BandTagSource) =>
+  collectTags(source.regions, source.region);
+
+export const getBandGenreLabels = (source: BandTagSource) =>
+  getBandGenreCodes(source).map(getGenreLabel);
+
+export const getBandRegionLabels = (source: BandTagSource) =>
+  getBandRegionCodes(source).map(getRegionLabel);
+
+export const formatBandGenres = (source: BandTagSource, fallback = "") =>
+  getBandGenreLabels(source).join(", ") || fallback;
+
+export const formatBandRegions = (source: BandTagSource, fallback = "") =>
+  getBandRegionLabels(source).join(", ") || fallback;
+
+export const toggleBandTag = (
+  values: readonly string[],
+  value: string,
+  max: number,
+) => {
+  if (values.includes(value)) return values.filter((item) => item !== value);
+  if (values.length >= max) return [...values];
+  return [...values, value];
+};
+
+export type SessionBandTagSource = {
+  bandGenres?: readonly TagValue[] | null;
+  bandGenre?: TagValue;
+  bandRegions?: readonly TagValue[] | null;
+  bandRegion?: TagValue;
+};
+
+const toBandTagSource = (source: SessionBandTagSource): BandTagSource => ({
+  genres: source.bandGenres,
+  genre: source.bandGenre,
+  regions: source.bandRegions,
+  region: source.bandRegion,
+});
+
+export const getSessionBandGenreLabels = (source: SessionBandTagSource) =>
+  getBandGenreLabels(toBandTagSource(source));
+
+export const getSessionBandRegionLabels = (source: SessionBandTagSource) =>
+  getBandRegionLabels(toBandTagSource(source));
+
+export const formatSessionBandGenres = (
+  source: SessionBandTagSource,
+  fallback = "",
+) => formatBandGenres(toBandTagSource(source), fallback);
+
+export const formatSessionBandRegions = (
+  source: SessionBandTagSource,
+  fallback = "",
+) => formatBandRegions(toBandTagSource(source), fallback);
