@@ -42,7 +42,3 @@ example
 # generated native folders
 /ios
 /android
-
-# Firebase 설정 파일 (공개 레포라 커밋하지 않음, EAS 빌드에서는 파일 환경변수로 주입)
-google-services.json
-GoogleService-Info.plist

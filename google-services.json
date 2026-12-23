@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1039012909710",
+    "project_id": "bscene-2b878",
+    "storage_bucket": "bscene-2b878.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1039012909710:android:80fa80099c847b4d662fdf",
+        "android_client_info": {
+          "package_name": "com.bscene.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgayEWBQi9L5ngUqW-L4wX5b60TTacHqs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

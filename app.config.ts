@@ -20,8 +20,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ]);
   }
 
-  // Firebase 설정 파일은 공개 레포에 커밋하지 않는다.
-  // 로컬에서는 프로젝트 루트 파일을, EAS 빌드에서는 파일 타입 환경변수 경로를 사용한다.
+  // Firebase 설정 파일은 프로젝트 루트에 커밋되어 있다.
+  // EAS 파일 환경변수(GOOGLE_SERVICES_JSON / GOOGLE_SERVICE_INFO_PLIST)가 있으면 그 경로를 우선 사용한다.
   return {
     ...config,
     android: {
