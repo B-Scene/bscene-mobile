@@ -114,6 +114,24 @@ export const getSessionApplicationDetail =
     return assertSuccess(response);
   };
 
+export type SessionProfileChange = { name: string } | { profileImageUrl: string };
+
+export async function updateSessionProfile(change: SessionProfileChange) {
+  if ("name" in change) {
+    const response = await axiosInstance.patch<SessionApiResponse<{ name: string }>>(
+      "/sessions/profile/name",
+      { name: change.name.trim() },
+    );
+    return { nickname: assertSuccess(response).name };
+  }
+
+  // 서버는 빈 문자열로 사진 삭제를 요청받고, 삭제 후 null을 반환한다.
+  const response = await axiosInstance.patch<
+    SessionApiResponse<{ profileImageUrl: string | null }>
+  >("/sessions/profile/image", { profileImageUrl: change.profileImageUrl });
+  return { profileImageUrl: assertSuccess(response).profileImageUrl ?? null };
+}
+
 export const getMySessionApplicationSummary =
   async () => {
     const response =

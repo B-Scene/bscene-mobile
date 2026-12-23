@@ -22,6 +22,7 @@ import {
   getSessionApplicationDetail,
   getSessionApplicationsSearch,
   updateSessionApplication,
+  updateSessionProfile,
   updateSessionApplicationVisibility,
 } from "@/api/session/sessionApplication";
 
@@ -35,6 +36,7 @@ import type {
   CreateSessionApplicationRequest,
   FinalizeApplicationSubmissionRequest,
   SessionApplicationSearchParams,
+  SessionApplicationSummaryResponse,
   UpdateSessionApplicationRequest,
   UpdateSessionApplicationVisibilityRequest,
 } from "@/types/session/sessionApplication";
@@ -168,6 +170,22 @@ export const useSessionApplicationDetailQuery =
         1000 * 30,
     });
   };
+
+export function useUpdateSessionProfileMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: updateSessionProfile,
+    onSuccess: async (patch) => {
+      const queryKey = sessionApplicationKeys.summary();
+      await client.cancelQueries({ queryKey });
+      client.setQueryData<SessionApplicationSummaryResponse>(
+        queryKey,
+        (current) => current && { ...current, ...patch },
+      );
+      void client.invalidateQueries({ queryKey: sessionApplicationKeys.all });
+    },
+  });
+}
 
 export const useMySessionApplicationSummaryQuery =
   () => {

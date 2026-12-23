@@ -9,7 +9,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SvgXml } from "react-native-svg";
 
 import type { SessionSearchHistoryItem } from "@/api/session/sessionSearchHistory";
 import {
@@ -22,7 +21,6 @@ import {
   SessionStateBox,
   type SessionFilterValues,
 } from "@/features/session/SessionHomeParts";
-import { SESSION_SEARCH_CONTEXT_XML } from "@/features/session/sessionSearchContextXml";
 import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
 import { useSessionApplicationsSearchInfiniteQuery } from "@/hooks/api/session/useSessionApplication";
 import { useSessionRecruitmentsQuery } from "@/hooks/api/session/useSessionRecruitment";
@@ -73,23 +71,18 @@ function SearchField({
 
   return (
     <View style={[styles.field, isSearching && styles.fieldActive]}>
-      {isSearching ? (
-        <FanDesignIcon
-          name="searchFieldActive"
-          tintColor={colors.secondary500}
-        />
-      ) : (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <SvgXml xml={SESSION_SEARCH_CONTEXT_XML} width="100%" height={36} />
-        </View>
-      )}
-
+      <FanDesignIcon
+        name="searchFieldActive"
+        tintColor={isSearching ? colors.secondary500 : colors.neutral500}
+      />
       <TextInput
         accessibilityLabel={label}
         autoFocus={autoFocus}
         value={keyword}
         returnKeyType="search"
-        style={[styles.input, !isSearching && styles.inputIdle]}
+        placeholder="파트, 장르, 지역 검색"
+        placeholderTextColor={colors.neutral500}
+        style={styles.input}
         onChangeText={onChange}
         onSubmitEditing={onSearch}
       />
@@ -483,13 +476,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.neutral500,
+    paddingHorizontal: 14,
     backgroundColor: colors.white,
   },
   fieldActive: {
-    borderWidth: 1,
     borderColor: colors.secondary500,
-    paddingLeft: 18,
-    paddingRight: 15,
     boxShadow: "0px 0px 2px 0px rgba(252, 193, 63, 0.5)",
   },
   input: {
@@ -498,13 +491,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     marginLeft: 8,
+    paddingHorizontal: 0,
     color: colors.neutral900,
     paddingVertical: 0,
-  },
-  inputIdle: {
-    marginLeft: 0,
-    paddingLeft: 36,
-    paddingRight: 22,
   },
   clearButton: {
     width: 16,
