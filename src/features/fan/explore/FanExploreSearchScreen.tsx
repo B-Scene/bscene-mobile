@@ -130,7 +130,7 @@ export function FanExploreSearchScreen() {
                     hitSlop={8}
                     onPress={() => void remove(recentSearch)}
                   >
-                    <FanDesignIcon name="searchRecentRemove" />
+                    <FanDesignIcon name="searchRecentCancel" />
                   </Pressable>
                 </View>
               ))}
@@ -161,8 +161,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   body: {
-    paddingLeft: 23,
-    paddingRight: 22,
+    paddingHorizontal: 20,
   },
   searchBar: {
     height: 36,
@@ -197,7 +196,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   recentTitle: {
-    ...textStyles.body1,
+    ...textStyles.body6,
     color: colors.neutral900,
   },
   deleteAll: {
@@ -211,21 +210,21 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   recentChip: {
-    height: 26,
+    height: 32,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 13,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.neutral400,
     backgroundColor: colors.white,
-    paddingHorizontal: 9,
+    paddingHorizontal: 15,
   },
   recentKeyword: {
     maxWidth: 120,
   },
   recentText: {
-    ...textStyles.caption3,
+    ...textStyles.body1,
     color: colors.neutral600,
   },
   emptyText: {

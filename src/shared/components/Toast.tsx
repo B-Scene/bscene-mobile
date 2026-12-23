@@ -10,6 +10,7 @@ type ToastProps = {
   onClose: () => void;
   tone?: "success" | "error";
   durationMs?: number;
+  bottomOffset?: number;
 };
 
 // 화면 루트(스크롤 바깥)에 렌더링해야 하단에 고정된다.
@@ -19,6 +20,7 @@ export function Toast({
   onClose,
   tone = "success",
   durationMs = 2000,
+  bottomOffset,
 }: ToastProps) {
   useEffect(() => {
     if (!open) return;
@@ -31,7 +33,12 @@ export function Toast({
   if (!open) return null;
 
   return (
-    <View style={styles.toast}>
+    <View
+      style={[
+        styles.toast,
+        bottomOffset != null && { bottom: bottomOffset },
+      ]}
+    >
       <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
         <Circle cx={12} cy={12} r={12} fill={colors.white} />
         <Path

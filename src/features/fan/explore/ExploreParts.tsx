@@ -107,19 +107,6 @@ const FILTER_OPTIONS = {
   content: ["전체", "밴드", "공연", "콘텐츠"],
 };
 
-const FILTER_OPTION_WIDTHS: Record<string, number> = {
-  팝: 41,
-  콘텐츠: 62,
-  블루스: 62,
-  포크록: 62,
-  펑크록: 62,
-  하드록: 62,
-  얼터너티브록: 93,
-  사이키델릭록: 93,
-  일렉트로닉록: 93,
-};
-
-const DEFAULT_OPTION_WIDTH = 51;
 const FILTER_BACKDROP = "rgba(20, 20, 20, 0.8)";
 
 const findCodeByLabel = (labels: Record<string, string>, label: string) =>
@@ -175,7 +162,7 @@ export function ExploreFilterBar({
   appliedFilters,
   appliedSort,
   highlightSort = true,
-  contentLabel = "콘텐츠",
+  contentLabel = "유형",
   guideAnchors,
   registeredOnly,
   onRegisteredOnlyChange,
@@ -190,9 +177,13 @@ export function ExploreFilterBar({
   registeredOnly?: boolean;
   onRegisteredOnlyChange?: (value: boolean) => void;
   onSortPress: () => void;
-  onFilterPress: () => void;
+  onFilterPress: (section?: ExploreFilterSection) => void;
 }) {
-  const filterChips = [
+  const filterChips: {
+    id: ExploreFilterSection;
+    defaultLabel: string;
+    value: string;
+  }[] = [
     { id: "genre", defaultLabel: "장르", value: appliedFilters.genre },
     { id: "region", defaultLabel: "지역", value: appliedFilters.region },
     {
@@ -260,7 +251,7 @@ export function ExploreFilterBar({
                     styles.chip,
                     isApplied ? styles.chipApplied : styles.chipIdle,
                   ]}
-                  onPress={onFilterPress}
+                  onPress={() => onFilterPress(filter.id)}
                 >
                   <Text
                     style={[
@@ -280,13 +271,13 @@ export function ExploreFilterBar({
           accessibilityRole="button"
           accessibilityLabel="필터"
           hitSlop={10}
-          onPress={onFilterPress}
+          onPress={() => onFilterPress()}
         >
           <FanDesignIcon name="filter" style={styles.filterIcon} />
         </Pressable>
       </View>
 
-      {onRegisteredOnlyChange && !hasAppliedFilter ? (
+      {onRegisteredOnlyChange ? (
         <Pressable
           accessibilityRole="switch"
           aria-checked={registeredOnly}
@@ -329,6 +320,8 @@ export function ExploreOptionSheet<T extends string>({
       onClose={onClose}
     >
       <View style={styles.sortSheet}>
+        <View style={styles.sheetHandle} />
+        <View style={styles.sortOptions}>
         {options.map((option) => {
           const isSelected = selected === option;
           const isDisabled = disabledOptions.includes(option);
@@ -357,63 +350,93 @@ export function ExploreOptionSheet<T extends string>({
             </Pressable>
           );
         })}
+        </View>
       </View>
     </BottomSheetModal>
   );
 }
 
-function FilterOptionGroup({
+export type ExploreFilterSection = "genre" | "region" | "content";
+
+const FILTER_SECTIONS: { id: ExploreFilterSection; title: string }[] = [
+  { id: "genre", title: "장르" },
+  { id: "region", title: "지역" },
+  { id: "content", title: "유형" },
+];
+
+function FilterAccordion({
   title,
   options,
   selected,
   selectableOptions = options,
+  open,
+  onToggle,
   onSelect,
 }: {
   title: string;
   options: string[];
   selected: string;
   selectableOptions?: readonly string[];
+  open: boolean;
+  onToggle: () => void;
   onSelect: (value: string) => void;
 }) {
   return (
-    <View>
-      <Text style={styles.optionTitle}>{title}</Text>
-      <View style={styles.options}>
-        {options.map((option) => {
-          const isSelected = selected === option;
-          const isDisabled = !selectableOptions.includes(option);
+    <View style={[styles.accordion, open && styles.accordionOpen]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={styles.accordionHeader}
+        onPress={onToggle}
+      >
+        <Text style={[styles.accordionTitle, open && styles.accordionTitleOpen]}>
+          {title}
+        </Text>
+        <FanDesignIcon
+          name={open ? "accordionUp" : "accordionDown"}
+          style={open ? styles.accordionArrowOpen : undefined}
+        />
+        <View style={styles.flexText} />
+        {!open && selected !== "전체" ? (
+          <Text numberOfLines={1} style={styles.accordionSelected}>
+            {selected}
+          </Text>
+        ) : null}
+      </Pressable>
 
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              disabled={isDisabled}
-              style={[
-                styles.option,
-                {
-                  width: FILTER_OPTION_WIDTHS[option] ?? DEFAULT_OPTION_WIDTH,
-                },
-                isDisabled
-                  ? styles.optionDisabled
-                  : isSelected && styles.optionSelected,
-              ]}
-              onPress={() => onSelect(option)}
-            >
-              <Text
+      {open ? (
+        <View style={styles.options}>
+          {options.map((option) => {
+            const isSelected = selected === option;
+            const isDisabled = !selectableOptions.includes(option);
+
+            return (
+              <Pressable
+                key={option}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected, disabled: isDisabled }}
+                disabled={isDisabled}
+                hitSlop={{ top: 6, bottom: 6 }}
                 style={[
-                  styles.optionText,
-                  isDisabled
-                    ? styles.chipTextDisabled
-                    : isSelected && styles.optionTextSelected,
+                  styles.option,
+                  isSelected && styles.optionSelected,
+                  isDisabled && styles.optionDisabled,
                 ]}
+                onPress={() => onSelect(option)}
               >
-                {option}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <Text
+                  style={[
+                    styles.optionText,
+                    isSelected && styles.optionTextSelected,
+                  ]}
+                >
+                  {option}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -421,69 +444,79 @@ function FilterOptionGroup({
 function ExploreFilterSheetBody({
   appliedFilters,
   selectableContent,
+  initialSection,
   onClose,
   onApply,
 }: {
   appliedFilters: AppliedExploreFilters;
   selectableContent: readonly string[];
+  initialSection: ExploreFilterSection;
   onClose: () => void;
   onApply: (filters: AppliedExploreFilters) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [genre, setGenre] = useState(appliedFilters.genre);
-  const [region, setRegion] = useState(appliedFilters.region);
-  const [content, setContent] = useState(
-    selectableContent.includes(appliedFilters.content)
+  const [openSection, setOpenSection] =
+    useState<ExploreFilterSection | null>(initialSection);
+  const [filters, setFilters] = useState<AppliedExploreFilters>({
+    ...appliedFilters,
+    content: selectableContent.includes(appliedFilters.content)
       ? appliedFilters.content
       : "전체",
-  );
+  });
 
   return (
     <View
       style={[
         styles.filterSheet,
-        { paddingBottom: Math.max(insets.bottom, 32) },
+        { paddingBottom: Math.max(insets.bottom, 34) },
       ]}
     >
       <View style={styles.sheetHandle} />
-      <Text style={styles.sheetTitle}>필터</Text>
+      <View style={styles.filterSheetHeader}>
+        <Text style={styles.sheetTitle}>필터</Text>
+      </View>
 
       <ScrollView
         style={styles.filterGroupsScroll}
-        contentContainerStyle={styles.filterGroups}
         showsVerticalScrollIndicator={false}
       >
-        <FilterOptionGroup
-          title="장르"
-          options={FILTER_OPTIONS.genre}
-          selected={genre}
-          onSelect={setGenre}
-        />
-        <FilterOptionGroup
-          title="지역"
-          options={FILTER_OPTIONS.region}
-          selected={region}
-          onSelect={setRegion}
-        />
-        <FilterOptionGroup
-          title="유형"
-          options={FILTER_OPTIONS.content}
-          selected={content}
-          selectableOptions={selectableContent}
-          onSelect={setContent}
-        />
+        {FILTER_SECTIONS.map(({ id, title }) => (
+          <FilterAccordion
+            key={id}
+            title={title}
+            options={FILTER_OPTIONS[id]}
+            selected={filters[id]}
+            selectableOptions={id === "content" ? selectableContent : undefined}
+            open={openSection === id}
+            onToggle={() =>
+              setOpenSection((current) => (current === id ? null : id))
+            }
+            onSelect={(value) =>
+              setFilters((current) => ({ ...current, [id]: value }))
+            }
+          />
+        ))}
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
-        style={styles.applyButton}
-        onPress={() => {
-          onApply({ genre, region, content });
-          onClose();
-        }}
-      >
-        <Text style={styles.applyText}>선택완료</Text>
-      </Pressable>
+      <View style={styles.filterActions}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.resetButton}
+          onPress={() => setFilters(DEFAULT_APPLIED_FILTERS)}
+        >
+          <Text style={styles.resetText}>초기화</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.applyButton}
+          onPress={() => {
+            onApply(filters);
+            onClose();
+          }}
+        >
+          <Text style={styles.applyText}>적용하기</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -493,6 +526,7 @@ export function ExploreFilterSheet({
   appliedFilters,
   contentSelectable = false,
   selectableContent = contentSelectable ? FILTER_OPTIONS.content : ["전체"],
+  initialSection = "genre",
   onClose,
   onApply,
 }: {
@@ -500,6 +534,7 @@ export function ExploreFilterSheet({
   appliedFilters: AppliedExploreFilters;
   contentSelectable?: boolean;
   selectableContent?: readonly string[];
+  initialSection?: ExploreFilterSection;
   onClose: () => void;
   onApply: (filters: AppliedExploreFilters) => void;
 }) {
@@ -511,8 +546,10 @@ export function ExploreFilterSheet({
       onClose={onClose}
     >
       <ExploreFilterSheetBody
+        key={initialSection}
         appliedFilters={appliedFilters}
         selectableContent={selectableContent}
+        initialSection={initialSection}
         onClose={onClose}
         onApply={onApply}
       />
@@ -1132,8 +1169,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral400,
     backgroundColor: colors.white,
-    paddingHorizontal: 22,
-    paddingRight: 26,
+    paddingHorizontal: 20,
   },
   filterIcon: {
     transform: [{ rotate: "90deg" }],
@@ -1156,17 +1192,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral400,
   },
   chip: {
-    height: 22,
+    height: 26,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    borderRadius: 11,
+    borderRadius: 13,
     borderWidth: 1,
-    minWidth: 48,
-    paddingHorizontal: 12,
+    minWidth: 51,
+    paddingHorizontal: 15,
   },
   sortChip: {
+    minWidth: 65,
     paddingHorizontal: 7,
   },
   chipIdle: {
@@ -1192,8 +1229,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingLeft: 30,
-    paddingRight: 26,
+    paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral400,
   },
@@ -1218,16 +1254,19 @@ const styles = StyleSheet.create({
     boxShadow: "0px 2px 4px rgba(39, 39, 39, 0.1)",
   },
   sortSheet: {
-    gap: 20,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
+    paddingTop: 10,
+    paddingBottom: 48,
+  },
+  sortOptions: {
+    gap: 24,
+    marginTop: 26,
     paddingHorizontal: 32,
-    paddingTop: 28,
-    paddingBottom: 50,
   },
   sortOption: {
-    height: 24,
+    height: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -1247,70 +1286,112 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
-    paddingTop: 8,
+    paddingTop: 10,
+    paddingHorizontal: 20,
   },
   sheetHandle: {
-    width: 44,
+    width: 36,
     height: 4,
     alignSelf: "center",
     borderRadius: 2,
-    backgroundColor: colors.neutral300,
+    backgroundColor: colors.neutral400,
+  },
+  filterSheetHeader: {
+    height: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 10,
   },
   sheetTitle: {
     ...textStyles.label1,
-    marginTop: 20,
     color: colors.neutral900,
     textAlign: "center",
   },
   filterGroupsScroll: {
     flexGrow: 0,
     flexShrink: 1,
-    marginTop: 16,
   },
-  filterGroups: {
-    gap: 16,
-    paddingLeft: 32,
-    paddingRight: 26,
+  accordion: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral300,
   },
-  optionTitle: {
-    ...textStyles.body1,
+  accordionOpen: {
+    borderBottomColor: colors.neutral400,
+  },
+  accordionHeader: {
+    height: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  accordionTitle: {
+    ...textStyles.body6,
     color: colors.neutral900,
+  },
+  accordionTitleOpen: {
+    color: colors.primary400,
+  },
+  accordionArrowOpen: {
+    transform: [{ rotate: "180deg" }],
+  },
+  accordionSelected: {
+    ...textStyles.body2,
+    maxWidth: 160,
+    color: colors.primary400,
   },
   options: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: 5,
+    columnGap: 8,
     rowGap: 12,
-    marginTop: 8,
+    paddingBottom: 16,
   },
   option: {
-    height: 26,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 13,
+    borderRadius: 18,
     backgroundColor: colors.neutral300,
+    paddingHorizontal: 18,
   },
   optionSelected: {
-    backgroundColor: colors.primary400,
+    backgroundColor: colors.primary50,
   },
   optionDisabled: {
-    backgroundColor: colors.neutral200,
-    opacity: 0.6,
+    opacity: 0.4,
   },
   optionText: {
-    ...textStyles.caption3,
+    ...textStyles.body2,
     color: colors.neutral600,
   },
   optionTextSelected: {
-    color: colors.white,
+    ...textStyles.body6,
+    color: colors.primary400,
   },
-  applyButton: {
+  filterActions: {
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 12,
+  },
+  resetButton: {
+    width: 96,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 24,
-    marginHorizontal: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    backgroundColor: colors.white,
+  },
+  resetText: {
+    ...textStyles.label2,
+    color: colors.neutral600,
+  },
+  applyButton: {
+    flex: 1,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 12,
     backgroundColor: colors.primary400,
   },
@@ -1323,7 +1404,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -1348,10 +1429,12 @@ const styles = StyleSheet.create({
   },
   bandMeta: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.neutral700,
   },
   bandDescription: {
     ...textStyles.body5,
+    fontSize: 11,
     width: "100%",
     maxWidth: 137,
     marginTop: 4,
@@ -1447,15 +1530,18 @@ const styles = StyleSheet.create({
   },
   concertDateTime: {
     ...textStyles.body5,
+    fontSize: 11,
     flexShrink: 1,
     color: colors.neutral500,
   },
   concertDivider: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.neutral400,
   },
   concertStatus: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.primary500,
   },
   newsCard: {
@@ -1535,7 +1621,7 @@ const styles = StyleSheet.create({
     maxHeight: 20,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 4,
+    gap: 6,
     overflow: "hidden",
     marginTop: 12,
   },
@@ -1544,8 +1630,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.primary50,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   newsTagText: {
     ...textStyles.body5,
@@ -1555,7 +1641,7 @@ const styles = StyleSheet.create({
     height: 48,
     marginTop: 10,
     paddingLeft: 15,
-    paddingRight: 22,
+    paddingRight: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
@@ -1582,6 +1668,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    marginLeft: -3,
+    marginRight: -2,
     marginBottom: 16,
   },
   sectionTitleGroup: {

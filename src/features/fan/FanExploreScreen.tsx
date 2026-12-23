@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
+  type ExploreFilterSection,
   DEFAULT_APPLIED_FILTERS,
   type AppliedExploreFilters,
   ExploreBandCard,
@@ -43,6 +44,8 @@ export function FanExploreScreen() {
   const isDesignPreview = __DEV__ && designPreviewEnabled;
   const [isSortSheetOpen, setIsSortSheetOpen] = useState(false);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [filterSection, setFilterSection] =
+    useState<ExploreFilterSection>("genre");
   const [selectedSort, setSelectedSort] = useState<ExploreSortOption>("추천순");
   const [firstCardLaidOut, setFirstCardLaidOut] = useState(false);
   const [registeredOnly, setRegisteredOnly] = useState(true);
@@ -156,9 +159,14 @@ export function FanExploreScreen() {
         contentLabel="유형"
         guideAnchors={{ bar: filterAnchor, sort: sortAnchor }}
         registeredOnly={registeredOnly}
-        onRegisteredOnlyChange={guide.open ? undefined : setRegisteredOnly}
+        onRegisteredOnlyChange={(value) => {
+          if (!guide.open) setRegisteredOnly(value);
+        }}
         onSortPress={() => setIsSortSheetOpen(true)}
-        onFilterPress={() => setIsFilterSheetOpen(true)}
+        onFilterPress={(section) => {
+          setFilterSection(section ?? "genre");
+          setIsFilterSheetOpen(true);
+        }}
       />
 
       <FlatList
@@ -227,6 +235,7 @@ export function FanExploreScreen() {
         onSelect={setSelectedSort}
       />
       <ExploreFilterSheet
+        initialSection={filterSection}
         open={isFilterSheetOpen}
         selectableContent={["전체", "밴드"]}
         appliedFilters={appliedFilters}
@@ -258,6 +267,7 @@ const styles = StyleSheet.create({
     height: 12,
   },
   intro: {
+    marginLeft: -3,
     marginBottom: 16,
   },
   introTitle: {

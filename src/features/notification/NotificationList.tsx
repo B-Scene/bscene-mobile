@@ -61,11 +61,15 @@ function NotificationCard({
   return (
     <Pressable
       accessibilityRole="button"
-      style={[styles.card, notification.isRead && styles.cardRead]}
+      style={[
+        styles.card,
+        tone === "fan" && styles.fanCard,
+        notification.isRead && styles.cardRead,
+      ]}
       onPress={onPress}
     >
-      <View style={styles.avatar}>
-        <ProfileImage size={45} variant="band" />
+      <View style={[styles.avatar, tone === "fan" && styles.fanAvatar]}>
+        <ProfileImage size={tone === "fan" ? 44 : 45} variant="band" />
       </View>
 
       <View style={styles.cardText}>
@@ -134,7 +138,7 @@ export function NotificationList({
       />
 
       {query.isLoading ? (
-        <View style={styles.list}>
+        <View style={[styles.list, tone === "fan" && styles.fanList]}>
           {[0, 1, 2].map((item) => (
             <View key={item} style={styles.loadingCard} />
           ))}
@@ -151,7 +155,7 @@ export function NotificationList({
           </Pressable>
         </View>
       ) : notifications.length === 0 ? (
-        <View style={styles.emptyState}>
+        <View style={[styles.emptyState, tone === "fan" && styles.fanEmptyState]}>
           <Text style={[styles.stateTitle, tone === "fan" && fanDesignText.label1]}>밴드 알림이 없어요</Text>
           <Text style={[styles.emptyDescription, tone === "fan" && fanDesignText.caption1]}>
             {"팔로우한 밴드가 없거나,\n밴드의 새로운 소식이 없어요"}
@@ -163,7 +167,7 @@ export function NotificationList({
           refreshing={query.isRefetching ?? false}
           onRefresh={() => void query.refetch()}
           keyExtractor={(item) => String(item.notificationId)}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, tone === "fan" && styles.fanList]}
           ListFooterComponent={
             query.isFetchingNextPage ? (
               <Text style={styles.footerText}>더 불러오는 중이에요</Text>
@@ -202,8 +206,25 @@ const styles = StyleSheet.create({
   },
   fanHeader: {
     paddingHorizontal: 15,
-    paddingTop: 16,
-    height: 64,
+    paddingTop: 10,
+    height: 58,
+  },
+  fanList: {
+    paddingLeft: 20,
+    paddingRight: 20,
+  },
+  fanCard: {
+    gap: 12,
+    padding: 16,
+  },
+  fanAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
+  fanEmptyState: {
+    justifyContent: "center",
+    paddingTop: 0,
   },
   list: {
     gap: 12,

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
 import {
+  type ExploreFilterSection,
   ExploreBandCard,
   ExploreConcertCard,
   ExploreFilterBar,
@@ -74,6 +75,8 @@ export function FanExploreMoreScreen() {
   };
   const [isSortSheetOpen, setIsSortSheetOpen] = useState(false);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [filterSection, setFilterSection] =
+    useState<ExploreFilterSection>("genre");
   const searchParams = {
     keyword,
     sort,
@@ -201,7 +204,10 @@ export function FanExploreMoreScreen() {
         appliedSort={getSearchSortLabel(sort)}
         highlightSort={sortSelected}
         onSortPress={() => setIsSortSheetOpen(true)}
-        onFilterPress={() => setIsFilterSheetOpen(true)}
+        onFilterPress={(section) => {
+          setFilterSection(section ?? "genre");
+          setIsFilterSheetOpen(true);
+        }}
       />
 
       <FlatList
@@ -250,6 +256,7 @@ export function FanExploreMoreScreen() {
         }
       />
       <ExploreFilterSheet
+        initialSection={filterSection}
         contentSelectable
         open={isFilterSheetOpen}
         appliedFilters={appliedFilters}
@@ -275,7 +282,8 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   listContent: {
-    paddingHorizontal: 25,
+    paddingLeft: 23,
+    paddingRight: 22,
     paddingTop: 16,
     paddingBottom: 24,
   },

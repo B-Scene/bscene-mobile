@@ -1,6 +1,14 @@
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { AppIcon } from "@/shared/components/AppIcon";
@@ -203,8 +211,14 @@ export function ConcertInfoRows({
   );
 }
 
-export function ConcertCard({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+export function ConcertCard({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return <View style={[styles.card, style]}>{children}</View>;
 }
 
 export function ConcertDivider({ tone }: { tone: ConcertTone }) {
@@ -229,14 +243,22 @@ export function ConcertIntro({
   return (
     <>
       <Text style={styles.sectionTitle}>{title}</Text>
-      <Text style={styles.description}>{description}</Text>
+      <Text
+        style={[styles.description, tone === "fan" && styles.fanDescription]}
+      >
+        {description}
+      </Text>
 
       {tags.length > 0 ? (
-        <View style={styles.tags}>
+        <View style={[styles.tags, tone === "fan" && styles.fanTags]}>
           {tags.map((tag) => (
             <View
               key={tag}
-              style={[styles.tag, { backgroundColor: pillBackground }]}
+              style={[
+                styles.tag,
+                tone === "fan" && styles.fanTag,
+                { backgroundColor: pillBackground },
+              ]}
             >
               <Text style={[styles.tagText, { color: pillText }]}>{tag}</Text>
             </View>
@@ -422,5 +444,17 @@ const styles = StyleSheet.create({
   },
   tagText: {
     ...textStyles.caption2,
+  },
+  fanDescription: {
+    marginTop: 16,
+  },
+  fanTags: {
+    gap: 8,
+  },
+  fanTag: {
+    height: 26,
+    justifyContent: "center",
+    paddingHorizontal: 15,
+    paddingVertical: 0,
   },
 });

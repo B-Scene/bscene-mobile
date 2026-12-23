@@ -39,7 +39,10 @@ function AccountRow({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      style={styles.accountRow}
+      style={[
+        styles.accountRow,
+        selected && selectedTone === "fan" && styles.accountRowSelectedFan,
+      ]}
       onPress={onSelect}
     >
       <View style={styles.accountMain}>
@@ -225,7 +228,7 @@ export function ModeSwitchSheet({
   return (
     <BottomSheetModal open={open} maxHeight="85%" onClose={close}>
       <View
-        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}
+        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 50) }]}
       >
         <View style={styles.handle} />
         <Text style={styles.title}>모드 전환</Text>
@@ -241,7 +244,7 @@ export function ModeSwitchSheet({
                 fanProfile ? (
                   <ProfileImage
                     imageUrl={fanProfile.profileImageUrl}
-                    size={40}
+                    size={35}
                   />
                 ) : (
                   <View style={styles.plusAvatar}>
@@ -272,7 +275,7 @@ export function ModeSwitchSheet({
                   avatar={
                     <ProfileImage
                       imageUrl={band.profileImageUrl}
-                      size={40}
+                      size={35}
                       variant="band"
                     />
                   }
@@ -369,7 +372,7 @@ const styles = StyleSheet.create({
   },
   sections: {
     gap: 24,
-    paddingHorizontal: 9,
+    paddingHorizontal: 7.5,
     paddingVertical: 8,
   },
   section: {
@@ -390,11 +393,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderRadius: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "transparent",
     backgroundColor: colors.white,
-    paddingLeft: 12,
-    paddingRight: 15,
-    paddingVertical: 12,
+    paddingLeft: 11,
+    paddingRight: 14,
+    paddingVertical: 11,
+  },
+  accountRowSelectedFan: {
+    borderColor: colors.primary400,
   },
   accountMain: {
     flex: 1,
@@ -420,11 +428,11 @@ const styles = StyleSheet.create({
     color: colors.neutral600,
   },
   plusAvatar: {
-    width: 40,
-    height: 40,
+    width: 35,
+    height: 35,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
+    borderRadius: 17.5,
     backgroundColor: colors.neutral300,
   },
   divider: {

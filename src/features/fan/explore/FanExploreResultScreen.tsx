@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import {
+  type ExploreFilterSection,
   DEFAULT_APPLIED_FILTERS,
   ExploreBandCard,
   ExploreConcertCard,
@@ -99,6 +100,8 @@ export function FanExploreResultScreen() {
   const keyword = params.q ?? "";
   const [isSortSheetOpen, setIsSortSheetOpen] = useState(false);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [filterSection, setFilterSection] =
+    useState<ExploreFilterSection>("genre");
   const [appliedFilters, setAppliedFilters] = useState<AppliedExploreFilters>({
     ...DEFAULT_APPLIED_FILTERS,
     genre: params.genre || "전체",
@@ -176,7 +179,10 @@ export function FanExploreResultScreen() {
         appliedSort={appliedSort}
         highlightSort={shouldHighlightSort}
         onSortPress={() => setIsSortSheetOpen(true)}
-        onFilterPress={() => setIsFilterSheetOpen(true)}
+        onFilterPress={(section) => {
+          setFilterSection(section ?? "genre");
+          setIsFilterSheetOpen(true);
+        }}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -264,6 +270,7 @@ export function FanExploreResultScreen() {
         }
       />
       <ExploreFilterSheet
+        initialSection={filterSection}
         contentSelectable
         open={isFilterSheetOpen}
         appliedFilters={appliedFilters}
@@ -285,11 +292,13 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   firstSection: {
-    paddingHorizontal: 23,
+    paddingLeft: 23,
+    paddingRight: 22,
     paddingTop: 16,
   },
   section: {
-    paddingHorizontal: 23,
+    paddingLeft: 23,
+    paddingRight: 22,
     paddingVertical: 16,
   },
   divider: {

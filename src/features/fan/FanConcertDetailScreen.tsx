@@ -303,7 +303,7 @@ export function FanConcertDetailScreen() {
             onLikePress={() => void toggleInterest()}
           />
 
-          <ConcertCard>
+          <ConcertCard style={styles.summaryCard}>
             <ConcertInfoRows rows={infoRows.slice(0, 3)} strong />
 
             <Pressable
@@ -449,6 +449,7 @@ export function FanConcertDetailScreen() {
         open={toastMessage !== null}
         message={toastMessage}
         tone={toastMessage?.includes("실패") ? "error" : "success"}
+        bottomOffset={50}
         onClose={closeToast}
       />
     </Screen>
@@ -461,8 +462,13 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   summary: {
-    paddingHorizontal: 24,
+    paddingLeft: 20,
+    paddingRight: 24,
     paddingVertical: 24,
+  },
+  summaryCard: {
+    marginLeft: 3,
+    marginRight: -2,
   },
   loadingText: {
     ...textStyles.body3,
@@ -513,25 +519,24 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   infoSection: {
-    paddingHorizontal: 29,
+    paddingHorizontal: 20,
     paddingVertical: 16,
   },
   infoTitle: {
     ...textStyles.body1,
     color: colors.neutral900,
     fontWeight: "700",
-    lineHeight: 38,
   },
   infoRows: {
-    marginTop: 17,
+    marginTop: 16,
   },
   introSection: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 24,
   },
   castingSection: {
-    paddingHorizontal: 29,
+    paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 48,
   },
@@ -542,6 +547,8 @@ const styles = StyleSheet.create({
   castingList: {
     gap: 12,
     marginTop: 16,
+    marginLeft: 3,
+    marginRight: 2,
   },
   castingCard: {
     ...shadows.card,

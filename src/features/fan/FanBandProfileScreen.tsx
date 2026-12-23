@@ -347,13 +347,13 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   profile: {
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingTop: 16,
   },
   profileRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 21,
+    gap: 16,
   },
   profileText: {
     flex: 1,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: "row",
-    gap: 16,
+    gap: 17,
     marginTop: 32,
   },
   actionButton: {
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     marginTop: 32,
   },
   music: {
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingTop: 24,
   },
   musicGuide: {
@@ -433,5 +433,7 @@ const styles = StyleSheet.create({
   musicList: {
     gap: 12,
     marginTop: 16,
+    marginLeft: 3,
+    marginRight: 2,
   },
 });

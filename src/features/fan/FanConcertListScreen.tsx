@@ -142,7 +142,9 @@ export function FanConcertListScreen() {
             <Text style={styles.footerText}>더 불러오는 중이에요</Text>
           ) : undefined
         }
-        renderItem={({ item }) => <FanConcertCard item={item} action="details" />}
+        renderItem={({ item }) => (
+          <FanConcertCard item={item} action="details" />
+        )}
         onEndReached={() => {
           if (query.hasNextPage && !query.isFetchingNextPage) {
             void query.fetchNextPage();
@@ -157,28 +159,36 @@ export function FanConcertListScreen() {
         onClose={() => setIsSortSheetOpen(false)}
       >
         <View style={styles.sheet}>
-          {sortOptions.map((option) => {
-            const isSelected = option === effectiveSort;
+          <View style={styles.sheetHandleArea}>
+            <View style={styles.sheetHandle} />
+          </View>
+          <View style={styles.sheetOptions}>
+            {sortOptions.map((option) => {
+              const isSelected = option === effectiveSort;
 
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="button"
-                style={styles.sheetOption}
-                onPress={() => {
-                  setSelectedSort(option);
-                  setIsSortSheetOpen(false);
-                }}
-              >
-                <Text
-                  style={[styles.sheetText, isSelected && styles.sheetTextSelected]}
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  style={styles.sheetOption}
+                  onPress={() => {
+                    setSelectedSort(option);
+                    setIsSortSheetOpen(false);
+                  }}
                 >
-                  {option}
-                </Text>
-                {isSelected ? <AppIcon name="checkActive" size={20} /> : null}
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.sheetText,
+                      isSelected && styles.sheetTextSelected,
+                    ]}
+                  >
+                    {option}
+                  </Text>
+                  {isSelected ? <AppIcon name="checkActive" size={20} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </BottomSheetModal>
     </Screen>
@@ -195,10 +205,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   sortRow: {
-    height: 42,
+    height: 48,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 22,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral400,
+    paddingHorizontal: 20,
   },
   sortChip: {
     flexDirection: "row",
@@ -224,8 +236,9 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
-    paddingHorizontal: 22,
-    paddingTop: 8,
+    paddingLeft: 22,
+    paddingRight: 23,
+    paddingTop: 16,
     paddingBottom: 24,
   },
   message: {
@@ -261,15 +274,29 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   sheet: {
-    gap: 24,
+    gap: 16,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.white,
-    paddingHorizontal: 30,
-    paddingTop: 32,
     paddingBottom: 48,
   },
+  sheetHandleArea: {
+    height: 24,
+    alignItems: "center",
+    paddingTop: 8,
+  },
+  sheetHandle: {
+    width: 44,
+    height: 4,
+    borderRadius: 4,
+    backgroundColor: colors.neutral400,
+  },
+  sheetOptions: {
+    gap: 24,
+    paddingHorizontal: 31.5,
+  },
   sheetOption: {
+    height: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

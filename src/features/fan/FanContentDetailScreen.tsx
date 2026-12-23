@@ -602,7 +602,7 @@ export function FanContentDetailScreen() {
         />
       ) : (
         <>
-          <PostArticle>
+          <PostArticle tone="fan">
             <PostAuthor
               bandName={
                 post.bandName ??

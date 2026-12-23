@@ -173,7 +173,8 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
-    paddingHorizontal: 22,
+    paddingLeft: 23,
+    paddingRight: 22,
     paddingTop: 24,
     paddingBottom: 24,
   },

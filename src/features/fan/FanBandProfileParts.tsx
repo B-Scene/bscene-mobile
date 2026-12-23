@@ -420,7 +420,8 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: "row",
-    paddingHorizontal: 32,
+    paddingLeft: 21,
+    paddingRight: 20,
   },
   tabsFullWidth: {
     paddingHorizontal: 0,
@@ -479,7 +480,8 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
-    paddingHorizontal: 23,
+    paddingLeft: 23,
+    paddingRight: 22,
     paddingTop: 24,
   },
   postCard: {
@@ -601,15 +603,18 @@ const styles = StyleSheet.create({
   },
   concertDateTime: {
     ...textStyles.body5,
+    fontSize: 11,
     flexShrink: 1,
     color: colors.neutral500,
   },
   concertDivider: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.neutral400,
   },
   concertStatus: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.primary500,
   },
   youtubeIcon: {
@@ -632,7 +637,6 @@ const styles = StyleSheet.create({
   musicCard: {
     ...shadows.card,
     width: "100%",
-    maxWidth: 330,
     height: 60,
     flexDirection: "row",
     alignItems: "center",

@@ -28,6 +28,8 @@ import type { NormalizedFanExplorePostComment } from "@/types/fan/explore";
 export type PostTone = "fan" | "band";
 
 const ARTICLE_PADDING_X = 25;
+// 팬 화면은 12/17 디자인에서 본문·사진 좌우 여백이 20으로 바뀌었다.
+const getArticlePaddingX = (tone: PostTone) => (tone === "fan" ? 20 : ARTICLE_PADDING_X);
 const MEDIA_HEIGHT = 422;
 
 const TONES = {
@@ -135,8 +137,18 @@ export function PostDetailError({
   );
 }
 
-export function PostArticle({ children }: { children: ReactNode }) {
-  return <View style={styles.article}>{children}</View>;
+export function PostArticle({
+  tone = "band",
+  children,
+}: {
+  tone?: PostTone;
+  children: ReactNode;
+}) {
+  return (
+    <View style={[styles.article, { paddingHorizontal: getArticlePaddingX(tone) }]}>
+      {children}
+    </View>
+  );
 }
 
 export function PostAuthor({
@@ -182,7 +194,7 @@ export function PostMedia({
   const { width: windowWidth } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const mediaWidth = windowWidth - ARTICLE_PADDING_X * 2;
+  const mediaWidth = windowWidth - getArticlePaddingX(tone) * 2;
 
   if (isVideo) {
     return (

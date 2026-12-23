@@ -78,7 +78,8 @@ type ConcertCardItem = {
 
 const NEWS_CARD_WIDTH = 200;
 const NEWS_CARD_GAP = 12;
-const HOME_GUTTER = 22;
+const HOME_GUTTER_LEFT = 23;
+const HOME_GUTTER_RIGHT = 22;
 
 const previewHomeBands: BandCardItem[] = Array.from({ length: 4 }, (_, index) => ({
   id: String(index),
@@ -949,7 +950,7 @@ function BandRecommendationStrip({
   const [pendingBandId, setPendingBandId] = useState<number | null>(null);
   const [unfollowTarget, setUnfollowTarget] = useState<BandCardItem | null>(null);
   const isFollowPending = followMutation.isPending || unfollowMutation.isPending;
-  const itemWidth = (windowWidth - HOME_GUTTER * 2 - NEWS_CARD_GAP * 3) / 4;
+  const itemWidth = (windowWidth - HOME_GUTTER_LEFT - HOME_GUTTER_RIGHT - NEWS_CARD_GAP * 3) / 4;
 
   const runFollowChange = (band: BandCardItem, nextIsFollowing: boolean) => {
     const bandId = band.bandId;
@@ -1155,7 +1156,8 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   container: {
-    paddingHorizontal: HOME_GUTTER,
+    paddingLeft: HOME_GUTTER_LEFT,
+    paddingRight: HOME_GUTTER_RIGHT,
     paddingBottom: 24,
     backgroundColor: colors.white,
   },
@@ -1164,7 +1166,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginHorizontal: -HOME_GUTTER,
+    marginLeft: -HOME_GUTTER_LEFT,
+    marginRight: -HOME_GUTTER_RIGHT,
     paddingHorizontal: 24,
     backgroundColor: colors.white,
   },
@@ -1196,6 +1199,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 16,
     marginBottom: 16,
+    marginLeft: -3,
+    marginRight: -2,
   },
   sectionHeaderWithoutAction: {
     minHeight: 20,
@@ -1231,7 +1236,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 18,
     minHeight: 154,
-    marginHorizontal: 2,
     borderRadius: 12,
     backgroundColor: colors.primary0,
     paddingHorizontal: 19,
@@ -1270,20 +1274,22 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   bleed: {
-    marginHorizontal: -HOME_GUTTER,
+    marginLeft: -HOME_GUTTER_LEFT,
+    marginRight: -HOME_GUTTER_RIGHT,
   },
   newsViewport: {
     marginTop: -6,
   },
   newsScroll: {
     gap: NEWS_CARD_GAP,
-    paddingHorizontal: HOME_GUTTER,
+    paddingLeft: HOME_GUTTER_LEFT,
+    paddingRight: HOME_GUTTER_RIGHT,
     paddingTop: 6,
     paddingBottom: 12,
   },
   newsCard: {
     width: NEWS_CARD_WIDTH,
-    height: 238,
+    height: 240,
     gap: 12,
     borderRadius: 12,
     backgroundColor: colors.white,
@@ -1313,10 +1319,12 @@ const styles = StyleSheet.create({
   },
   newsMeta: {
     ...textStyles.body5,
+    fontSize: 11,
+    lineHeight: 12,
     color: colors.neutral600,
   },
   newsImage: {
-    width: 156,
+    width: 176,
     height: 92,
     alignSelf: "center",
     backgroundColor: colors.neutral400,
@@ -1326,9 +1334,9 @@ const styles = StyleSheet.create({
     color: colors.neutral900,
   },
   tagRow: {
-    height: 18,
+    height: 20,
     flexDirection: "row",
-    gap: 4,
+    gap: 6,
     overflow: "hidden",
     marginTop: "auto",
   },
@@ -1337,11 +1345,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.primary50,
-    paddingHorizontal: 5,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   tagText: {
     ...textStyles.body5,
+    fontSize: 11,
+    lineHeight: 12,
     color: colors.primary400,
   },
   newsDots: {
@@ -1360,7 +1370,8 @@ const styles = StyleSheet.create({
   },
   bandStrip: {
     gap: 12,
-    paddingHorizontal: HOME_GUTTER,
+    paddingLeft: HOME_GUTTER_LEFT,
+    paddingRight: HOME_GUTTER_RIGHT,
   },
   recommendBand: {
     alignItems: "center",
@@ -1481,15 +1492,18 @@ const styles = StyleSheet.create({
   },
   concertDateTime: {
     ...textStyles.body5,
+    fontSize: 11,
     flexShrink: 1,
     color: colors.neutral500,
   },
   concertDivider: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.neutral400,
   },
   concertStatus: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.primary500,
   },
   messageBlock: {
