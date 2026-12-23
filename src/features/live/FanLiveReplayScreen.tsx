@@ -404,14 +404,7 @@ export function FanLiveReplayScreen() {
           <LiveWaveform isActive={status.playing} side="left" />
           <View style={styles.profile}>
             <ProfileImage
-              imageUrl={
-                replay.bandProfileImageUrl ??
-                replay.thumbnailImageUrl ??
-                replay.thumbnailUrl ??
-                replay.liveThumbnailUrl ??
-                replay.liveThumbnailImageUrl ??
-                replay.imageUrl
-              }
+              imageUrl={replay.bandProfileImageUrl}
               size={156}
               variant="band"
             />

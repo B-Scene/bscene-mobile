@@ -1,31 +1,16 @@
 import { Image } from "expo-image";
 
-import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-    colors,
-    textStyles,
-} from "@/shared/constants/theme";
+import { colors, textStyles } from "@/shared/constants/theme";
 
-export function LiveRoomStartGuide({
-  onClose,
-}: {
-  onClose: () => void;
-}) {
+export function LiveRoomStartGuide({ onClose }: { onClose: () => void }) {
   return (
-    <View
-      pointerEvents="box-none"
-      style={styles.container}
-    >
+    <View pointerEvents="box-none" style={styles.container}>
       <View style={styles.bubble}>
         <View style={styles.content}>
           <View style={styles.copy}>
-            <Text style={styles.title}>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
               라이브를 시작할 준비가 되셨나요?
             </Text>
 
@@ -38,6 +23,7 @@ export function LiveRoomStartGuide({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="안내 닫기"
+            style={styles.closeButton}
             hitSlop={10}
             onPress={onClose}
           >
@@ -64,7 +50,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 142,
+    bottom: 121,
     zIndex: 25,
     alignItems: "center",
   },
@@ -74,20 +60,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 16,
     backgroundColor: colors.white,
-    paddingHorizontal: 24,
+    width: 266,
+    maxWidth: "94%",
+    paddingHorizontal: 18,
     paddingVertical: 12,
   },
 
   content: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 24,
+    width: "100%",
+    paddingRight: 30,
   },
 
   copy: {
-    width: 186,
     alignItems: "center",
     gap: 12,
+  },
+
+  closeButton: {
+    position: "absolute",
+    right: 0,
+    top: 0,
   },
 
   closeIcon: {
@@ -97,14 +89,14 @@ const styles = StyleSheet.create({
 
   title: {
     ...textStyles.body6,
-    width: 200,
+    width: "100%",
     color: "#100C17",
     textAlign: "center",
   },
 
   description: {
     ...textStyles.caption1,
-    width: 200,
+    width: "100%",
     color: colors.neutral600,
     textAlign: "center",
   },
@@ -112,7 +104,7 @@ const styles = StyleSheet.create({
   tail: {
     position: "absolute",
     bottom: -17,
-    left: 106,
+    alignSelf: "center",
     width: 53,
     height: 29.15,
     transform: [{ rotate: "180deg" }],

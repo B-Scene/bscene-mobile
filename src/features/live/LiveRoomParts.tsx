@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -21,6 +22,10 @@ import {
 
 import { getLiveMembers } from "@/api/live/live";
 import { LiveMemberProfileCard } from "@/features/live/LiveMemberProfileCard";
+import {
+  CHAT_DRAG_SLOP,
+  shouldToggleChat,
+} from "@/features/live/liveRoomRules";
 import { LiveWaveform } from "@/features/live/LiveWaveform";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
@@ -31,6 +36,7 @@ import type {
   LiveChatLocalMessage,
   LiveChatMessage,
   LiveMemberItem,
+  LiveReportRequest,
 } from "@/types/live/live";
 
 export type LiveRoomTone = "band" | "fan";
@@ -84,15 +90,10 @@ function ElapsedTime({ startedAt }: { startedAt?: string | null }) {
   );
 }
 
-/**
- * 채팅 영역 배경색. 라이브 방 하단 Safe Area(홈 인디케이터 영역)도 같은 색으로 채워
- * 채팅 배경이 화면 끝까지 끊김 없이 이어지게 한다.
- * - band: 7699 BG_Yellow (#FEF2D7 · 80%)
- * - fan: 7699:89659 BG_Yellow (#FFF5F8 · 85%)
- */
+// 불투명한 시트 위의 메시지까지 어두워지지 않도록 배경 딤은 별도로 렌더링한다.
 export const LIVE_CHAT_AREA_BACKGROUND = {
-  band: "rgba(254, 242, 215, 0.8)",
-  fan: "rgba(255, 245, 248, 0.85)",
+  band: "#FEF5DF",
+  fan: "#FFF5F8",
 } as const;
 
 export function LiveRoomHeader({
@@ -206,6 +207,9 @@ export function LiveRoomStage({
             {bandName}
           </Text>
           <AppIcon name="verifiedBadge" />
+          <Text style={[styles.hostLabel, { color: getAccent(tone) }]}>
+            진행자
+          </Text>
         </View>
         <Text numberOfLines={1} style={styles.title}>
           {title}
@@ -277,7 +281,7 @@ function ChatRow({
         >
           <View style={[styles.highlightCopy, isPending && styles.chatPending]}>
             <Text numberOfLines={1} style={styles.chatName}>
-              {message.senderName}
+              {message.senderName} · 밴드
             </Text>
             <Text style={[styles.chatBody, styles.highlightBody]}>
               {message.content}
@@ -317,7 +321,6 @@ function ChatRow({
 export function LiveRoomChatList({
   tone,
   messages,
-  composerOpen,
   expanded,
   onExpandedChange,
   onMessageLongPress,
@@ -326,7 +329,6 @@ export function LiveRoomChatList({
 }: {
   tone: LiveRoomTone;
   messages: LiveChatLocalMessage[];
-  composerOpen: boolean;
   expanded: boolean;
   /** 손잡이를 탭하거나 끌어서 놓았을 때 펼침 여부를 알린다. */
   onExpandedChange: (expanded: boolean) => void;
@@ -338,20 +340,15 @@ export function LiveRoomChatList({
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const minChatTop = 173;
+  const minChatTop = Math.max(68, 128 - insets.top);
   const maxChatTop = Math.max(
     minChatTop + 80,
     Math.min(438 - insets.top, height - insets.top - insets.bottom - 180),
   );
   const targetTop = expanded ? minChatTop : maxChatTop;
-  const [chatTop, setChatTop] = useState(targetTop);
-  const [syncedTop, setSyncedTop] = useState(targetTop);
-  if (syncedTop !== targetTop) {
-    setSyncedTop(targetTop);
-    setChatTop(targetTop);
-  }
-  const dragStartTopRef = useRef(chatTop);
-  const dragTopRef = useRef(chatTop);
+  const [dragTop, setDragTop] = useState<number | null>(null);
+  const chatTop = dragTop ?? targetTop;
+  const progress = (maxChatTop - chatTop) / (maxChatTop - minChatTop);
   const dragStartYRef = useRef(0);
   const didDragRef = useRef(false);
 
@@ -363,7 +360,7 @@ export function LiveRoomChatList({
     }, 50);
 
     return () => clearTimeout(timer);
-  }, [composerOpen, expanded, messages.length]);
+  }, [expanded, messages.length]);
 
   useEffect(() => {
     const event =
@@ -378,124 +375,134 @@ export function LiveRoomChatList({
   }, []);
 
   return (
-    <View
-      style={[
-        styles.chatArea,
-        { top: chatTop },
-        tone === "band" ? styles.chatAreaBand : styles.chatAreaFan,
-      ]}
-    >
+    <>
+      {(expanded || progress > 0) && (
+        <Pressable
+          accessibilityLabel="채팅창 접기"
+          accessibilityRole="button"
+          onPress={() => onExpandedChange(false)}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              top: -insets.top,
+              zIndex: 65,
+              backgroundColor: `rgba(20, 20, 20, ${progress * 0.5})`,
+            },
+          ]}
+        />
+      )}
       <View
-        accessibilityRole="button"
-        accessibilityLabel={expanded ? "댓글창 줄이기" : "댓글창 늘리기"}
-        hitSlop={10}
-        style={styles.chatHandleButton}
-        onAccessibilityTap={() => onExpandedChange(!expanded)}
-        onStartShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={(event) => {
-          didDragRef.current = false;
-          dragStartTopRef.current = chatTop;
-          dragTopRef.current = chatTop;
-          dragStartYRef.current = event.nativeEvent.pageY;
-        }}
-        onResponderMove={(event) => {
-          const distance = event.nativeEvent.pageY - dragStartYRef.current;
-          if (Math.abs(distance) > 3) didDragRef.current = true;
-
-          const nextTop = Math.min(
-            maxChatTop,
-            Math.max(minChatTop, dragStartTopRef.current + distance),
-          );
-          dragTopRef.current = nextTop;
-          setChatTop(nextTop);
-        }}
-        onResponderRelease={() => {
-          if (!didDragRef.current) {
-            onExpandedChange(!expanded);
-            return;
-          }
-
-          const nextExpanded =
-            dragTopRef.current < (minChatTop + maxChatTop) / 2;
-          setChatTop(nextExpanded ? minChatTop : maxChatTop);
-          if (nextExpanded !== expanded) onExpandedChange(nextExpanded);
-        }}
+        style={[
+          styles.chatArea,
+          { top: chatTop, zIndex: expanded || progress > 0 ? 70 : 20 },
+          tone === "band" ? styles.chatAreaBand : styles.chatAreaFan,
+        ]}
       >
         <View
-          style={[styles.chatHandle, tone === "fan" && styles.chatHandleFan]}
-        />
-      </View>
-
-      {messages.length === 0 && tone === "fan" ? (
-        <View style={styles.chatEmpty}>
-          <Image
-            source={require("../../../assets/images/live/live-room-chat-empty.svg")}
-            style={styles.chatEmptyIcon}
-            contentFit="contain"
-          />
-          <View>
-            <Text style={styles.chatEmptyTitle}>아직 채팅이 없어요</Text>
-            <Text style={styles.chatEmptyDescription}>
-              첫 번째로 응원 메시지를 보내보세요!
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <ScrollView
-          ref={scrollRef}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.chatList,
-            { paddingBottom: composerOpen ? 100 : tone === "band" ? 118 : 110 },
-          ]}
-          onContentSizeChange={() =>
-            scrollRef.current?.scrollToEnd({ animated: true })
-          }
-        >
-          {messages.map((message) => {
-            const canRetry =
-              message.sendStatus === "failed" && Boolean(onRetryMessage);
-
-            return (
-              <Pressable
-                key={message.messageId}
-                accessibilityRole={
-                  canRetry || onMessageLongPress ? "button" : undefined
-                }
-                accessibilityHint={
-                  canRetry
-                    ? "메시지 다시 보내기"
-                    : onMessageLongPress
-                    ? "댓글 신고 및 차단 메뉴 열기"
-                    : undefined
-                }
-                delayLongPress={450}
-                onPress={
-                  canRetry
-                    ? () => onRetryMessage?.(message)
-                    : onMessageLongPress
-                    ? () => onMessageLongPress(message)
-                    : undefined
-                }
-                onLongPress={
-                  onMessageLongPress
-                    ? () => onMessageLongPress(message)
-                    : undefined
-                }
-              >
-                <ChatRow
-                  tone={tone}
-                  message={message}
-                  highlighted={isHighlighted(message)}
-                />
-              </Pressable>
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? "댓글창 줄이기" : "댓글창 늘리기"}
+          hitSlop={{ top: 10, bottom: 4 }}
+          style={styles.chatHandleButton}
+          onAccessibilityTap={() => onExpandedChange(!expanded)}
+          onStartShouldSetResponder={() => true}
+          onResponderTerminationRequest={() => false}
+          onResponderGrant={(event) => {
+            didDragRef.current = false;
+            dragStartYRef.current = event.nativeEvent.pageY;
+          }}
+          onResponderMove={(event) => {
+            const distance = event.nativeEvent.pageY - dragStartYRef.current;
+            if (!didDragRef.current && Math.abs(distance) < CHAT_DRAG_SLOP)
+              return;
+            didDragRef.current = true;
+            setDragTop(
+              Math.min(maxChatTop, Math.max(minChatTop, targetTop + distance)),
             );
-          })}
-        </ScrollView>
-      )}
-    </View>
+          }}
+          onResponderTerminate={() => setDragTop(null)}
+          onResponderRelease={(event) => {
+            const distance = event.nativeEvent.pageY - dragStartYRef.current;
+            setDragTop(null);
+            if (shouldToggleChat(expanded, distance, didDragRef.current)) {
+              onExpandedChange(!expanded);
+            }
+          }}
+        >
+          <View
+            style={[styles.chatHandle, tone === "fan" && styles.chatHandleFan]}
+          />
+        </View>
+
+        {messages.length === 0 && tone === "fan" ? (
+          <View style={styles.chatEmpty}>
+            <Image
+              source={require("../../../assets/images/live/live-room-chat-empty.svg")}
+              style={styles.chatEmptyIcon}
+              contentFit="contain"
+            />
+            <View>
+              <Text style={styles.chatEmptyTitle}>아직 채팅이 없어요</Text>
+              <Text style={styles.chatEmptyDescription}>
+                첫 번째로 응원 메시지를 보내보세요!
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <ScrollView
+            ref={scrollRef}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.chatList,
+              { paddingBottom: expanded ? 100 : tone === "band" ? 118 : 110 },
+            ]}
+            onContentSizeChange={() =>
+              scrollRef.current?.scrollToEnd({ animated: true })
+            }
+          >
+            {messages.map((message) => {
+              const canRetry =
+                message.sendStatus === "failed" && Boolean(onRetryMessage);
+
+              return (
+                <Pressable
+                  key={message.messageId}
+                  accessibilityRole={
+                    canRetry || onMessageLongPress ? "button" : undefined
+                  }
+                  accessibilityHint={
+                    canRetry
+                      ? "메시지 다시 보내기"
+                      : onMessageLongPress
+                      ? "댓글 신고 및 차단 메뉴 열기"
+                      : undefined
+                  }
+                  delayLongPress={450}
+                  onPress={
+                    canRetry
+                      ? () => onRetryMessage?.(message)
+                      : onMessageLongPress
+                      ? () => onMessageLongPress(message)
+                      : undefined
+                  }
+                  onLongPress={
+                    onMessageLongPress
+                      ? () => onMessageLongPress(message)
+                      : undefined
+                  }
+                >
+                  <ChatRow
+                    tone={tone}
+                    message={message}
+                    highlighted={isHighlighted(message)}
+                  />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
+    </>
   );
 }
 
@@ -520,7 +527,12 @@ export function LiveRoomComposer({
   const canSend = Boolean(value.trim());
 
   return (
-    <View style={styles.composerWrap}>
+    <View
+      style={[
+        styles.composerWrap,
+        !focused && tone === "fan" && { bottom: 26 },
+      ]}
+    >
       {errorMessage ? (
         <Text style={styles.composerError}>{errorMessage}</Text>
       ) : null}
@@ -602,24 +614,16 @@ function ActionItem({
 }
 
 export function LiveRoomActionBar({
-  tone,
   center,
   onOpenMembers,
   onToggleChat,
 }: {
-  tone: LiveRoomTone;
   center: React.ReactNode;
   onOpenMembers: () => void;
   onToggleChat: () => void;
 }) {
   return (
-    <View
-      pointerEvents="box-none"
-      style={[
-        styles.actionBarLayer,
-        tone === "band" && styles.actionBarLayerBand,
-      ]}
-    >
+    <View pointerEvents="box-none" style={styles.actionBarLayer}>
       <View style={styles.actionBar}>
         <ActionItem icon="users" label="멤버" onPress={onOpenMembers} />
         <ActionItem icon="chat" label="채팅" onPress={onToggleChat} />
@@ -747,7 +751,7 @@ const REPORT_REASONS = [
     "선정적이거나 성적으로 불쾌감을 주는 표현",
   ],
   [
-    "DANGER",
+    "VIOLENCE",
     "폭력적이거나 위험한 내용",
     "폭력, 자해, 범죄 조장 등 위험한 행동을 유도하는 내용",
   ],
@@ -756,7 +760,7 @@ const REPORT_REASONS = [
     "저작권 침해",
     "무단으로 사용된 음원, 영상, 이미지 등 저작권 침해",
   ],
-  ["OTHER", "기타", "위 항목에 해당하지 않는 기타 문제"],
+  ["ETC", "기타", "위 항목에 해당하지 않는 기타 문제"],
 ] as const;
 
 export function LiveRoomReportModal({
@@ -767,12 +771,17 @@ export function LiveRoomReportModal({
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (reason: string, detail: string) => void;
+  onSubmit: (
+    reason: LiveReportRequest["reportType"],
+    detail: string,
+  ) => Promise<void>;
   onBlock: () => void;
 }) {
   const [reason, setReason] =
     useState<(typeof REPORT_REASONS)[number][0]>("SEXUAL");
   const [detail, setDetail] = useState("");
+  const [sending, setSending] = useState(false);
+  const pending = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const reportScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const detailSectionYRef = useRef(0);
@@ -782,8 +791,9 @@ export function LiveRoomReportModal({
       visible={open}
       animationType="slide"
       presentationStyle="fullScreen"
-      onRequestClose={onClose}
-      onShow={() => setSubmitted(false)}
+      onRequestClose={() => {
+        if (!pending.current) onClose();
+      }}
     >
       <SafeAreaView edges={["top", "bottom"]} style={styles.reportScreen}>
         <KeyboardAvoidingView
@@ -823,7 +833,7 @@ export function LiveRoomReportModal({
           ) : (
             <>
               <View style={styles.reportHeader}>
-                <Pressable hitSlop={12} onPress={onClose}>
+                <Pressable disabled={sending} hitSlop={12} onPress={onClose}>
                   <AppIcon name="arrowLeft" size={24} />
                 </Pressable>
                 <Text style={styles.reportHeaderTitle}>댓글 신고</Text>
@@ -913,12 +923,28 @@ export function LiveRoomReportModal({
 
                 <Pressable
                   style={styles.reportSubmit}
-                  onPress={() => {
-                    onSubmit(reason, detail.trim());
-                    setSubmitted(true);
+                  disabled={sending}
+                  onPress={async () => {
+                    if (pending.current) return;
+                    pending.current = true;
+                    setSending(true);
+                    try {
+                      await onSubmit(reason, detail.trim());
+                      setSubmitted(true);
+                    } catch {
+                      Alert.alert(
+                        "신고를 접수하지 못했어요",
+                        "잠시 후 다시 시도해 주세요.",
+                      );
+                    } finally {
+                      pending.current = false;
+                      setSending(false);
+                    }
                   }}
                 >
-                  <Text style={styles.reportSubmitText}>신고하기</Text>
+                  <Text style={styles.reportSubmitText}>
+                    {sending ? "접수 중…" : "신고하기"}
+                  </Text>
                 </Pressable>
               </ScrollView>
             </>
@@ -997,23 +1023,22 @@ export function LiveRoomMemberSheet({
                     : "포지션 미정"
                 }
                 action={
-                  member.isLeader ? (
-                    <View
+                  // /members는 현재 입장한 송출자와 공동 진행자만 반환한다.
+                  <View
+                    style={[
+                      styles.memberRoleBadge,
+                      tone === "fan" && styles.memberRoleBadgeFan,
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.memberRoleBadge,
-                        tone === "fan" && styles.memberRoleBadgeFan,
+                        styles.memberRole,
+                        tone === "fan" && styles.memberRoleFan,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.memberRole,
-                          tone === "fan" && styles.memberRoleFan,
-                        ]}
-                      >
-                        진행자
-                      </Text>
-                    </View>
-                  ) : null
+                      진행자
+                    </Text>
+                  </View>
                 }
               />
             ))}
@@ -1166,6 +1191,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
   },
+  hostLabel: {
+    ...textStyles.caption3,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    backgroundColor: colors.neutral100,
+  },
   bandName: {
     ...textStyles.label1,
     flexShrink: 1,
@@ -1186,7 +1217,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    zIndex: 20,
     minHeight: 0,
   },
   chatAreaBand: {
@@ -1204,7 +1234,7 @@ const styles = StyleSheet.create({
     paddingTop: 9,
   },
   chatHandleButton: {
-    height: 16,
+    height: 24,
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "flex-start",
@@ -1353,8 +1383,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    bottom: 42,
-    zIndex: 30,
+    bottom: 16,
+    zIndex: 80,
   },
   composerError: {
     ...textStyles.caption4,
@@ -1401,12 +1431,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    bottom: 42,
+    bottom: 8,
     zIndex: 30,
     height: 62,
-  },
-  actionBarLayerBand: {
-    bottom: 50,
   },
   actionBar: {
     ...shadows.card,

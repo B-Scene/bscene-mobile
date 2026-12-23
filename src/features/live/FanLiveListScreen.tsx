@@ -647,7 +647,9 @@ const styles = StyleSheet.create({
     right: 7,
     bottom: 5,
     minWidth: 53,
-    height: 18,
+    minHeight: 18,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 2,
@@ -656,7 +658,8 @@ const styles = StyleSheet.create({
   replayDurationText: {
     ...textStyles.caption3,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 13,
+    includeFontPadding: false,
     color: colors.white,
   },
   replayInfo: {

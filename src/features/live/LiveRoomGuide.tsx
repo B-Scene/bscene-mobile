@@ -155,7 +155,8 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = Math.min(width / 393, height / 852);
-  const bottomShift = insets.bottom / scale;
+  // 중앙 정렬된 852pt 가이드의 마이크를 실제 하단바(안전 영역 위 8pt)에 맞춘다.
+  const bottomShift = (insets.bottom + 8 - (height - 852 * scale) / 2) / scale - 42;
   const topShift = Math.max(0, insets.top - 52) / scale;
 
   return (
@@ -291,7 +292,8 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = Math.min(width / 393, height / 852);
-  const bottomShift = insets.bottom / scale;
+  // 중앙 정렬된 852pt 가이드의 마이크를 실제 하단바(안전 영역 위 8pt)에 맞춘다.
+  const bottomShift = (insets.bottom + 8 - (height - 852 * scale) / 2) / scale - 42;
   const topShift = Math.max(0, insets.top - 52) / scale;
 
   return (

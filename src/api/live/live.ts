@@ -18,6 +18,7 @@ import type {
   LiveCoHostRequester,
   LiveCoPublisher,
   LiveHomeResponse,
+  LiveReportRequest,
   LiveMembersResponse,
   LiveNowListFilter,
   LiveNowListResponse,
@@ -152,6 +153,15 @@ export const createLive = async (body: CreateLiveRequest) => {
   const response = await axiosInstance.post<
     LiveApiResponse<CreateLiveResponse>
   >("/lives", body);
+
+  return assertSuccess(response);
+};
+
+export const reportLiveChat = async (liveId: number, request: LiveReportRequest) => {
+  const response = await axiosInstance.post<LiveApiResponse<{ targetUserId: number }>>(
+    `/lives/${liveId}/reports`,
+    request,
+  );
 
   return assertSuccess(response);
 };

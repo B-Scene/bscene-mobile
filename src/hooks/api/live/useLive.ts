@@ -335,9 +335,11 @@ export const useReplayPlaybackQuery =
           liveId,
         ),
 
+      // 재진입 시 최신 밴드 프로필을 받되 재생 중에는 조회수를 중복 집계하지 않는다.
       retry: false,
+      gcTime: 0,
       staleTime: Infinity,
-      refetchOnMount: false,
+      refetchOnMount: "always",
       refetchOnWindowFocus: false,
 
       enabled:
