@@ -12,6 +12,7 @@ import {
   getFanMyPage,
 } from "@/api/user/myPage";
 
+import { unregisterPushToken } from "@/shared/utils/unregisterPushToken";
 import {
   secureTokenStorage,
 } from "@/shared/utils/secureTokenStorage";
@@ -145,6 +146,9 @@ type AuthState = {
 
   clearSession: () => Promise<void>;
 
+  // 사용자가 직접 로그아웃할 때 사용한다. 이 기기의 푸시 토큰을 지운 뒤 세션을 정리한다.
+  signOut: () => Promise<void>;
+
   restoreSession: () => Promise<void>;
 
   setCurrentMode: (
@@ -212,6 +216,11 @@ export const useAuthStore =
       },
 
       clearSession,
+
+      async signOut() {
+        await unregisterPushToken();
+        await clearSession();
+      },
 
       async completeOnboarding(currentMode) {
         const user = get().user;

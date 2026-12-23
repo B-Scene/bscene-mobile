@@ -9,7 +9,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { getHomePathForMode, useModeStore } from "@/stores/useModeStore";
 
 export function HomeScreen() {
-  const { clearSession, user } = useAuthStore();
+  const { signOut, user } = useAuthStore();
   const mode = useModeStore((state) => state.mode);
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function HomeScreen() {
   }, [mode, user?.currentMode]);
 
   const handleLogout = async () => {
-    await clearSession();
+    await signOut();
     router.replace("/login");
   };
 

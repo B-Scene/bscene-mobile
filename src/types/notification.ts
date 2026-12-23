@@ -14,6 +14,10 @@ export interface RegisterPushTokenRequest {
   platform: PushTokenPlatform;
 }
 
+export interface DeletePushTokenRequest {
+  token: string;
+}
+
 export interface NotificationBandInvite {
   bandInviteId?: number | null;
   bandMemberId?: number | null;
