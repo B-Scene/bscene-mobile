@@ -178,6 +178,7 @@ test("onboarding completion persists server-confirmed mode and clears account dr
     "@/api/onboarding/onboarding": { getOnboardingStatus: async () => ({ completed: true, currentMode: "BAND" }) },
     "@/api/user/myPage": { getFanMyPage: async () => ({}) },
     "@/shared/utils/secureTokenStorage": { secureTokenStorage: storage },
+    "@/shared/utils/unregisterPushToken": { unregisterPushToken: async () => {} },
     "@/stores/useModeStore": { useModeStore: { getState: () => ({ setModeFromUserMode: (next) => { mode = next; } }) } },
     "@/stores/useOAuthSignupStore": { useOAuthSignupStore: { getState: () => ({ clearOAuthSignup: () => { signupCleared = true; } }) } },
     "@/stores/useOnboardingDraftStore": { useOnboardingDraftStore: { getState: () => ({ reset: () => { draftCleared = true; } }) } },
