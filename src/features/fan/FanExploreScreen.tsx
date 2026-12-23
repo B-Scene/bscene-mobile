@@ -48,7 +48,8 @@ export function FanExploreScreen() {
     useState<ExploreFilterSection>("genre");
   const [selectedSort, setSelectedSort] = useState<ExploreSortOption>("추천순");
   const [firstCardLaidOut, setFirstCardLaidOut] = useState(false);
-  const [registeredOnly, setRegisteredOnly] = useState(true);
+  // 탐색 첫 진입은 '등록 밴드만 보기' 해제 상태로 시작한다(가이드 디자인 기준).
+  const [registeredOnly, setRegisteredOnly] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_APPLIED_FILTERS);
   const hasAppliedFilter = Object.values(appliedFilters).some(
     (value) => value !== "전체",
@@ -88,14 +89,17 @@ export function FanExploreScreen() {
   const sortAnchor = useFanGuideAnchor();
   const filterAnchor = useFanGuideAnchor();
   const bandAnchor = useFanGuideAnchor();
+  // 첫 진입 가이드는 '등록 밴드만 보기' 해제 상태(기본값)에서 바로 띄운다.
+  // 추천 밴드가 없거나 불러오지 못해도 가이드를 막지 않고,
+  // 이때는 밴드 카드 안내만 빠진다(측정되지 않은 영역은 FanEntryGuide에서 건너뜀).
+  const isBandListSettled = isDesignPreview || !query.isLoading;
   const guide = useFanEntryGuide(
     "explore",
     !hasAppliedFilter &&
       !isSortSheetOpen &&
       !isFilterSheetOpen &&
-      firstCardLaidOut &&
-      bands.length > 0 &&
-      (isDesignPreview || query.isSuccess),
+      isBandListSettled &&
+      (bands.length === 0 || firstCardLaidOut),
     isDesignPreview,
   );
   const guideSteps = useMemo(() => [[
