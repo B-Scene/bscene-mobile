@@ -29,7 +29,13 @@ function SelectedFile({
   onPick,
 }: PickerProps & { file: MediaPreview; poster?: boolean }) {
   return (
-    <View style={[styles.frame, styles.selected, poster ? styles.poster : styles.video]}>
+    <View
+      style={[
+        styles.frame,
+        styles.selected,
+        poster ? styles.poster : styles.video,
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${file.name} 변경`}
@@ -37,12 +43,22 @@ function SelectedFile({
         onPress={onPick}
         style={[styles.details, poster && styles.posterDetails]}
       >
-        <View style={[styles.center, poster ? styles.posterPreview : styles.videoPreview]}>
+        <View
+          style={[
+            styles.center,
+            poster ? styles.posterPreview : styles.videoPreview,
+          ]}
+        >
           {!!file.previewUri && (
-            <Image source={{ uri: file.previewUri }} style={StyleSheet.absoluteFill} />
+            <Image
+              source={{ uri: file.previewUri }}
+              style={StyleSheet.absoluteFill}
+            />
           )}
           {poster ? (
-            !!!file.previewUri && <Image source={addImage} style={styles.icon} />
+            !!!file.previewUri && (
+              <Image source={addImage} style={styles.icon} />
+            )
           ) : (
             <Image
               source={require("@/assets/images/band/controls/play.svg")}
@@ -112,7 +128,12 @@ export function FilePicker({
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onPick}
-      style={[styles.frame, styles.center, styles.empty, props.disabled && styles.disabled]}
+      style={[
+        styles.frame,
+        styles.center,
+        styles.empty,
+        props.disabled && styles.disabled,
+      ]}
     >
       <Image
         source={require("@/assets/images/band/controls/upload.svg")}
@@ -129,7 +150,11 @@ export function FilePicker({
   );
 }
 
-export function ThumbnailUpload({ file, onPick, disabled }: Omit<PickerProps, "onRemove">) {
+export function ThumbnailUpload({
+  file,
+  onPick,
+  disabled,
+}: Omit<PickerProps, "onRemove">) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -140,10 +165,17 @@ export function ThumbnailUpload({ file, onPick, disabled }: Omit<PickerProps, "o
     >
       <View style={[styles.center, styles.thumbnail, file && styles.uploaded]}>
         {file?.previewUri ? (
-          <Image source={{ uri: file.previewUri }} style={StyleSheet.absoluteFill} />
+          <Image
+            source={{ uri: file.previewUri }}
+            style={StyleSheet.absoluteFill}
+          />
         ) : (
           <Image
-            source={file ? require("@/assets/images/band/controls/thumbnail.svg") : addImage}
+            source={
+              file
+                ? require("@/assets/images/band/controls/thumbnail.svg")
+                : addImage
+            }
             style={styles.icon}
           />
         )}
@@ -153,7 +185,9 @@ export function ThumbnailUpload({ file, onPick, disabled }: Omit<PickerProps, "o
           {file?.name ?? "콘텐츠를 대표할 이미지예요"}
         </Text>
         <Text style={styles.hint}>
-          {file ? "이미지를 누르면 변경할 수 있어요" : "권장 사이즈 16:9 (1280×720)"}
+          {file
+            ? "이미지를 누르면 변경할 수 있어요"
+            : "권장 사이즈 16:9 (1280×720)"}
         </Text>
       </View>
     </Pressable>
@@ -192,7 +226,9 @@ export function PhotoUploadList({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${index + 1}번째 사진`}
-              accessibilityHint={moving === null ? "길게 눌러 순서 변경" : "여기로 이동"}
+              accessibilityHint={
+                moving === null ? "길게 눌러 순서 변경" : "여기로 이동"
+              }
               accessibilityState={{ selected: moving === index }}
               disabled={disabled || photos.length < 2}
               onLongPress={() => setMoving(index)}
@@ -214,12 +250,17 @@ export function PhotoUploadList({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                String(index + 1) + (moving === null ? "번째 사진 삭제" : "번째 위치로 이동")
+                String(index + 1) +
+                (moving === null ? "번째 사진 삭제" : "번째 위치로 이동")
               }
               style={styles.deleteArea}
               disabled={disabled}
-              onLongPress={photos.length > 1 ? () => setMoving(index) : undefined}
-              onPress={() => (moving === null ? onRemove(index) : moveTo(index))}
+              onLongPress={
+                photos.length > 1 ? () => setMoving(index) : undefined
+              }
+              onPress={() =>
+                moving === null ? onRemove(index) : moveTo(index)
+              }
             >
               <View style={[styles.center, styles.cross]}>
                 <Image
@@ -231,7 +272,10 @@ export function PhotoUploadList({
           </View>
         ))}
       </ScrollView>
-      <Text style={[styles.hint, full && styles.limit]} accessibilityLiveRegion="polite">
+      <Text
+        style={[styles.hint, full && styles.limit]}
+        accessibilityLiveRegion="polite"
+      >
         {moving !== null
           ? "이동할 위치의 사진을 눌러주세요"
           : full
@@ -243,7 +287,11 @@ export function PhotoUploadList({
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  center: {
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   centerText: { textAlign: "center" },
   icon: { width: 24, height: 24 },
   frame: {
@@ -252,19 +300,33 @@ const styles = StyleSheet.create({
     borderColor: colors.neutral400,
     borderWidth: 1,
   },
-  selected: { flexDirection: "row", alignItems: "center", paddingLeft: 12, paddingRight: 4 },
+  selected: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 12,
+    paddingRight: 4,
+  },
   details: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
   posterDetails: { gap: 24 },
   info: { flex: 1, gap: spacing.xs, minWidth: 0 },
   remove: { width: 44, height: 44 },
-  // 포스터 삭제 버튼은 보이는 영역 36pt, hitSlop으로 터치 영역 44pt 유지
   posterRemove: { width: 36, height: 36 },
   title: { ...bandType.emphasis, color: colors.neutral900 },
   hint: { ...bandType.hint, color: colors.neutral500 },
   poster: { height: 120, gap: 6 },
   posterTitle: { color: colors.neutral700 },
-  posterPreview: { width: 72, height: 96, borderRadius: 6, backgroundColor: "#ebebeb" },
-  video: { height: 86, borderRadius: radius.md, backgroundColor: colors.neutral200, gap: 12 },
+  posterPreview: {
+    width: 72,
+    height: 96,
+    borderRadius: 6,
+    backgroundColor: "#ebebeb",
+  },
+  video: {
+    height: 86,
+    borderRadius: radius.md,
+    backgroundColor: colors.neutral200,
+    gap: 12,
+  },
   videoPreview: {
     width: 108,
     height: 60,
@@ -303,7 +365,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: colors.neutral400,
   },
-  highlight: { borderWidth: 2, borderColor: colors.secondary500, borderRadius: radius.sm },
+  highlight: {
+    borderWidth: 2,
+    borderColor: colors.secondary500,
+    borderRadius: radius.sm,
+  },
   deleteArea: {
     position: "absolute",
     right: -8,
@@ -313,7 +379,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cross: { width: 20, height: 20, backgroundColor: "#14141499", borderRadius: 10 },
+  cross: {
+    width: 20,
+    height: 20,
+    backgroundColor: "#14141499",
+    borderRadius: 10,
+  },
   crossIcon: { width: 8, height: 8 },
   limit: { color: colors.error },
 });

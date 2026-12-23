@@ -409,8 +409,8 @@ export function RoleCompleteModal({
         <View style={styles.completeTexts}>
           <Text style={styles.modalTitle}>
             {isBandInvite
-              ? "초대가 완료되었습니다"
-              : "세션 참여가 확정되었습니다"}
+              ? "초대가 완료됐어요"
+              : "세션 참여가 확정됐어요"}
           </Text>
           <Text style={styles.modalDescription}>
             {isBandInvite

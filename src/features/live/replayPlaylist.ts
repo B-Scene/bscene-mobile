@@ -17,14 +17,17 @@ export function isExpectedReplayPlaylistUrl(
   apiBaseUrl: string,
 ) {
   const path = `/lives/${liveId}/replay/playlist`;
-  return playbackUrl === path || playbackUrl === `${apiBaseUrl.replace(/\/$/, "")}${path}`;
+  return (
+    playbackUrl === path ||
+    playbackUrl === `${apiBaseUrl.replace(/\/$/, "")}${path}`
+  );
 }
 
 const MAX_MANIFEST_LENGTH = 512_000;
 const MAX_SEGMENTS = 1_000;
 const S3_HOST = /(?:^|\.)s3(?:[.-][a-z0-9.-]+)?\.amazonaws\.com(?:\.cn)?$/i;
-// The backend S3Presigner also supports OCI's path-style compatibility endpoint.
-const OCI_S3_HOST = /^[a-z0-9-]+\.compat\.objectstorage\.[a-z0-9-]+\.(?:oraclecloud\.com|oci\.customer-oci\.com)$/i;
+const OCI_S3_HOST =
+  /^[a-z0-9-]+\.compat\.objectstorage\.[a-z0-9-]+\.(?:oraclecloud\.com|oci\.customer-oci\.com)$/i;
 
 const parseSignedSegmentUrl = (raw: string, now: number) => {
   let url: URL;
@@ -53,7 +56,14 @@ const parseSignedSegmentUrl = (raw: string, now: number) => {
   const expires = Number(params.get("X-Amz-Expires"));
   const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(issued);
   const issuedAt = match
-    ? Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5], +match[6])
+    ? Date.UTC(
+        +match[1],
+        +match[2] - 1,
+        +match[3],
+        +match[4],
+        +match[5],
+        +match[6],
+      )
     : NaN;
   const expiresAt = issuedAt + expires * 1_000;
 
@@ -76,12 +86,19 @@ const parseSignedSegmentUrl = (raw: string, now: number) => {
   return { uri: url.toString(), expiresAt };
 };
 
-export function parseReplayPlaylist(manifest: string, now = Date.now()): ReplayPlaylist {
+export function parseReplayPlaylist(
+  manifest: string,
+  now = Date.now(),
+): ReplayPlaylist {
   if (!manifest || manifest.length > MAX_MANIFEST_LENGTH) {
     throw new Error("다시보기 재생 목록 크기가 올바르지 않아요.");
   }
 
-  const lines = manifest.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = manifest
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   if (lines[0] !== "#EXTM3U" || lines.at(-1) !== "#EXT-X-ENDLIST") {
     throw new Error("다시보기 재생 목록 형식이 올바르지 않아요.");
   }
@@ -97,7 +114,8 @@ export function parseReplayPlaylist(manifest: string, now = Date.now()): ReplayP
       hasVodType = true;
     } else if (line.startsWith("#EXT-X-MAP:")) {
       const match = /^#EXT-X-MAP:URI="([^"]+)"$/.exec(line);
-      if (!match || duration !== null) throw new Error("다시보기 초기화 정보가 올바르지 않아요.");
+      if (!match || duration !== null)
+        throw new Error("다시보기 초기화 정보가 올바르지 않아요.");
       mapUri = match[1];
     } else if (line.startsWith("#EXTINF:")) {
       const match = /^#EXTINF:(\d+(?:\.\d+)?),$/.exec(line);
@@ -133,12 +151,18 @@ export function parseReplayPlaylist(manifest: string, now = Date.now()): ReplayP
 
   return {
     segments,
-    durationSec: segments.reduce((sum, segment) => sum + segment.durationSec, 0),
+    durationSec: segments.reduce(
+      (sum, segment) => sum + segment.durationSec,
+      0,
+    ),
     expiresAt,
   };
 }
 
-export function locateReplayPosition(segments: ReplaySegment[], seconds: number) {
+export function locateReplayPosition(
+  segments: ReplaySegment[],
+  seconds: number,
+) {
   const total = segments.reduce((sum, segment) => sum + segment.durationSec, 0);
   let remaining = Math.max(0, Math.min(total, seconds));
   for (let index = 0; index < segments.length; index++) {

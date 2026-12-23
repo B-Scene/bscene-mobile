@@ -65,8 +65,12 @@ export function BandApplicationsScreen() {
               </View>
 
               <Text style={styles.summaryValue}>
-                공고 <Text style={styles.summaryCount}>{posts.length}</Text> ·
-                지원자 <Text style={styles.summaryCount}>{applicantCount}</Text>
+                {"공고  "}
+                <Text style={styles.summaryCount}>{posts.length}</Text>
+                {"  "}
+                <Text style={styles.summaryDot}>·</Text>
+                {"  지원자  "}
+                <Text style={styles.summaryCount}>{applicantCount}</Text>
               </Text>
             </View>
 
@@ -159,13 +163,15 @@ function RecruitmentCard({ post }: { post: ReceivedRecruitmentPost }) {
 
         <View style={styles.cardTitleBlock}>
           <Text style={styles.cardTitle}>{post.title}</Text>
-          <Text style={styles.cardMeta}>
-            {`${post.part} · ${post.genre} · ${post.region}`}
-            <Text style={styles.metaDivider}>{"  |  "}</Text>
-            <Text style={styles.metaAccent}>
+          <View style={styles.metaRow}>
+            <Text numberOfLines={1} style={styles.cardMeta}>
+              {`${post.part} · ${post.genre} · ${post.region}`}
+            </Text>
+            <View style={styles.metaDivider} />
+            <Text style={[styles.cardMeta, styles.metaAccent]}>
               지원자 {post.totalApplicants}명
             </Text>
-          </Text>
+          </View>
         </View>
       </Pressable>
 
@@ -193,17 +199,19 @@ function ApplicantRow({ applicant }: { applicant: ReceivedApplicant }) {
       }
     >
       <View style={styles.applicantMain}>
-        <ProfileImage imageUrl={applicant.profileImageUrl} size={40} />
+        <ProfileImage imageUrl={applicant.profileImageUrl} size={42} />
 
         <View style={styles.applicantText}>
           <Text numberOfLines={1} style={styles.applicantName}>
             {applicant.name}
           </Text>
-          <Text numberOfLines={1} style={styles.applicantMeta}>
-            {`${applicant.part} · ${applicant.level} · ${applicant.region}`}
-            <Text style={styles.metaDivider}>{"  |  "}</Text>
+          <View style={styles.metaRow}>
+            <Text numberOfLines={1} style={styles.applicantMeta}>
+              {`${applicant.part} · ${applicant.level} · ${applicant.region}`}
+            </Text>
+            <View style={styles.metaDivider} />
             <Text style={styles.applicantLink}>지원서 확인</Text>
-          </Text>
+          </View>
         </View>
       </View>
 
@@ -235,13 +243,13 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingHorizontal: 20,
+    paddingTop: 26,
     paddingBottom: 24,
   },
   listHeader: {
     gap: 24,
-    marginBottom: 24,
+    marginBottom: 16,
   },
   summaryCard: {
     ...shadows.card,
@@ -268,7 +276,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     ...textStyles.caption3,
-    color: colors.neutral600,
+    color: colors.neutral900,
   },
   summaryValue: {
     ...textStyles.body1,
@@ -279,12 +287,16 @@ const styles = StyleSheet.create({
     color: colors.secondary500,
     letterSpacing: 0.72,
   },
+  summaryDot: {
+    ...textStyles.h3,
+    color: colors.neutral800,
+  },
   tabs: {
     flexDirection: "row",
     borderBottomWidth: 2,
     borderBottomColor: colors.neutral400,
-    marginHorizontal: -24,
-    paddingHorizontal: 24,
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
   },
   tab: {
     flex: 1,
@@ -315,7 +327,7 @@ const styles = StyleSheet.create({
   card: {
     ...shadows.card,
     gap: 28,
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 15,
     paddingVertical: 12,
@@ -325,11 +337,13 @@ const styles = StyleSheet.create({
   },
   dDayChip: {
     alignSelf: "flex-start",
+    minWidth: 51,
+    height: 22,
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: colors.secondary500,
+    borderColor: colors.secondary400,
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 2,
   },
   dDayText: {
     ...textStyles.caption3,
@@ -343,14 +357,23 @@ const styles = StyleSheet.create({
     ...textStyles.label1,
     color: colors.neutral900,
   },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   cardMeta: {
     ...textStyles.caption3,
+    flexShrink: 1,
     color: colors.neutral600,
   },
   metaDivider: {
-    color: colors.neutral300,
+    width: 1,
+    height: 14,
+    backgroundColor: colors.neutral400,
   },
   metaAccent: {
+    flexShrink: 0,
     color: colors.secondary500,
   },
   applicants: {
@@ -380,23 +403,27 @@ const styles = StyleSheet.create({
   },
   applicantName: {
     ...textStyles.label1,
-    color: "#000000",
+    color: colors.neutral900,
   },
   applicantMeta: {
-    ...textStyles.caption2,
+    ...textStyles.caption3,
+    flexShrink: 1,
     color: colors.neutral600,
   },
   applicantLink: {
     ...textStyles.caption3,
+    flexShrink: 0,
     color: colors.secondary500,
   },
+
   statusChip: {
     flexShrink: 0,
+    minWidth: 51,
+    height: 26,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
-    paddingHorizontal: 15,
-    paddingVertical: 2,
+    paddingHorizontal: 12,
   },
   statusRejected: {
     backgroundColor: colors.neutral300,

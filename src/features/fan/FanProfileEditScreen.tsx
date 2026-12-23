@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { uploadMediaAsset } from "@/api/media/media";
 import {
-  ChipGroup,
+  ChipMultiSelectField,
   FieldLabel,
   FormInput,
   ProfileImagePicker,
@@ -24,14 +24,6 @@ import type { CodeName } from "@/types/onboarding/onboarding";
 
 const toOptions = (items: CodeName[]) =>
   items.map((item) => ({ value: item.code, label: item.name }));
-
-const toggleWithMax = (selected: string[], code: string, max: number) => {
-  if (selected.includes(code)) {
-    return selected.filter((item) => item !== code);
-  }
-
-  return selected.length >= max ? selected : [...selected, code];
-};
 
 export function FanProfileEditScreen() {
   const query = useFanInformationQuery();
@@ -117,8 +109,8 @@ function FanProfileEditForm({
         ...(image.isDeleted
           ? { deleteProfileImage: true }
           : uploadedUrl
-            ? { profileImageUrl: uploadedUrl }
-            : {}),
+          ? { profileImageUrl: uploadedUrl }
+          : {}),
       });
       router.back();
     } catch {
@@ -138,16 +130,17 @@ function FanProfileEditForm({
           imageUrl={displayedImage}
           variant="user"
           tone="primary"
-          label="프로필 이미지 변경"
+          label="프로필 이미지 수정"
           onSelectGallery={() => void image.pickFromGallery()}
           onSelectCamera={() => void image.takePhoto()}
           onDelete={image.removeImage}
         />
 
         <View style={styles.field}>
-          <FieldLabel label="닉네임" />
+          <FieldLabel label="닉네임" required />
           <FormInput
             tone="primary"
+            style={styles.input}
             value={nickname}
             maxLength={8}
             placeholder="닉네임을 입력해주세요"
@@ -155,27 +148,25 @@ function FanProfileEditForm({
           />
         </View>
 
-        <View style={styles.chipField}>
-          <FieldLabel label="관심 장르 (최대 3개)" />
-          <ChipGroup
+        <View style={styles.field}>
+          <FieldLabel label="관심 장르 (최대 3개)" required />
+          <ChipMultiSelectField
+            title="관심 장르"
             options={toOptions(genres)}
-            tone="primary"
-            isSelected={(code) => selectedGenres.includes(code)}
-            onPress={(code) =>
-              setSelectedGenres((prev) => toggleWithMax(prev, code, 3))
-            }
+            values={selectedGenres}
+            max={3}
+            onChange={setSelectedGenres}
           />
         </View>
 
-        <View style={styles.chipField}>
-          <FieldLabel label="활동 지역 (최대 2개)" />
-          <ChipGroup
+        <View style={styles.field}>
+          <FieldLabel label="활동 지역 (최대 2개)" required />
+          <ChipMultiSelectField
+            title="활동 지역"
             options={toOptions(regions)}
-            tone="primary"
-            isSelected={(code) => selectedRegions.includes(code)}
-            onPress={(code) =>
-              setSelectedRegions((prev) => toggleWithMax(prev, code, 2))
-            }
+            values={selectedRegions}
+            max={2}
+            onChange={setSelectedRegions}
           />
         </View>
       </ScrollView>
@@ -189,8 +180,8 @@ function FanProfileEditForm({
             isUploading
               ? "업로드 중..."
               : updateMutation.isPending
-                ? "저장 중..."
-                : "프로필 저장"
+              ? "저장 중..."
+              : "프로필 저장"
           }
           active={isValid && !isSubmitting}
           disabled={!isValid || isSubmitting}
@@ -211,19 +202,20 @@ const styles = StyleSheet.create({
   form: {
     gap: 24,
     paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingTop: 34,
     paddingBottom: 24,
   },
   field: {
     gap: 8,
   },
-  chipField: {
-    gap: 12,
+  input: {
+    ...textStyles.body2,
+    borderRadius: 8,
   },
   footer: {
     gap: 8,
     paddingHorizontal: 20,
-    paddingBottom: 36,
+    paddingBottom: 16,
   },
   error: {
     ...textStyles.body5,

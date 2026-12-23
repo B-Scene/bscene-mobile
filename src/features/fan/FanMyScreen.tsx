@@ -2,8 +2,13 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { MenuDivider, MenuSection, ProfileSummary, StatRow } from "@/features/my/MyProfileParts";
 import { MyHeader } from "@/features/my/MyHeader";
+import {
+  MenuDivider,
+  MenuSection,
+  ProfileSummary,
+  StatRow,
+} from "@/features/my/MyProfileParts";
 import { useGenres, useRegions } from "@/hooks/api/onboarding/useOnboarding";
 import { useFanInformationQuery } from "@/hooks/api/user/useFanInformation";
 import { useFanMyPageQuery } from "@/hooks/api/user/useFanMyPage";
@@ -140,6 +145,7 @@ export function FanMyScreen() {
 
             <MenuSection
               title="계정"
+              rowGap={16}
               items={[
                 {
                   label: "내 정보 수정",
@@ -148,6 +154,10 @@ export function FanMyScreen() {
                 {
                   label: "로그아웃",
                   onPress: () => setIsLogoutOpen(true),
+                },
+                {
+                  label: "회원 탈퇴",
+                  onPress: go("/fan/my/withdraw"),
                 },
               ]}
             />
@@ -177,14 +187,15 @@ const styles = StyleSheet.create({
   profileBand: {
     backgroundColor: colors.primary0,
     paddingHorizontal: 20,
-    paddingVertical: 24,
+    paddingTop: 24,
+    paddingBottom: 28,
   },
   stats: {
     marginTop: 16,
   },
   menuContent: {
     gap: 16,
-    paddingTop: 18,
+    paddingTop: 16,
     paddingBottom: 20,
   },
 });

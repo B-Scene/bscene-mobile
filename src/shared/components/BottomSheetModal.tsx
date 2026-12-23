@@ -20,8 +20,6 @@ type BottomSheetModalProps = {
   children: ReactNode;
 };
 
-// 배경은 제자리에서 페이드되고 패널만 아래에서 올라온다.
-// 자식 패널에는 maxHeight 대신 flexShrink: 1을 준다.
 export function BottomSheetModal({
   open,
   onClose,

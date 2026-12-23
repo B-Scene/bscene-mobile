@@ -21,7 +21,7 @@ type VariantConfig = {
 const VARIANTS: Record<"concert" | "live", VariantConfig> = {
   concert: {
     title: "공연 알림 설정",
-    notice: "별도의 알림 상세 모달 없이 목록 우측 토글로 켜고 끕니다",
+    notice: "받고 싶은 공연 알림을 선택하세요",
     items: [
       {
         id: "new-concert",
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   notice: {
-    marginTop: 16,
+    marginTop: 26,
     borderWidth: 1,
     borderColor: colors.primary300,
     borderRadius: 12,
@@ -145,7 +145,6 @@ const styles = StyleSheet.create({
   noticeText: {
     ...textStyles.caption2,
     color: colors.neutral600,
-    lineHeight: 20,
     textAlign: "center",
   },
   status: {

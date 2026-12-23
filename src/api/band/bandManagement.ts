@@ -1,7 +1,4 @@
-import {
-    AxiosError,
-    type AxiosResponse,
-} from "axios";
+import { AxiosError, type AxiosResponse } from "axios";
 
 import { axiosInstance } from "@/api/axiosInstance";
 
@@ -22,9 +19,7 @@ export type BandMemberPart =
   | "DRUM"
   | "ETC";
 
-export type BandMemberType =
-  | "MEMBER"
-  | "SESSION";
+export type BandMemberType = "MEMBER" | "SESSION";
 
 export interface BandMemberProfile {
   id: number;
@@ -38,17 +33,11 @@ export interface BandMemberItem {
   id: number;
   bandId: number;
   userId: number;
-  bandMemberProfileId:
-    | number
-    | null;
+  bandMemberProfileId: number | null;
 
-  profileNickname:
-    | string
-    | null;
+  profileNickname: string | null;
 
-  part:
-    | BandMemberPart
-    | null;
+  part: BandMemberPart | null;
 
   owner: boolean;
   memberType: BandMemberType;
@@ -59,9 +48,7 @@ export interface BandMemberItem {
 export interface BandMemberCandidate {
   userId: number;
   nickname: string;
-  bandMemberStatus:
-    | string
-    | null;
+  bandMemberStatus: string | null;
 
   inviteAvailable: boolean;
 }
@@ -76,16 +63,11 @@ export interface UpdateBandProfileRequest {
 }
 
 const assertSuccess = <T>(
-  response: AxiosResponse<
-    BandManagementApiResponse<T>
-  >,
+  response: AxiosResponse<BandManagementApiResponse<T>>,
 ) => {
   const { data } = response;
 
-  if (
-    !data.isSuccess ||
-    data.result == null
-  ) {
+  if (!data.isSuccess || data.result == null) {
     throw new AxiosError(
       data.message,
       data.code,
@@ -98,26 +80,23 @@ const assertSuccess = <T>(
   return data.result;
 };
 
-const assertNullableSuccess =
-  <T>(
-    response: AxiosResponse<
-      BandManagementApiResponse<T>
-    >,
-  ) => {
-    const { data } = response;
+const assertNullableSuccess = <T>(
+  response: AxiosResponse<BandManagementApiResponse<T>>,
+) => {
+  const { data } = response;
 
-    if (!data.isSuccess) {
-      throw new AxiosError(
-        data.message,
-        data.code,
-        response.config,
-        response.request,
-        response,
-      );
-    }
+  if (!data.isSuccess) {
+    throw new AxiosError(
+      data.message,
+      data.code,
+      response.config,
+      response.request,
+      response,
+    );
+  }
 
-    return data.result;
-  };
+  return data.result;
+};
 
 export interface CreateBandRequest {
   name: string;
@@ -128,227 +107,142 @@ export interface CreateBandRequest {
   description?: string;
 }
 
-export const createBand =
-  async (
-    body: CreateBandRequest,
-  ) => {
-    const response =
-      await axiosInstance.post<
-        BandManagementApiResponse<unknown>
-      >(
-        "/bands",
-        body,
-      );
+export const createBand = async (body: CreateBandRequest) => {
+  const response = await axiosInstance.post<BandManagementApiResponse<unknown>>(
+    "/bands",
+    body,
+  );
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertSuccess(response);
+};
 
-export const createBandMemberProfile =
-  async (
-    body: {
-      nickname: string;
-      part: BandMemberPart;
+export const createBandMemberProfile = async (body: {
+  nickname: string;
+  part: BandMemberPart;
+}) => {
+  const response = await axiosInstance.post<
+    BandManagementApiResponse<BandMemberProfile>
+  >("/band-member-profiles", body);
+
+  return assertSuccess(response);
+};
+
+export const updateBandProfile = async (
+  bandId: number,
+  body: UpdateBandProfileRequest,
+) => {
+  const response = await axiosInstance.patch<
+    BandManagementApiResponse<unknown>
+  >(`/bands/${bandId}`, body);
+
+  return assertSuccess(response);
+};
+
+export const getBandMemberProfile = async (profileId: number) => {
+  const response = await axiosInstance.get<
+    BandManagementApiResponse<BandMemberProfile>
+  >(`/band-member-profiles/${profileId}`);
+
+  return assertSuccess(response);
+};
+
+export const updateBandMemberProfile = async (
+  profileId: number,
+  body: {
+    nickname?: string;
+    part?: BandMemberPart;
+  },
+) => {
+  const response = await axiosInstance.patch<
+    BandManagementApiResponse<BandMemberProfile>
+  >(`/band-member-profiles/${profileId}`, body);
+
+  return assertSuccess(response);
+};
+
+export const getBandMembers = async (bandId: number) => {
+  const response = await axiosInstance.get<
+    BandManagementApiResponse<BandMemberItem[]>
+  >(`/bands/${bandId}/members`);
+
+  return assertSuccess(response);
+};
+
+export const searchBandMemberCandidates = async (
+  bandId: number,
+  keyword: string,
+) => {
+  const response = await axiosInstance.get<
+    BandManagementApiResponse<BandMemberCandidate[]>
+  >(`/bands/${bandId}/members/search`, {
+    params: {
+      keyword,
     },
-  ) => {
-    const response =
-      await axiosInstance.post<
-        BandManagementApiResponse<BandMemberProfile>
-      >(
-        "/band-member-profiles",
-        body,
-      );
+  });
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertSuccess(response);
+};
 
-export const updateBandProfile =
-  async (
-    bandId: number,
-    body: UpdateBandProfileRequest,
-  ) => {
-    const response =
-      await axiosInstance.patch<
-        BandManagementApiResponse<unknown>
-      >(
-        `/bands/${bandId}`,
-        body,
-      );
+export const inviteBandMember = async (
+  bandId: number,
+  body: {
+    userId: number;
+    memberType: BandMemberType;
+  },
+) => {
+  const response = await axiosInstance.post<
+    BandManagementApiResponse<BandMemberItem>
+  >(`/bands/${bandId}/members`, body);
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertSuccess(response);
+};
 
-export const getBandMemberProfile =
-  async (
-    profileId: number,
-  ) => {
-    const response =
-      await axiosInstance.get<
-        BandManagementApiResponse<BandMemberProfile>
-      >(
-        `/band-member-profiles/${profileId}`,
-      );
+export const acceptBandInvite = async (
+  bandId: number,
+  body: {
+    nickname: string;
+    part: BandMemberPart;
+  },
+) => {
+  const response = await axiosInstance.patch<
+    BandManagementApiResponse<unknown>
+  >(`/bands/${bandId}/members/accept`, body);
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertSuccess(response);
+};
 
-export const updateBandMemberProfile =
-  async (
-    profileId: number,
-    body: {
-      nickname?: string;
-      part?: BandMemberPart;
-    },
-  ) => {
-    const response =
-      await axiosInstance.patch<
-        BandManagementApiResponse<BandMemberProfile>
-      >(
-        `/band-member-profiles/${profileId}`,
-        body,
-      );
+export const rejectBandInvite = async (bandId: number) => {
+  const response = await axiosInstance.delete<BandManagementApiResponse<null>>(
+    `/bands/${bandId}/members/reject`,
+  );
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertNullableSuccess(response);
+};
 
-export const getBandMembers =
-  async (
-    bandId: number,
-  ) => {
-    const response =
-      await axiosInstance.get<
-        BandManagementApiResponse<
-          BandMemberItem[]
-        >
-      >(
-        `/bands/${bandId}/members`,
-      );
+export const activateBandMemberProfile = async (profileId: number) => {
+  const response = await axiosInstance.patch<
+    BandManagementApiResponse<BandMemberProfile>
+  >(`/band-member-profiles/${profileId}/activate`);
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertSuccess(response);
+};
 
-export const searchBandMemberCandidates =
-  async (
-    bandId: number,
-    keyword: string,
-  ) => {
-    const response =
-      await axiosInstance.get<
-        BandManagementApiResponse<
-          BandMemberCandidate[]
-        >
-      >(
-        `/bands/${bandId}/members/search`,
-        {
-          params: {
-            keyword,
-          },
-        },
-      );
+export const removeBandMember = async (bandId: number, userId: number) => {
+  const response = await axiosInstance.delete<BandManagementApiResponse<null>>(
+    `/bands/${bandId}/members/${userId}`,
+  );
 
-    return assertSuccess(
-      response,
-    );
-  };
+  return assertNullableSuccess(response);
+};
 
-export const inviteBandMember =
-  async (
-    bandId: number,
-    body: {
-      userId: number;
-      memberType: BandMemberType;
-    },
-  ) => {
-    const response =
-      await axiosInstance.post<
-        BandManagementApiResponse<BandMemberItem>
-      >(
-        `/bands/${bandId}/members`,
-        body,
-      );
+export const transferBandOwnership = async (
+  bandId: number,
+  newOwnerUserId: number,
+) => {
+  const response = await axiosInstance.patch<BandManagementApiResponse<null>>(
+    `/bands/${bandId}/owner`,
+    { newOwnerUserId },
+  );
 
-    return assertSuccess(
-      response,
-    );
-  };
-
-export const acceptBandInvite =
-  async (
-    bandId: number,
-    body: {
-      nickname: string;
-      part: BandMemberPart;
-    },
-  ) => {
-    const response =
-      await axiosInstance.patch<
-        BandManagementApiResponse<unknown>
-      >(
-        `/bands/${bandId}/members/accept`,
-        body,
-      );
-
-    return assertSuccess(
-      response,
-    );
-  };
-
-export const rejectBandInvite =
-  async (
-    bandId: number,
-  ) => {
-    const response =
-      await axiosInstance.delete<
-        BandManagementApiResponse<null>
-      >(
-        `/bands/${bandId}/members/reject`,
-      );
-
-    return assertNullableSuccess(
-      response,
-    );
-  };
-
-export const activateBandMemberProfile =
-  async (
-    profileId: number,
-  ) => {
-    const response =
-      await axiosInstance.patch<
-        BandManagementApiResponse<BandMemberProfile>
-      >(
-        `/band-member-profiles/${profileId}/activate`,
-      );
-
-    return assertSuccess(
-      response,
-    );
-  };
-
-export const removeBandMember =
-  async (
-    bandId: number,
-    userId: number,
-  ) => {
-    const response =
-      await axiosInstance.delete<
-        BandManagementApiResponse<null>
-      >(
-        `/bands/${bandId}/members/${userId}`,
-      );
-
-    return assertNullableSuccess(
-      response,
-    );
-  };
+  return assertNullableSuccess(response);
+};

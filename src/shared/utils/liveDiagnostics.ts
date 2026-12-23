@@ -1,6 +1,3 @@
-// 라이브 오디오 송출·재생 구간별 진단 기록.
-// 토큰·인증 헤더·서명 URL·개인정보는 넣지 않는다. URL 은 sanitizeMediaUrlForLog 로 정리해서 넘긴다.
-
 type DiagnosticValue = string | number | boolean | null | undefined;
 
 export type LiveDiagnosticEntry = {

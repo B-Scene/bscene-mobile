@@ -112,15 +112,18 @@ export type MenuItem = {
 export function MenuSection({
   title,
   items,
+  rowGap = 20,
 }: {
   title: string;
   items: MenuItem[];
+  /** Figma 12/17: '계정' 메뉴만 간격 16 */
+  rowGap?: number;
 }) {
   return (
     <View style={styles.menuSection}>
       <Text style={styles.menuTitle}>{title}</Text>
 
-      <View style={styles.menuRows}>
+      <View style={[styles.menuRows, { gap: rowGap }]}>
         {items.map((item) => (
           <Pressable
             key={item.label}
@@ -183,33 +186,37 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 16,
   },
   profileText: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
+    gap: 8,
   },
   name: {
-    ...textStyles.label1,
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 20,
     color: colors.neutral900,
   },
   subtitle: {
-    ...textStyles.caption2,
+    ...textStyles.caption1,
     color: colors.neutral700,
   },
   switchButton: {
+    minWidth: 99,
     flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    justifyContent: "center",
+    gap: 12,
     borderRadius: 999,
     backgroundColor: colors.secondary400,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
   switchText: {
-    ...textStyles.caption3,
+    ...textStyles.body1,
     color: colors.white,
   },
   statRow: {
@@ -241,6 +248,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.neutral600,
   },
   menuSection: {

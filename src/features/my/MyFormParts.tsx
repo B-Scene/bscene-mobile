@@ -1,18 +1,22 @@
+import { Image } from "expo-image";
 import { useRef, useState, type ComponentRef } from "react";
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   type TextInputProps,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon } from "@/shared/components/AppIcon";
+import { bandType } from "@/shared/components/band/typography";
+import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import type { SvgIconName } from "@/shared/constants/svgIcons";
-import { bandType } from "@/shared/components/band/typography";
 import { colors, textStyles } from "@/shared/constants/theme";
 
 type Tone = "primary" | "secondary";
@@ -157,6 +161,148 @@ export function SelectField<T extends string>({
         </View>
       ) : null}
     </View>
+  );
+}
+
+const SELECT_ARROW = require("@/assets/images/band/controls/arrow.svg");
+const SELECT_ARROW_FAN = require("@/assets/images/my/select-arrow-fan.svg");
+
+export function ChipMultiSelectField<T extends string>({
+  title,
+  options,
+  values,
+  max,
+  onChange,
+}: {
+  title: string;
+  options: readonly { value: T; label: string }[];
+  values: readonly T[];
+  max: number;
+  onChange: (values: T[]) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<T[]>([]);
+  const selected = options.filter((option) => values.includes(option.value));
+
+  const openSheet = () => {
+    setDraft([...values]);
+    setOpen(true);
+  };
+
+  const toggle = (value: T) =>
+    setDraft((prev) => {
+      if (prev.includes(value)) return prev.filter((item) => item !== value);
+
+      return prev.length >= max ? prev : [...prev, value];
+    });
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title} 선택`}
+        accessibilityValue={{
+          text: selected.map((option) => option.label).join(", "),
+        }}
+        accessibilityState={{ expanded: open }}
+        style={[styles.multiSelect, open && styles.multiSelectOpen]}
+        onPress={openSheet}
+      >
+        <View style={styles.multiSelectChips}>
+          {selected.map((option) => (
+            <View key={option.value} style={styles.selectedChip}>
+              <Text style={styles.selectedChipText}>{option.label}</Text>
+            </View>
+          ))}
+        </View>
+        <Image
+          source={open ? SELECT_ARROW_FAN : SELECT_ARROW}
+          style={styles.multiSelectArrow}
+          contentFit="contain"
+        />
+      </Pressable>
+
+      <BottomSheetModal
+        open={open}
+        closeLabel={`${title} 선택 닫기`}
+        onClose={() => setOpen(false)}
+      >
+        <View
+          style={[
+            styles.multiSheet,
+            { paddingBottom: Math.max(insets.bottom, 20) },
+          ]}
+        >
+          <View style={styles.multiSheetGrabber} />
+          <View style={styles.multiSheetHeader}>
+            <Text style={styles.multiSheetTitle}>{title}</Text>
+            <Text style={styles.multiSheetHint}>복수 선택 가능</Text>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.multiSheetOptions}>
+            {options.map((option) => {
+              const isSelected = draft.includes(option.value);
+
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isSelected }}
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  style={[
+                    styles.filterChip,
+                    isSelected && styles.filterChipSelected,
+                  ]}
+                  onPress={() => toggle(option.value)}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      isSelected && styles.filterChipTextSelected,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <View style={styles.multiSheetActions}>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.resetButton}
+              onPress={() => setDraft([])}
+            >
+              <Text style={styles.resetText}>초기화</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: draft.length === 0 }}
+              disabled={draft.length === 0}
+              style={[
+                styles.applyButton,
+                draft.length === 0 && styles.applyButtonDisabled,
+              ]}
+              onPress={() => {
+                onChange(draft);
+                setOpen(false);
+              }}
+            >
+              <Text
+                style={[
+                  styles.applyText,
+                  draft.length === 0 && styles.applyTextDisabled,
+                ]}
+              >
+                {draft.length > 0 ? `${draft.length}개 선택 완료` : "선택 완료"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </BottomSheetModal>
+    </>
   );
 }
 
@@ -391,6 +537,139 @@ const styles = StyleSheet.create({
   selectOption: {
     ...textStyles.caption3,
     color: colors.neutral600,
+  },
+  multiSelect: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    paddingVertical: 7,
+    paddingLeft: 16,
+    paddingRight: 15,
+  },
+  multiSelectOpen: {
+    borderWidth: 1.5,
+    borderColor: colors.primary400,
+  },
+  multiSelectChips: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  selectedChip: {
+    height: 32,
+    justifyContent: "center",
+    borderRadius: 100,
+    backgroundColor: colors.primary50,
+    paddingHorizontal: 15,
+  },
+  selectedChipText: {
+    ...textStyles.body1,
+    color: colors.primary400,
+  },
+  multiSelectArrow: {
+    width: 24,
+    height: 24,
+    transform: [{ rotate: "90deg" }],
+  },
+  multiSheet: {
+    flexShrink: 1,
+    alignItems: "center",
+    gap: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  multiSheetGrabber: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.neutral400,
+  },
+  multiSheetHeader: {
+    alignSelf: "stretch",
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  multiSheetTitle: {
+    ...textStyles.label1,
+    color: colors.neutral900,
+  },
+  multiSheetHint: {
+    ...textStyles.caption2,
+    color: colors.neutral600,
+  },
+  multiSheetOptions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 12,
+  },
+  filterChip: {
+    height: 36,
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: colors.neutral300,
+    paddingHorizontal: 18,
+  },
+  filterChipSelected: {
+    backgroundColor: colors.primary50,
+  },
+  filterChipText: {
+    ...textStyles.body2,
+    color: colors.neutral600,
+  },
+  filterChipTextSelected: {
+    ...textStyles.body6,
+    color: colors.primary400,
+  },
+  multiSheetActions: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    gap: 8,
+    paddingTop: 12,
+  },
+  resetButton: {
+    width: 96,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.neutral400,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+  },
+  resetText: {
+    ...textStyles.label2,
+    color: colors.neutral600,
+  },
+  applyButton: {
+    flex: 1,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: colors.primary400,
+  },
+  applyButtonDisabled: {
+    backgroundColor: colors.neutral300,
+  },
+  applyText: {
+    ...textStyles.label1,
+    color: colors.white,
+  },
+  applyTextDisabled: {
+    color: colors.neutral500,
   },
   picker: {
     alignItems: "center",

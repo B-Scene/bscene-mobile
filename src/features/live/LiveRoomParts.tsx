@@ -1,15 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-} from "react";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -23,11 +14,16 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { getLiveMembers } from "@/api/live/live";
 import { LiveMemberProfileCard } from "@/features/live/LiveMemberProfileCard";
 import { LiveWaveform } from "@/features/live/LiveWaveform";
 import { AppIcon } from "@/shared/components/AppIcon";
+import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { getPartLabel } from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
@@ -36,7 +32,6 @@ import type {
   LiveChatMessage,
   LiveMemberItem,
 } from "@/types/live/live";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 
 export type LiveRoomTone = "band" | "fan";
 
@@ -149,9 +144,7 @@ export function LiveRoomBanner({
   message: string;
   backgroundColor: string;
 }) {
-  return (
-    <Text style={[styles.banner, { backgroundColor }]}>{message}</Text>
-  );
+  return <Text style={[styles.banner, { backgroundColor }]}>{message}</Text>;
 }
 
 export function LiveRoomPill({
@@ -241,14 +234,13 @@ function ChatRow({
   message: LiveChatLocalMessage;
   highlighted: boolean;
 }) {
-  // 내가 보낸 메시지는 서버 확인 전/실패 시 시간 대신 상태를 보여 준다.
   const isFailed = message.sendStatus === "failed";
   const isPending = message.sendStatus === "pending";
   const time = isFailed
     ? "전송 실패 · 눌러서 다시 보내기"
     : isPending
-      ? "전송 중"
-      : formatChatTime(message.sentAt);
+    ? "전송 중"
+    : formatChatTime(message.sentAt);
 
   if (highlighted) {
     return (
@@ -349,15 +341,10 @@ export function LiveRoomChatList({
   const minChatTop = 173;
   const maxChatTop = Math.max(
     minChatTop + 80,
-    Math.min(
-      438 - insets.top,
-      height - insets.top - insets.bottom - 180,
-    ),
+    Math.min(438 - insets.top, height - insets.top - insets.bottom - 180),
   );
   const targetTop = expanded ? minChatTop : maxChatTop;
   const [chatTop, setChatTop] = useState(targetTop);
-  // 펼침 상태나 화면 높이가 바뀌면 패널 위치를 맞춘다.
-  // (예전에는 key 를 바꿔 목록을 다시 마운트했는데, 그러면 스크롤 위치가 초기화됐다.)
   const [syncedTop, setSyncedTop] = useState(targetTop);
   if (syncedTop !== targetTop) {
     setSyncedTop(targetTop);
@@ -378,7 +365,6 @@ export function LiveRoomChatList({
     return () => clearTimeout(timer);
   }, [composerOpen, expanded, messages.length]);
 
-  // 키보드가 올라와 목록 높이가 줄어도 최근 메시지가 보이게 한다.
   useEffect(() => {
     const event =
       Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -430,7 +416,6 @@ export function LiveRoomChatList({
             return;
           }
 
-          // 끌다 놓으면 가까운 쪽(펼침/접힘)으로 붙인다.
           const nextExpanded =
             dragTopRef.current < (minChatTop + maxChatTop) / 2;
           setChatTop(nextExpanded ? minChatTop : maxChatTop);
@@ -474,38 +459,38 @@ export function LiveRoomChatList({
               message.sendStatus === "failed" && Boolean(onRetryMessage);
 
             return (
-            <Pressable
-              key={message.messageId}
-              accessibilityRole={
-                canRetry || onMessageLongPress ? "button" : undefined
-              }
-              accessibilityHint={
-                canRetry
-                  ? "메시지 다시 보내기"
-                  : onMessageLongPress
+              <Pressable
+                key={message.messageId}
+                accessibilityRole={
+                  canRetry || onMessageLongPress ? "button" : undefined
+                }
+                accessibilityHint={
+                  canRetry
+                    ? "메시지 다시 보내기"
+                    : onMessageLongPress
                     ? "댓글 신고 및 차단 메뉴 열기"
                     : undefined
-              }
-              delayLongPress={450}
-              onPress={
-                canRetry
-                  ? () => onRetryMessage?.(message)
-                  : onMessageLongPress
+                }
+                delayLongPress={450}
+                onPress={
+                  canRetry
+                    ? () => onRetryMessage?.(message)
+                    : onMessageLongPress
                     ? () => onMessageLongPress(message)
                     : undefined
-              }
-              onLongPress={
-                onMessageLongPress
-                  ? () => onMessageLongPress(message)
-                  : undefined
-              }
-            >
-              <ChatRow
-                tone={tone}
-                message={message}
-                highlighted={isHighlighted(message)}
-              />
-            </Pressable>
+                }
+                onLongPress={
+                  onMessageLongPress
+                    ? () => onMessageLongPress(message)
+                    : undefined
+                }
+              >
+                <ChatRow
+                  tone={tone}
+                  message={message}
+                  highlighted={isHighlighted(message)}
+                />
+              </Pressable>
             );
           })}
         </ScrollView>
@@ -630,19 +615,14 @@ export function LiveRoomActionBar({
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.actionBarLayer, tone === "band" && styles.actionBarLayerBand]}
+      style={[
+        styles.actionBarLayer,
+        tone === "band" && styles.actionBarLayerBand,
+      ]}
     >
       <View style={styles.actionBar}>
-        <ActionItem
-          icon="users"
-          label="멤버"
-          onPress={onOpenMembers}
-        />
-        <ActionItem
-          icon="chat"
-          label="채팅"
-          onPress={onToggleChat}
-        />
+        <ActionItem icon="users" label="멤버" onPress={onOpenMembers} />
+        <ActionItem icon="chat" label="채팅" onPress={onToggleChat} />
       </View>
       <View pointerEvents="box-none" style={styles.actionCenter}>
         {center}
@@ -751,11 +731,31 @@ export function LiveRoomMessageActions({
 }
 
 const REPORT_REASONS = [
-  ["SPAM", "스팸 또는 홍보성 게시물", "의도와 관계없이 반복적인 홍보, 광고, 도배성 메시지"],
-  ["ABUSE", "욕설 및 혐오 표현", "특정 개인이나 집단에 대한 욕설, 비하, 혐오 표현"],
-  ["SEXUAL", "성적으로 불쾌한 내용", "선정적이거나 성적으로 불쾌감을 주는 표현"],
-  ["DANGER", "폭력적이거나 위험한 내용", "폭력, 자해, 범죄 조장 등 위험한 행동을 유도하는 내용"],
-  ["COPYRIGHT", "저작권 침해", "무단으로 사용된 음원, 영상, 이미지 등 저작권 침해"],
+  [
+    "SPAM",
+    "스팸 또는 홍보성 게시물",
+    "의도와 관계없이 반복적인 홍보, 광고, 도배성 메시지",
+  ],
+  [
+    "ABUSE",
+    "욕설 및 혐오 표현",
+    "특정 개인이나 집단에 대한 욕설, 비하, 혐오 표현",
+  ],
+  [
+    "SEXUAL",
+    "성적으로 불쾌한 내용",
+    "선정적이거나 성적으로 불쾌감을 주는 표현",
+  ],
+  [
+    "DANGER",
+    "폭력적이거나 위험한 내용",
+    "폭력, 자해, 범죄 조장 등 위험한 행동을 유도하는 내용",
+  ],
+  [
+    "COPYRIGHT",
+    "저작권 침해",
+    "무단으로 사용된 음원, 영상, 이미지 등 저작권 침해",
+  ],
   ["OTHER", "기타", "위 항목에 해당하지 않는 기타 문제"],
 ] as const;
 
@@ -770,7 +770,8 @@ export function LiveRoomReportModal({
   onSubmit: (reason: string, detail: string) => void;
   onBlock: () => void;
 }) {
-  const [reason, setReason] = useState<(typeof REPORT_REASONS)[number][0]>("SEXUAL");
+  const [reason, setReason] =
+    useState<(typeof REPORT_REASONS)[number][0]>("SEXUAL");
   const [detail, setDetail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const reportScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -808,10 +809,14 @@ export function LiveRoomReportModal({
               </Text>
               <View style={styles.reportSuccessActions}>
                 <Pressable style={styles.reportBlockButton} onPress={onBlock}>
-                  <Text style={styles.reportBlockButtonText}>이 사용자 차단하기</Text>
+                  <Text style={styles.reportBlockButtonText}>
+                    이 사용자 차단하기
+                  </Text>
                 </Pressable>
                 <Pressable style={styles.reportReturnButton} onPress={onClose}>
-                  <Text style={styles.reportReturnButtonText}>라이브로 돌아가기</Text>
+                  <Text style={styles.reportReturnButtonText}>
+                    라이브로 돌아가기
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -831,80 +836,90 @@ export function LiveRoomReportModal({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.reportContent}
               >
-              <Text style={styles.reportTitle}>신고 사유 선택</Text>
-              <Text style={styles.reportCaption}>허위 신고는 서비스 이용에 제한이 생길 수 있어요.</Text>
+                <Text style={styles.reportTitle}>신고 사유 선택</Text>
+                <Text style={styles.reportCaption}>
+                  허위 신고는 서비스 이용에 제한이 생길 수 있어요.
+                </Text>
 
-              <View style={styles.reasonList}>
-                {REPORT_REASONS.map(([id, title, description]) => {
-                  const selected = reason === id;
+                <View style={styles.reasonList}>
+                  {REPORT_REASONS.map(([id, title, description]) => {
+                    const selected = reason === id;
 
-                  return (
-                    <Pressable key={id} style={styles.reasonRow} onPress={() => setReason(id)}>
-                      <View style={styles.radio}>
-                        <Image
-                          source={
-                            selected
-                              ? require("../../../assets/images/live/live-c-radio-on-ring.svg")
-                              : require("../../../assets/images/live/live-c-radio-off.svg")
-                          }
-                          style={styles.radioRing}
-                          contentFit="contain"
-                        />
-                        {selected ? (
+                    return (
+                      <Pressable
+                        key={id}
+                        style={styles.reasonRow}
+                        onPress={() => setReason(id)}
+                      >
+                        <View style={styles.radio}>
                           <Image
-                            source={require("../../../assets/images/live/live-c-radio-on-dot.svg")}
-                            style={styles.radioDot}
+                            source={
+                              selected
+                                ? require("../../../assets/images/live/live-c-radio-on-ring.svg")
+                                : require("../../../assets/images/live/live-c-radio-off.svg")
+                            }
+                            style={styles.radioRing}
                             contentFit="contain"
                           />
-                        ) : null}
-                      </View>
-                      <View style={styles.reasonCopy}>
-                        <Text style={styles.reasonTitle}>{title}</Text>
-                        <Text style={styles.reasonDescription}>{description}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <View
-                onLayout={(event) => {
-                  detailSectionYRef.current = event.nativeEvent.layout.y;
-                }}
-              >
-                <Text style={styles.detailTitle}>자세히 적기 (선택)</Text>
-                <Text style={styles.detailCaption}>어떤 내용이 문제였는지 자세히 설명해 주세요.</Text>
-                <View style={styles.detailBox}>
-                  <TextInput
-                    multiline
-                    maxLength={500}
-                    value={detail}
-                    placeholder="최대 500자까지 입력할 수 있어요."
-                    placeholderTextColor={colors.neutral400}
-                    style={styles.detailInput}
-                    onChangeText={setDetail}
-                    onFocus={() => {
-                      setTimeout(() => {
-                        reportScrollRef.current?.scrollTo({
-                          y: Math.max(0, detailSectionYRef.current - 12),
-                          animated: true,
-                        });
-                      }, 150);
-                    }}
-                  />
-                  <Text style={styles.detailCount}>{detail.length}/500</Text>
+                          {selected ? (
+                            <Image
+                              source={require("../../../assets/images/live/live-c-radio-on-dot.svg")}
+                              style={styles.radioDot}
+                              contentFit="contain"
+                            />
+                          ) : null}
+                        </View>
+                        <View style={styles.reasonCopy}>
+                          <Text style={styles.reasonTitle}>{title}</Text>
+                          <Text style={styles.reasonDescription}>
+                            {description}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
                 </View>
-              </View>
 
-              <Pressable
-                style={styles.reportSubmit}
-                onPress={() => {
-                  onSubmit(reason, detail.trim());
-                  setSubmitted(true);
-                }}
-              >
-                <Text style={styles.reportSubmitText}>신고하기</Text>
-              </Pressable>
+                <View
+                  onLayout={(event) => {
+                    detailSectionYRef.current = event.nativeEvent.layout.y;
+                  }}
+                >
+                  <Text style={styles.detailTitle}>자세히 적기 (선택)</Text>
+                  <Text style={styles.detailCaption}>
+                    어떤 내용이 문제였는지 자세히 설명해 주세요.
+                  </Text>
+                  <View style={styles.detailBox}>
+                    <TextInput
+                      multiline
+                      maxLength={500}
+                      value={detail}
+                      placeholder="최대 500자까지 입력할 수 있어요."
+                      placeholderTextColor={colors.neutral400}
+                      style={styles.detailInput}
+                      onChangeText={setDetail}
+                      onFocus={() => {
+                        setTimeout(() => {
+                          reportScrollRef.current?.scrollTo({
+                            y: Math.max(0, detailSectionYRef.current - 12),
+                            animated: true,
+                          });
+                        }, 150);
+                      }}
+                    />
+                    <Text style={styles.detailCount}>{detail.length}/500</Text>
+                  </View>
+                </View>
+
+                <Pressable
+                  style={styles.reportSubmit}
+                  onPress={() => {
+                    onSubmit(reason, detail.trim());
+                    setSubmitted(true);
+                  }}
+                >
+                  <Text style={styles.reportSubmitText}>신고하기</Text>
+                </Pressable>
               </ScrollView>
             </>
           )}
@@ -955,9 +970,7 @@ export function LiveRoomMemberSheet({
       isLeader: false,
     },
   ];
-  const members = isDesignPreview
-    ? previewMembers
-    : query.data?.members ?? [];
+  const members = isDesignPreview ? previewMembers : query.data?.members ?? [];
 
   return (
     <BottomSheetModal open={open} maxHeight="72%" onClose={onClose}>
@@ -978,14 +991,30 @@ export function LiveRoomMemberSheet({
                 key={`${member.nickname}-${index}`}
                 imageUrl={member.profileImageUrl ?? member.bandProfileImageUrl}
                 name={member.nickname}
-                part={member.part.length > 0
-                  ? member.part.map(getPartLabel).join(" · ")
-                  : "포지션 미정"}
-                action={member.isLeader ? (
-                  <View style={[styles.memberRoleBadge, tone === "fan" && styles.memberRoleBadgeFan]}>
-                    <Text style={[styles.memberRole, tone === "fan" && styles.memberRoleFan]}>진행자</Text>
-                  </View>
-                ) : null}
+                part={
+                  member.part.length > 0
+                    ? member.part.map(getPartLabel).join(" · ")
+                    : "포지션 미정"
+                }
+                action={
+                  member.isLeader ? (
+                    <View
+                      style={[
+                        styles.memberRoleBadge,
+                        tone === "fan" && styles.memberRoleBadgeFan,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.memberRole,
+                          tone === "fan" && styles.memberRoleFan,
+                        ]}
+                      >
+                        진행자
+                      </Text>
+                    </View>
+                  ) : null
+                }
               />
             ))}
           </ScrollView>
@@ -1163,7 +1192,6 @@ const styles = StyleSheet.create({
   chatAreaBand: {
     backgroundColor: LIVE_CHAT_AREA_BACKGROUND.band,
   },
-  // 7699:89659 BG_Yellow — #FFF5F8 · opacity 85%
   chatAreaFan: {
     backgroundColor: LIVE_CHAT_AREA_BACKGROUND.fan,
   },
@@ -1188,7 +1216,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: colors.neutral400,
   },
-  // Header mixin(85%) inside BG_Yellow(85%) → effective 72%
   chatHandleFan: {
     opacity: 0.72,
   },
@@ -1326,7 +1353,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    // 채팅을 펼치면 하단 바가 사라지므로 입력창이 화면 하단에 붙는다.
     bottom: 42,
     zIndex: 30,
   },
@@ -1427,7 +1453,6 @@ const styles = StyleSheet.create({
   },
   centerButtonFan: {
     overflow: "hidden",
-    // 7699:89659 Group 15 — Ellipse fill #FFF5F8
     backgroundColor: colors.primary0,
     opacity: 1,
     boxShadow: "0px 0px 20px 0px rgba(240, 69, 121, 0.5)",

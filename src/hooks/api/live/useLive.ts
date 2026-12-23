@@ -149,8 +149,6 @@ export const useRequestLiveReplayMutation =
           ],
         });
 
-        // 라이브 홈(팬 모드 다시보기 섹션 포함)도 다시 불러온다.
-        // 서버 업로드가 비동기라 즉시 목록에 없을 수 있다.
         void queryClient.invalidateQueries({
           queryKey:
             liveKeys.home(),
@@ -337,8 +335,6 @@ export const useReplayPlaybackQuery =
           liveId,
         ),
 
-      // This read increments the server's replay view count. Automatic retries,
-      // remounts and focus refreshes must not count the same visit again.
       retry: false,
       staleTime: Infinity,
       refetchOnMount: false,

@@ -28,7 +28,6 @@ import { colors } from "@/shared/constants/theme";
 import type { SessionRecruitmentSort } from "@/types/session/sessionRecruitment";
 
 const PAGE_SIZE = 20;
-// 필터 적용 시 화면을 채울 만큼 결과가 모일 때까지 다음 페이지를 이어서 불러옴
 const MIN_FILTERED_COUNT = 10;
 
 export function BandSessionScreen() {
@@ -67,7 +66,6 @@ export function BandSessionScreen() {
       ),
     [posts, recruitmentFilters],
   );
-  // 서버 필터 의미가 확정되지 않아 클라이언트 필터 유지, 부족하면 다음 페이지 자동 조회
   const shouldAutoLoadMore =
     !isFindTab &&
     query.isSuccess &&
@@ -150,7 +148,9 @@ export function BandSessionScreen() {
   const handleTabChange = (tab: SessionTabId) => {
     if (tab === "applications") {
       router.push(
-        "/band/session/applications/manage" as Parameters<typeof router.push>[0],
+        "/band/session/applications/manage" as Parameters<
+          typeof router.push
+        >[0],
       );
       return;
     }

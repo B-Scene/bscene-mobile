@@ -28,7 +28,6 @@ export function BandPostingManageScreen() {
   const firstPage = query.data?.pages[0];
   const postings = query.data?.pages.flatMap((page) => page.content) ?? [];
 
-  // 수정 화면에서 돌아왔을 때 변경 내용을 반영한다.
   useFocusEffect(
     useCallback(() => {
       void queryClient.invalidateQueries({
@@ -109,13 +108,11 @@ export function BandPostingManageScreen() {
         description={
           <>
             {
-              "공고를 삭제하면 더 이상 지원을\n받을 수 없으며,\n삭제된 내용은 복구할 수 없어요"
+              "공고를 삭제하면 더 이상 지원을 받을 수 없으며,\n삭제된 내용은 복구할 수 없어요"
             }
             {deleteFailed ? (
               <Text style={styles.deleteError}>
-                {
-                  "\n모집 공고 삭제에 실패했어요. 잠시 후 다시 시도해주세요."
-                }
+                {"\n모집 공고 삭제에 실패했어요. 잠시 후 다시 시도해주세요."}
               </Text>
             ) : null}
           </>
@@ -150,13 +147,15 @@ function PostingCard({
         <View style={styles.cardTexts}>
           <View style={styles.cardTitleBlock}>
             <Text style={styles.cardTitle}>{posting.recruitmentTitle}</Text>
-            <Text style={styles.cardMeta}>
-              {`${posting.bandName} · ${posting.bandGenre} · ${posting.bandRegion}`}
-              <Text style={styles.metaDivider}>{"  |  "}</Text>
+            <View style={styles.metaRow}>
+              <Text numberOfLines={1} style={styles.cardMeta}>
+                {`${posting.bandName} · ${posting.bandGenre} · ${posting.bandRegion}`}
+              </Text>
+              <View style={styles.metaDivider} />
               <Text style={styles.postedAgo}>
                 {posting.postedAgo === 0 ? "오늘" : `${posting.postedAgo}일 전`}
               </Text>
-            </Text>
+            </View>
           </View>
           <Text style={styles.summary}>{posting.summary}</Text>
         </View>
@@ -196,33 +195,36 @@ const styles = StyleSheet.create({
   },
   list: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingHorizontal: 20,
+    paddingTop: 26,
     paddingBottom: 24,
   },
   listHeader: {
     marginBottom: 24,
   },
   separator: {
-    height: 12,
+    height: 16,
   },
   card: {
     ...shadows.card,
-    gap: 10,
-    borderRadius: 8,
+    gap: 8,
+    marginHorizontal: 2.5,
+    borderRadius: 12,
     backgroundColor: colors.white,
     paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingVertical: 18,
   },
   cardBody: {
     gap: 12,
   },
   dDayChip: {
     alignSelf: "flex-start",
+    minWidth: 51,
+    height: 22,
+    justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.secondary500,
     paddingHorizontal: 12,
-    paddingVertical: 2,
   },
   dDayText: {
     ...textStyles.caption3,
@@ -239,16 +241,25 @@ const styles = StyleSheet.create({
     ...textStyles.label1,
     color: colors.neutral900,
   },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   cardMeta: {
-    ...textStyles.caption3,
+    ...textStyles.body2,
+    flexShrink: 1,
     color: colors.neutral600,
   },
   metaDivider: {
-    color: colors.neutral300,
+    width: 1,
+    height: 20,
+    backgroundColor: colors.neutral400,
   },
   postedAgo: {
-    ...textStyles.caption2,
-    color: colors.secondary500,
+    ...textStyles.body2,
+    flexShrink: 0,
+    color: colors.secondary400,
   },
   summary: {
     ...textStyles.caption2,
@@ -260,13 +271,13 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
-    height: 30,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 6,
+    borderRadius: 5,
   },
   editButton: {
-    backgroundColor: colors.secondary0,
+    backgroundColor: "#FFF6E5",
   },
   deleteButton: {
     backgroundColor: colors.neutral300,

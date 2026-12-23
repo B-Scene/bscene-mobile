@@ -34,7 +34,7 @@ export function BandMyScreen() {
   const hasBand = Boolean(activeBand);
   const showNoBandState =
     !hasBand && !activeBandQuery.isLoading && !activeBandQuery.isError;
-  const bandName = hasBand ? (data?.bandName ?? "") : "";
+  const bandName = hasBand ? data?.bandName ?? "" : "";
   const partsLabel = (data?.parts ?? []).map(getPartLabel).join(" · ");
 
   const logout = () => {
@@ -150,10 +150,15 @@ export function BandMyScreen() {
 
             <MenuSection
               title="계정"
+              rowGap={16}
               items={[
                 {
                   label: "로그아웃",
                   onPress: () => setIsLogoutOpen(true),
+                },
+                {
+                  label: "회원 탈퇴",
+                  onPress: go("/band/my/withdraw"),
                 },
               ]}
             />
@@ -189,14 +194,15 @@ const styles = StyleSheet.create({
   profileBand: {
     backgroundColor: colors.secondary0,
     paddingHorizontal: 20,
-    paddingVertical: 24,
+    paddingTop: 24,
+    paddingBottom: 28,
   },
   stats: {
     marginTop: 16,
   },
   menuContent: {
     gap: 16,
-    paddingTop: 18,
+    paddingTop: 16,
     paddingBottom: 20,
   },
   emptyWrap: {

@@ -11,13 +11,9 @@ export interface LiveApiResponse<T> {
 export interface LiveNowItem {
   liveId: number;
 
-  bandProfileImageUrl?:
-    | string
-    | null;
+  bandProfileImageUrl?: string | null;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
   bandName: string;
   title: string;
@@ -32,13 +28,9 @@ export interface LiveNowItem {
 export interface ScheduledLiveItem {
   liveId: number;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
-  bandProfileImageUrl?:
-    | string
-    | null;
+  bandProfileImageUrl?: string | null;
 
   bandName: string;
   title: string;
@@ -59,9 +51,7 @@ export interface LiveReplayItem {
 
   replayId?: number;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
   title: string;
   bandName: string;
@@ -80,35 +70,23 @@ export interface LiveHomeResponse {
 
   scheduled: ScheduledLiveItem[];
 
-  myNickname?:
-    | string
-    | null;
+  myNickname?: string | null;
 
-  myProfileImageUrl?:
-    | string
-    | null;
+  myProfileImageUrl?: string | null;
 }
 
 export interface ToggleLiveAlarmResponse {
   alarmSet: boolean;
 }
 
-export type LiveNowListFilter =
-  | "following"
-  | "all";
+export type LiveNowListFilter = "following" | "all";
 
-export type ReplayListFilter =
-  | "following"
-  | "all";
+export type ReplayListFilter = "following" | "all";
 
-export type ReplaySort =
-  | "LATEST"
-  | "POPULAR";
+export type ReplaySort = "LATEST" | "POPULAR";
 
 export interface LivePageInfo {
-  nextCursor:
-    | number
-    | null;
+  nextCursor: number | null;
 
   hasNext: boolean;
 }
@@ -133,29 +111,17 @@ export interface ReplayPlaybackResponse {
 
   bandName: string;
 
-  bandProfileImageUrl?:
-    | string
-    | null;
+  bandProfileImageUrl?: string | null;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
-  thumbnailUrl?:
-    | string
-    | null;
+  thumbnailUrl?: string | null;
 
-  liveThumbnailUrl?:
-    | string
-    | null;
+  liveThumbnailUrl?: string | null;
 
-  liveThumbnailImageUrl?:
-    | string
-    | null;
+  liveThumbnailImageUrl?: string | null;
 
-  imageUrl?:
-    | string
-    | null;
+  imageUrl?: string | null;
 
   viewCount: number;
 
@@ -166,21 +132,14 @@ export interface ReplayPlaybackResponse {
   playbackUrl: string;
 }
 
-export type PlaybackRole =
-  | "BROADCASTER"
-  | "LISTENER"
-  | "CO_HOST";
+export type PlaybackRole = "BROADCASTER" | "LISTENER" | "CO_HOST";
 
-export type PlaybackProtocol =
-  | "WHIP"
-  | "WHEP"
-  | "HLS";
+export type PlaybackProtocol = "WHIP" | "WHEP" | "HLS";
 
 export interface LivePlayback {
   role: PlaybackRole;
 
-  protocol:
-    PlaybackProtocol;
+  protocol: PlaybackProtocol;
 
   playbackUrl: string;
 }
@@ -193,9 +152,7 @@ export interface LiveCoPublisher {
 export interface LiveCoHostRequester {
   userId: number;
 
-  nickname:
-    | string
-    | null;
+  nickname: string | null;
 }
 
 export interface EnterLiveResponse {
@@ -208,72 +165,46 @@ export interface EnterLiveResponse {
   viewerCount?: number;
   viewCount?: number;
 
-  bandProfileImageUrl:
-    | string
-    | null;
+  bandProfileImageUrl: string | null;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
   bandName: string;
   title: string;
 
-  description:
-    | string
-    | null;
+  description: string | null;
 
-  // 청취자는 믹서 출력(HLS)이 준비되기 전(isLive=false)에 입장하면 서버가 null 을 준다.
   playback: LivePlayback | null;
 
-  monitorPlaybackUrl?:
-    | string
-    | null;
+  monitorPlaybackUrl?: string | null;
 
-  monitorPlaybackProtocol?:
-    | PlaybackProtocol
-    | null;
+  monitorPlaybackProtocol?: PlaybackProtocol | null;
 
-  myNickname?:
-    | string
-    | null;
+  myNickname?: string | null;
 
-  myProfileImageUrl?:
-    | string
-    | null;
+  myProfileImageUrl?: string | null;
 
   isCoHost?: boolean;
 
   isBroadcaster?: boolean;
 
-  coPublishers?:
-    LiveCoPublisher[];
+  coPublishers?: LiveCoPublisher[];
 
-  coPublisher?:
-    | LiveCoPublisher[]
-    | null;
+  coPublisher?: LiveCoPublisher[] | null;
 }
 
 export interface CreateLiveRequest {
   title: string;
 
-  description?:
-    | string
-    | null;
+  description?: string | null;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
-  scheduledAt?:
-    | string
-    | null;
+  scheduledAt?: string | null;
 
   coHost?: number[];
 
-  cohosts?:
-    | number[]
-    | null;
+  cohosts?: number[] | null;
 }
 
 export interface CreateLiveResponse {
@@ -302,16 +233,13 @@ export interface LiveReservationCoHostCandidate {
 
   bandMemberProfileId: number;
 
-  bandMemberProfileImageUrl:
-    | string
-    | null;
+  bandMemberProfileImageUrl: string | null;
 
   nickname: string;
 
   part: string;
 
-  status:
-    LiveReservationCoHostStatus;
+  status: LiveReservationCoHostStatus;
 
   userId?: number;
 }
@@ -321,55 +249,35 @@ export interface LiveReservationResponse {
 
   title: string;
 
-  description:
-    | string
-    | null;
+  description: string | null;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
-  thumbnailUrl?:
-    | string
-    | null;
+  thumbnailUrl?: string | null;
 
-  liveThumbnailUrl?:
-    | string
-    | null;
+  liveThumbnailUrl?: string | null;
 
-  liveThumbnailImageUrl?:
-    | string
-    | null;
+  liveThumbnailImageUrl?: string | null;
 
-  imageUrl?:
-    | string
-    | null;
+  imageUrl?: string | null;
 
   scheduledAt: string;
 
-  cohostCandidates?:
-    LiveReservationCoHostCandidate[];
+  cohostCandidates?: LiveReservationCoHostCandidate[];
 
-  coHostCandidates?:
-    LiveReservationCoHostCandidate[];
+  coHostCandidates?: LiveReservationCoHostCandidate[];
 }
 
 export interface UpdateLiveReservationRequest {
   title: string;
 
-  description?:
-    | string
-    | null;
+  description?: string | null;
 
-  thumbnailImageUrl?:
-    | string
-    | null;
+  thumbnailImageUrl?: string | null;
 
   scheduledAt: string;
 
-  coHost?:
-    | number[]
-    | null;
+  coHost?: number[] | null;
 }
 
 export interface UpdateLiveReservationResponse {
@@ -420,23 +328,17 @@ export interface LiveChatMessage {
 
   senderName: string;
 
-  senderProfileImageUrl:
-    | string
-    | null;
+  senderProfileImageUrl: string | null;
 
   content: string;
 
   sentAt: string;
 }
 
-// 화면에서만 쓰는 채팅 항목. 내가 보낸 메시지는 서버 확인 전까지 pending 으로 보여 준다.
-export interface LiveChatLocalMessage
-  extends LiveChatMessage {
+export interface LiveChatLocalMessage extends LiveChatMessage {
   clientMsgId?: string;
 
-  sendStatus?:
-    | "pending"
-    | "failed";
+  sendStatus?: "pending" | "failed";
 }
 
 export type LiveChatServerFrame =
@@ -445,17 +347,13 @@ export type LiveChatServerFrame =
 
       data: LiveChatMessage;
 
-      clientMsgId:
-        | string
-        | null;
+      clientMsgId: string | null;
     }
   | {
       type: "system.event";
 
       data: {
-        event:
-          | "connected"
-          | "live-ended";
+        event: "connected" | "live-ended";
       };
 
       clientMsgId: null;
@@ -463,10 +361,7 @@ export type LiveChatServerFrame =
   | {
       type: "pong";
 
-      data: Record<
-        string,
-        never
-      >;
+      data: Record<string, never>;
 
       clientMsgId: null;
     }
@@ -478,7 +373,5 @@ export type LiveChatServerFrame =
         message: string;
       };
 
-      clientMsgId:
-        | string
-        | null;
+      clientMsgId: string | null;
     };

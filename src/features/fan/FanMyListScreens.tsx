@@ -11,11 +11,11 @@ import {
 } from "react-native";
 
 import { MyHeader } from "@/features/my/MyHeader";
+import { useUnfollowExploreBand } from "@/hooks/api/fan/useFanExplore";
 import {
   useDeletePerformanceAlarm,
   useSetPerformanceAlarm,
 } from "@/hooks/api/fan/useFanHome";
-import { useUnfollowExploreBand } from "@/hooks/api/fan/useFanExplore";
 import { useFollowedBandsQuery } from "@/hooks/api/user/useFollowedBands";
 import { useInterestedPerformancesQuery } from "@/hooks/api/user/useInterestedPerformances";
 import { usePerformanceHistoryQuery } from "@/hooks/api/user/usePerformanceHistory";
@@ -138,7 +138,7 @@ export function FollowedBandsScreen() {
       <ConfirmModal
         open={unfollowTarget !== null}
         title="팔로우를 취소할까요?"
-        description={"이 밴드의 소식이\n홈피드에서 사라져요"}
+        description="이 밴드의 소식을 더 이상 받을 수 없어요"
         onCancel={() => setUnfollowTarget(null)}
         onConfirm={() => void confirmUnfollow()}
       />
@@ -183,7 +183,7 @@ function FollowedBandRow({
       style={styles.bandRow}
       onPress={() => router.push(`/fan/bands/${bandId}` as Href)}
     >
-      <ProfileImage imageUrl={imageUrl} size={35} variant="band" />
+      <ProfileImage imageUrl={imageUrl} size={42} variant="band" />
 
       <View style={styles.bandText}>
         <Text numberOfLines={1} style={styles.bandName}>
@@ -573,13 +573,13 @@ const styles = StyleSheet.create({
   countText: {
     ...textStyles.caption3,
     color: colors.neutral700,
-    marginTop: 16,
+    marginTop: 26,
     paddingHorizontal: 20,
   },
   bandList: {
     flexGrow: 1,
-    gap: 20,
-    paddingHorizontal: 32,
+    gap: 12,
+    paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 24,
   },
@@ -587,6 +587,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    boxShadow: "0px 0px 4px 0px rgba(0, 0, 0, 0.1)",
   },
   bandText: {
     flex: 1,
@@ -594,18 +599,20 @@ const styles = StyleSheet.create({
   },
   bandName: {
     ...textStyles.caption3,
-    color: "#000000",
+    color: colors.neutral900,
   },
   bandMeta: {
     ...textStyles.caption2,
     color: colors.neutral600,
   },
   followingButton: {
+    width: 65,
+    height: 30,
     flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 8,
     backgroundColor: colors.primary50,
-    paddingHorizontal: 15,
-    paddingVertical: 4,
   },
   followingText: {
     ...textStyles.caption3,
@@ -617,7 +624,7 @@ const styles = StyleSheet.create({
   performanceList: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 26,
     paddingBottom: 24,
   },
   performanceHeader: {
@@ -634,7 +641,6 @@ const styles = StyleSheet.create({
   noticeText: {
     ...textStyles.caption2,
     color: colors.neutral600,
-    lineHeight: 20,
     textAlign: "center",
   },
   summaryCard: {
@@ -642,10 +648,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    padding: 12,
   },
   summaryLabel: {
     ...textStyles.caption3,
@@ -661,9 +666,10 @@ const styles = StyleSheet.create({
   },
   filters: {
     flexDirection: "row",
+    marginTop: 4,
     borderRadius: 6,
-    backgroundColor: colors.primary0,
-    padding: 4,
+    backgroundColor: "rgba(163, 163, 163, 0.12)",
+    padding: 2,
   },
   filter: {
     flex: 1,
@@ -742,6 +748,7 @@ const styles = StyleSheet.create({
   },
   performanceDate: {
     ...textStyles.body5,
+    fontSize: 11,
     color: colors.neutral500,
   },
   action: {
