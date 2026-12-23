@@ -13,6 +13,7 @@ import {
     inviteBandMember,
     rejectBandInvite,
     removeBandMember,
+    transferBandOwnership,
     searchBandMemberCandidates,
     updateBandMemberProfile,
     updateBandProfile,
@@ -372,6 +373,37 @@ export const useRemoveBandMember =
         queryClient.invalidateQueries({
           queryKey:
             myProfilesKeys.all,
+        });
+      },
+    });
+  };
+export const useTransferBandOwnership =
+  (
+    bandId:
+      | number
+      | null,
+  ) => {
+    const queryClient =
+      useQueryClient();
+
+    return useMutation({
+      mutationFn: (
+        newOwnerUserId: number,
+      ) =>
+        transferBandOwnership(
+          bandId ?? 0,
+          newOwnerUserId,
+        ),
+
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey:
+            bandManagementKeys.members(
+              bandId ?? 0,
+            ),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["bandMyPage"],
         });
       },
     });

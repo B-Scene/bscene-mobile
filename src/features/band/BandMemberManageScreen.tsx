@@ -1,25 +1,55 @@
 import { router, type Href } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { BandMemberItem } from "@/api/band/bandManagement";
 import { BandBanner } from "@/features/my/BandBanner";
 import { MyHeader } from "@/features/my/MyHeader";
 import { useBandQuery } from "@/hooks/api/band/useBand";
-import { useBandMembersQuery, useRemoveBandMember } from "@/hooks/api/band/useBandManagement";
+import {
+  useBandMembersQuery,
+  useRemoveBandMember,
+  useTransferBandOwnership,
+} from "@/hooks/api/band/useBandManagement";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
+import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
-import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { BandProfileCard } from "@/shared/components/band/BandProfileCard";
+import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { Toast } from "@/shared/components/Toast";
 import { getPartLabel } from "@/shared/constants/bandLabels";
-import { colors, textStyles } from "@/shared/constants/theme";
+import { colors, shadows, textStyles } from "@/shared/constants/theme";
+import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
+
+type MemberRole = "OWNER" | "MEMBER" | "SESSION";
+
+const ROLE_LABEL: Record<MemberRole, string> = {
+  OWNER: "운영자",
+  MEMBER: "멤버",
+  SESSION: "세션",
+};
+
+const ROLE_OPTIONS: MemberRole[] = ["OWNER", "MEMBER", "SESSION"];
+
+const getMemberRole = (member: BandMemberItem): MemberRole =>
+  member.owner
+    ? "OWNER"
+    : member.memberType === "SESSION"
+    ? "SESSION"
+    : "MEMBER";
 
 const getRoleLabel = (member: BandMemberItem) => {
   const typeLabel = member.memberType === "SESSION" ? "세션" : "멤버";
 
-  return member.part ? `${typeLabel} · ${getPartLabel(member.part)}` : typeLabel;
+  return member.part
+    ? `${typeLabel} · ${getPartLabel(member.part)}`
+    : typeLabel;
 };
+
+const getMemberName = (member: BandMemberItem) =>
+  member.profileNickname ?? "닉네임 없음";
 
 export function BandMemberManageScreen() {
   const activeBand = useActiveBandId();
@@ -27,22 +57,80 @@ export function BandMemberManageScreen() {
   const bandQuery = useBandQuery(bandId);
   const membersQuery = useBandMembersQuery(bandId);
   const removeMutation = useRemoveBandMember(bandId);
-  const [removeTargetId, setRemoveTargetId] = useState<number | null>(null);
+  const transferMutation = useTransferBandOwnership(bandId);
+  const [roleTarget, setRoleTarget] = useState<BandMemberItem | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<BandMemberItem | null>(null);
+  const [transferTarget, setTransferTarget] = useState<BandMemberItem | null>(
+    null,
+  );
+  const [toast, setToast] = useState<{
+    message: string;
+    tone: "success" | "error";
+  } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   const members = membersQuery.data ?? [];
   const activeMembers = members.filter((member) => member.status !== "INVITED");
-  const invitedMembers = members.filter((member) => member.status === "INVITED");
+  const invitedMembers = members.filter(
+    (member) => member.status === "INVITED",
+  );
   const myProfileId = activeBand.activeBand?.bandMemberProfileId;
-  const viewerIsOwner =
-    members.find((member) => member.bandMemberProfileId === myProfileId)?.owner ?? false;
+  const viewer = members.find(
+    (member) => member.bandMemberProfileId === myProfileId,
+  );
+  const viewerIsOwner = viewer?.owner ?? false;
+  const viewerCanManage = viewerIsOwner || viewer?.memberType === "MEMBER";
+  const bandName = bandQuery.data?.name ?? "";
 
   const confirmRemove = async () => {
-    if (removeTargetId === null) return;
+    if (!removeTarget) return;
 
-    const userId = removeTargetId;
+    const target = removeTarget;
 
-    setRemoveTargetId(null);
-    await removeMutation.mutateAsync(userId);
+    setRemoveTarget(null);
+
+    try {
+      await removeMutation.mutateAsync(target.userId);
+      setToast({
+        message: `${getMemberName(target)}님을 내보냈어요`,
+        tone: "success",
+      });
+    } catch (error) {
+      setToast({
+        message: getApiErrorMessage(error, "요청을 처리하지 못했어요"),
+        tone: "error",
+      });
+    }
+  };
+
+  const confirmTransfer = async () => {
+    if (!transferTarget) return;
+
+    const target = transferTarget;
+
+    setTransferTarget(null);
+
+    try {
+      await transferMutation.mutateAsync(target.userId);
+      setToast({
+        message: `${getMemberName(target)}님의 역할이 운영자로 변경됐어요`,
+        tone: "success",
+      });
+    } catch (error) {
+      setToast({
+        message: getApiErrorMessage(error, "요청을 처리하지 못했어요"),
+        tone: "error",
+      });
+    }
+  };
+
+  const selectRole = (role: MemberRole) => {
+    if (!roleTarget || role === getMemberRole(roleTarget)) return;
+
+    if (role === "OWNER") {
+      setTransferTarget(roleTarget);
+      setRoleTarget(null);
+    }
   };
 
   if (activeBand.isLoading || membersQuery.isLoading) {
@@ -70,17 +158,19 @@ export function BandMemberManageScreen() {
       <View style={styles.content}>
         <View style={styles.activeSection}>
           <BandBanner
-            bandName={bandQuery.data?.name ?? ""}
-            description={`현재 선택된 밴드 · 멤버 ${bandQuery.data?.memberCount ?? 0}명`}
+            bandName={bandName}
+            description={`현재 선택된 밴드 · 멤버 ${
+              bandQuery.data?.memberCount ?? 0
+            }명`}
             profileImageUrl={bandQuery.data?.profileImageUrl}
             action={
-              viewerIsOwner ? (
+              viewerCanManage ? (
                 <Pressable
                   accessibilityRole="button"
                   style={styles.inviteButton}
                   onPress={() => router.push("/band/my/members/invite" as Href)}
                 >
-                  <Text style={styles.inviteText}>멤버 초대</Text>
+                  <Text style={styles.inviteText}>밴드 초대</Text>
                 </Pressable>
               ) : undefined
             }
@@ -89,22 +179,23 @@ export function BandMemberManageScreen() {
           <View style={styles.activeList}>
             {activeMembers.map((member) => {
               const isSelf = member.bandMemberProfileId === myProfileId;
+              const role = getMemberRole(member);
 
               return (
                 <BandProfileCard
                   key={member.id}
-                  name={`${member.profileNickname ?? "닉네임 없음"}${isSelf ? " (나)" : ""}`}
+                  name={`${getMemberName(member)}${isSelf ? " (나)" : ""}`}
                   meta={getRoleLabel(member)}
                   action={
-                    member.owner
-                      ? { type: "owner", label: "운영자" }
+                    role === "OWNER"
+                      ? { type: "owner", label: ROLE_LABEL.OWNER }
                       : viewerIsOwner
                       ? {
-                          type: "action",
-                          label: "내보내기",
-                          onPress: () => setRemoveTargetId(member.userId),
+                          type: "role",
+                          label: ROLE_LABEL[role],
+                          onPress: () => setRoleTarget(member),
                         }
-                      : undefined
+                      : { type: "disabled", label: ROLE_LABEL[role] }
                   }
                 />
               );
@@ -126,7 +217,7 @@ export function BandMemberManageScreen() {
                     name={member.profileNickname ?? "초대 사용자"}
                     meta="초대 발송됨"
                     action={
-                      viewerIsOwner
+                      viewerCanManage
                         ? {
                             type: "action",
                             label: "취소",
@@ -142,14 +233,95 @@ export function BandMemberManageScreen() {
         ) : null}
       </View>
 
+      <BottomSheetModal
+        open={roleTarget !== null}
+        onClose={() => setRoleTarget(null)}
+      >
+        <View style={styles.sheet}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.sheetTitle}>
+            {roleTarget ? `${getMemberName(roleTarget)} 님의 역할` : ""}
+          </Text>
+
+          <View style={styles.roleList}>
+            {ROLE_OPTIONS.map((role) => {
+              const currentRole = roleTarget ? getMemberRole(roleTarget) : null;
+              const selected = role === currentRole;
+              const enabled =
+                role === "OWNER" && roleTarget?.memberType === "MEMBER";
+
+              return (
+                <Pressable
+                  key={role}
+                  accessibilityRole="radio"
+                  accessibilityState={{
+                    selected,
+                    disabled: !enabled && !selected,
+                  }}
+                  disabled={!enabled || selected}
+                  style={[
+                    styles.roleOption,
+                    selected && styles.roleOptionSelected,
+                    !enabled && !selected && styles.roleOptionDisabled,
+                  ]}
+                  onPress={() => selectRole(role)}
+                >
+                  <Text style={styles.roleLabel}>{ROLE_LABEL[role]}</Text>
+                  <AppIcon
+                    name={selected ? "checkCircleBand" : "checkEmpty"}
+                    size={24}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={styles.sheetDivider} />
+
+          <Pressable
+            accessibilityRole="button"
+            style={styles.removeRow}
+            onPress={() => {
+              setRemoveTarget(roleTarget);
+              setRoleTarget(null);
+            }}
+          >
+            <Text style={styles.removeText}>밴드에서 내보내기</Text>
+          </Pressable>
+        </View>
+      </BottomSheetModal>
+
       <ConfirmModal
-        open={removeTargetId !== null}
+        open={removeTarget !== null}
         tone="orange"
-        title="해당 멤버를 내보낼까요?"
-        description="내보낸 멤버는 밴드에서 제거됩니다."
-        confirmLabel="내보내기"
-        onCancel={() => setRemoveTargetId(null)}
+        title={
+          removeTarget ? `${getMemberName(removeTarget)}님을 내보낼까요?` : ""
+        }
+        description={`${
+          bandName || "밴드"
+        }에서 나가게 되며,\n다시 참여하려면 새로 초대해야 해요.`}
+        onCancel={() => setRemoveTarget(null)}
         onConfirm={() => void confirmRemove()}
+      />
+
+      <ConfirmModal
+        open={transferTarget !== null}
+        tone="orange"
+        title={
+          transferTarget
+            ? `${getMemberName(transferTarget)}님을 운영자로 바꿀까요?`
+            : ""
+        }
+        description={"운영자 권한이 넘어가며,\n나는 멤버로 변경돼요."}
+        onCancel={() => setTransferTarget(null)}
+        onConfirm={() => void confirmTransfer()}
+      />
+
+      <Toast
+        open={toast !== null}
+        message={toast?.message ?? null}
+        tone={toast?.tone}
+        onClose={closeToast}
       />
     </Screen>
   );
@@ -167,21 +339,22 @@ const styles = StyleSheet.create({
   },
   activeSection: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 26,
   },
   inviteButton: {
+    height: 32,
     flexShrink: 0,
+    justifyContent: "center",
     borderRadius: 8,
-    backgroundColor: colors.secondary400,
+    backgroundColor: colors.secondary500,
     paddingHorizontal: 15,
-    paddingVertical: 4,
   },
   inviteText: {
     ...textStyles.caption3,
     color: colors.white,
   },
   activeList: {
-    gap: 14,
+    gap: 12,
     marginTop: 24,
   },
   sectionBand: {
@@ -194,10 +367,75 @@ const styles = StyleSheet.create({
   pendingTitle: {
     ...textStyles.body1,
     color: colors.neutral700,
-    paddingHorizontal: 23,
+    paddingHorizontal: 20,
   },
   pendingList: {
-    gap: 14,
+    gap: 12,
     paddingHorizontal: 20,
+  },
+  sheet: {
+    alignItems: "center",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
+    paddingTop: 8,
+    paddingBottom: 48,
+    paddingHorizontal: 15,
+  },
+  sheetHandle: {
+    width: 44,
+    height: 4,
+    borderRadius: 4,
+    backgroundColor: colors.neutral300,
+  },
+  sheetTitle: {
+    ...textStyles.label1,
+    marginTop: 20,
+    color: colors.neutral900,
+    textAlign: "center",
+  },
+  roleList: {
+    alignSelf: "stretch",
+    gap: 12,
+    marginTop: 16,
+    paddingHorizontal: 16,
+  },
+  roleOption: {
+    ...shadows.card,
+    height: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: "transparent",
+    borderRadius: 12,
+    backgroundColor: colors.white,
+    paddingLeft: 16,
+    paddingRight: 15,
+  },
+  roleOptionSelected: {
+    borderColor: colors.secondary500,
+  },
+  roleOptionDisabled: {
+    opacity: 0.4,
+  },
+  roleLabel: {
+    ...textStyles.body1,
+    color: colors.neutral900,
+  },
+  sheetDivider: {
+    alignSelf: "stretch",
+    height: 1,
+    marginTop: 24,
+    backgroundColor: colors.neutral300,
+  },
+  removeRow: {
+    alignSelf: "stretch",
+    marginTop: 24,
+    paddingHorizontal: 16,
+  },
+  removeText: {
+    ...textStyles.body1,
+    color: "#D92D20",
   },
 });

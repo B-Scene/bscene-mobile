@@ -1,4 +1,3 @@
-// 웹 utils/bandLabels.ts 와 동일한 라벨
 export const BAND_REGION_LABELS: Record<string, string> = {
   SEOUL: "서울",
   GYEONGGI: "경기",

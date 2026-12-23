@@ -123,7 +123,7 @@ export function BandSessionRecruitmentFormScreen() {
   if (myPageQuery.isLoading || (isEditMode && editInfoQuery.isLoading)) {
     return (
       <Screen contentStyle={styles.container}>
-        <AppHeader title={isEditMode ? "모집 공고 수정" : "모집 공고 등록"} />
+        <AppHeader title={isEditMode ? "세션 모집 공고 수정" : "세션 모집 공고 등록"} />
         <AppState loading title="모집 공고 정보를 준비하는 중이에요" />
       </Screen>
     );
@@ -132,7 +132,7 @@ export function BandSessionRecruitmentFormScreen() {
   if (!myPageQuery.data?.isBandMember) {
     return (
       <Screen contentStyle={styles.container}>
-        <AppHeader title={isEditMode ? "모집 공고 수정" : "모집 공고 등록"} />
+        <AppHeader title={isEditMode ? "세션 모집 공고 수정" : "세션 모집 공고 등록"} />
         <AppState
           title="등록된 밴드를 찾지 못했어요"
           description="밴드 프로필을 먼저 확인해 주세요."
@@ -144,7 +144,7 @@ export function BandSessionRecruitmentFormScreen() {
   if (isEditMode && (editInfoQuery.isError || !editInfoQuery.data)) {
     return (
       <Screen contentStyle={styles.container}>
-        <AppHeader title="모집 공고 수정" />
+        <AppHeader title="세션 모집 공고 수정" />
         <AppState
           title="모집 공고를 불러오지 못했어요"
           description="삭제되었거나 네트워크 연결이 불안정할 수 있어요."
@@ -534,7 +534,7 @@ function RecruitmentForm({
                     ? "수정 중"
                     : "등록 중"
                   : isEditMode
-                    ? "수정하기"
+                    ? "모집 공고 저장"
                     : "모집 공고 등록"
               }
               onPress={() => void submit()}

@@ -11,7 +11,6 @@ const useRefreshModeQueries = () => {
   const queryClient = useQueryClient();
 
   return async () => {
-    // ProtectedModeRoute가 이 값으로 이동을 판단하므로 화면 이동 전에 갱신을 끝낸다.
     await queryClient.invalidateQueries({
       queryKey: onboardingStatusKeys.all,
     });

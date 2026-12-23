@@ -9,7 +9,6 @@ const BAR_WIDTH = 3;
 
 type WaveTone = "band" | "fan";
 
-// Figma F_Audio 막대 그라데이션 (위 → 아래)
 const WAVE_STOPS: Record<WaveTone, readonly (readonly [number, string])[]> = {
   band: [
     [0.0645, "#FFF8E9"],
@@ -72,7 +71,6 @@ function WaveBar({
     return () => animation.stop();
   }, [delay, duration, isActive, progress]);
 
-  // 웹 live-audio-wave-pulse 키프레임과 동일한 값
   const scaleY = isActive
     ? progress.interpolate({
         inputRange: [0, 0.38, 0.68, 1],

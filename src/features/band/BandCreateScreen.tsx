@@ -49,7 +49,6 @@ export function BandCreateScreen() {
   const createMemberProfile = useCreateBandMemberProfile();
   const createBand = useCreateBand();
   const image = useProfileImageSelection();
-  // 밴드 생성만 실패했을 때 재시도하면서 멤버 프로필이 중복 생성되지 않게 한다.
   const ownerProfileRef = useRef<{
     nickname: string;
     part: BandMemberPart;

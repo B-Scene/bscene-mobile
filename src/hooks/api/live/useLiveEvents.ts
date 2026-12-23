@@ -1,15 +1,8 @@
-import {
-    useEffect,
-    useRef,
-} from "react";
+import { useEffect, useRef } from "react";
 
-import {
-    subscribeLiveEvents,
-    type LiveEventHandlers,
-} from "@/api/live/live";
+import { subscribeLiveEvents, type LiveEventHandlers } from "@/api/live/live";
 
-const RECONNECT_DELAY =
-  3000;
+const RECONNECT_DELAY = 3000;
 
 export function useLiveEvents({
   liveId,
@@ -19,19 +12,16 @@ export function useLiveEvents({
   onCoHostUpgradeRequested,
   onCoHostUpgradeAccepted,
 }: LiveEventHandlers & {
-  liveId:
-    | number
-    | null;
+  liveId: number | null;
 
   enabled: boolean;
 }) {
-  const handlersRef =
-    useRef<LiveEventHandlers>({
-      onViewerCount,
-      onCoPublishersChanged,
-      onCoHostUpgradeRequested,
-      onCoHostUpgradeAccepted,
-    });
+  const handlersRef = useRef<LiveEventHandlers>({
+    onViewerCount,
+    onCoPublishersChanged,
+    onCoHostUpgradeRequested,
+    onCoHostUpgradeAccepted,
+  });
 
   useEffect(() => {
     handlersRef.current = {
@@ -48,70 +38,43 @@ export function useLiveEvents({
   ]);
 
   useEffect(() => {
-    if (
-      !enabled ||
-      !liveId
-    ) {
+    if (!enabled || !liveId) {
       return;
     }
 
-    const controller =
-      new AbortController();
+    const controller = new AbortController();
 
-    let reconnectTimer:
-      | ReturnType<
-          typeof setTimeout
-        >
-      | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const connect =
-      async () => {
-        try {
-          await subscribeLiveEvents({
-            liveId,
+    const connect = async () => {
+      try {
+        await subscribeLiveEvents({
+          liveId,
 
-            signal:
-              controller.signal,
+          signal: controller.signal,
 
-            handlers: {
-              onViewerCount: (
-                viewerCount,
-              ) =>
-                handlersRef.current.onViewerCount(
-                  viewerCount,
-                ),
+          handlers: {
+            onViewerCount: (viewerCount) =>
+              handlersRef.current.onViewerCount(viewerCount),
 
-              onCoPublishersChanged: (
-                publishers,
-              ) =>
-                handlersRef.current.onCoPublishersChanged(
-                  publishers,
-                ),
+            onCoPublishersChanged: (publishers) =>
+              handlersRef.current.onCoPublishersChanged(publishers),
 
-              onCoHostUpgradeRequested: (
-                requester,
-              ) =>
-                handlersRef.current.onCoHostUpgradeRequested(
-                  requester,
-                ),
+            onCoHostUpgradeRequested: (requester) =>
+              handlersRef.current.onCoHostUpgradeRequested(requester),
 
-              onCoHostUpgradeAccepted: () =>
-                handlersRef.current.onCoHostUpgradeAccepted(),
-            },
-          });
-        } catch {
-          // 스트림이 끊기면 아래에서 다시 연결한다.
-        }
+            onCoHostUpgradeAccepted: () =>
+              handlersRef.current.onCoHostUpgradeAccepted(),
+          },
+        });
+      } catch {}
 
-        if (
-          !controller.signal.aborted
-        ) {
-          reconnectTimer =
-            setTimeout(() => {
-              void connect();
-            }, RECONNECT_DELAY);
-        }
-      };
+      if (!controller.signal.aborted) {
+        reconnectTimer = setTimeout(() => {
+          void connect();
+        }, RECONNECT_DELAY);
+      }
+    };
 
     void connect();
 
@@ -119,13 +82,8 @@ export function useLiveEvents({
       controller.abort();
 
       if (reconnectTimer) {
-        clearTimeout(
-          reconnectTimer,
-        );
+        clearTimeout(reconnectTimer);
       }
     };
-  }, [
-    enabled,
-    liveId,
-  ]);
+  }, [enabled, liveId]);
 }

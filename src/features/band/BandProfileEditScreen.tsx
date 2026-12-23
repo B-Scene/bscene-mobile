@@ -5,8 +5,8 @@ import { StyleSheet, Text, View } from "react-native";
 
 import type { BandMemberPart } from "@/api/band/bandManagement";
 import { uploadMediaAsset } from "@/api/media/media";
-import { BandBanner } from "@/features/my/BandBanner";
 import { BandSelectField } from "@/features/band/BandFormParts";
+import { BandBanner } from "@/features/my/BandBanner";
 import {
   ChipGroup,
   ProfileImagePicker,
@@ -36,7 +36,6 @@ import {
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 
-// 이미지 업로드 실패는 밴드 정보 저장 실패와 구분
 class ImageUploadError extends Error {}
 
 const isForbiddenError = (error: unknown) =>
@@ -136,7 +135,6 @@ function BandProfileEditForm({
   );
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  // 부분 저장 후 재시도 시 이미 저장된 쪽은 다시 보내지 않도록 기준값 유지
   const [savedBand, setSavedBand] = useState({
     name: band.name,
     genre: band.genre,
@@ -153,8 +151,7 @@ function BandProfileEditForm({
   const isSubmitting =
     isUploading || updateBand.isPending || updateMember.isPending;
   const displayedImage =
-    image.selectedImage?.uri ??
-    (image.isDeleted ? null : band.profileImageUrl);
+    image.selectedImage?.uri ?? (image.isDeleted ? null : band.profileImageUrl);
   const partOptions =
     part === "ETC"
       ? [...PART_OPTIONS, { value: part, label: BAND_PART_LABELS.ETC }]
@@ -163,8 +160,8 @@ function BandProfileEditForm({
   const imageKey = image.selectedImage
     ? image.selectedImage.uri
     : image.isDeleted
-      ? DELETED_IMAGE
-      : null;
+    ? DELETED_IMAGE
+    : null;
   const isImageChanged = imageKey !== null && imageKey !== savedImageKey;
   const isBandChanged =
     isImageChanged ||
@@ -180,7 +177,6 @@ function BandProfileEditForm({
         part !== savedMember.part),
   );
 
-  // 밴드 정보(오너 권한) 저장: 이미지 업로드 포함
   const saveBand = async () => {
     let uploadedUrl: string | undefined;
 
@@ -213,15 +209,14 @@ function BandProfileEditForm({
       ...(image.isDeleted && isImageChanged
         ? { deleteProfileImage: true }
         : uploadedUrl
-          ? { profileImageUrl: uploadedUrl }
-          : {}),
+        ? { profileImageUrl: uploadedUrl }
+        : {}),
     });
 
     setSavedBand(nextBand);
     setSavedImageKey(imageKey);
   };
 
-  // 내 활동 프로필(활동명/파트) 저장
   const saveMember = async () => {
     if (!part) return;
 
@@ -241,7 +236,6 @@ function BandProfileEditForm({
       return;
     }
 
-    // 한쪽 실패가 다른 쪽 저장을 막지 않도록 독립 실행
     const [bandResult, memberResult] = await Promise.allSettled([
       isBandChanged ? saveBand() : Promise.resolve(),
       isMemberChanged ? saveMember() : Promise.resolve(),
@@ -266,10 +260,10 @@ function BandProfileEditForm({
         isMemberChanged
           ? `내 활동 프로필은 저장했지만 밴드 정보는 저장하지 못했어요. ${reason}`
           : isForbiddenError(bandResult.reason)
-            ? "밴드 정보를 수정할 권한이 없어요. 밴드 정보 수정 권한을 확인해 주세요."
-            : bandResult.reason instanceof ImageUploadError
-              ? reason
-              : "저장에 실패했어요. 다시 시도해주세요",
+          ? "밴드 정보를 수정할 권한이 없어요. 밴드 정보 수정 권한을 확인해 주세요."
+          : bandResult.reason instanceof ImageUploadError
+          ? reason
+          : "저장에 실패했어요. 다시 시도해주세요",
       );
       return;
     }

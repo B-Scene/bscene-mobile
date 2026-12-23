@@ -33,10 +33,7 @@ function useFirstEntryGuide(
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (
-      !ready ||
-      (preview ? dismissed : seenInSession.has(key))
-    ) return;
+    if (!ready || (preview ? dismissed : seenInSession.has(key))) return;
 
     let active = true;
     const read = async () => {
@@ -45,9 +42,10 @@ function useFirstEntryGuide(
         return;
       }
 
-      const seen = Platform.OS === "web"
-        ? window.localStorage.getItem(key)
-        : await SecureStore.getItemAsync(key);
+      const seen =
+        Platform.OS === "web"
+          ? window.localStorage.getItem(key)
+          : await SecureStore.getItemAsync(key);
 
       if (active && !seen && !seenInSession.has(key)) setOpen(true);
     };
@@ -72,9 +70,7 @@ function useFirstEntryGuide(
     if (Platform.OS === "web") {
       try {
         window.localStorage.setItem(key, "1");
-      } catch {
-        // The in-memory marker still prevents the guide from reopening this session.
-      }
+      } catch {}
       return;
     }
 
@@ -89,7 +85,11 @@ export function useLiveRoomGuide(
   preview = false,
   tone: "fan" | "band" = "fan",
 ) {
-  return useFirstEntryGuide(tone === "band" ? "band-room" : "room", ready, preview);
+  return useFirstEntryGuide(
+    tone === "band" ? "band-room" : "room",
+    ready,
+    preview,
+  );
 }
 
 export function useLiveReplayGuide(ready: boolean, preview = false) {
@@ -151,7 +151,6 @@ export function LiveRoomGuide({
   return <FanLiveRoomGuide onClose={onClose} />;
 }
 
-// 7699:100596 P_라이브 방 _ 첫진입_서비스설명(밴드)
 function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -200,7 +199,10 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
           </View>
           <Text
             numberOfLines={1}
-            style={[styles.guideText, { left: 227.5, top: 133 + topShift, width: 160 }]}
+            style={[
+              styles.guideText,
+              { left: 227.5, top: 133 + topShift, width: 160 },
+            ]}
           >
             라이브를 종료할 수 있어요
           </Text>
@@ -234,19 +236,31 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
             top={752 - bottomShift}
             glowStyle={styles.bandGlow}
           />
-          <Text style={[styles.guideText, { left: 26.5, top: 662 - bottomShift, width: 100 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 26.5, top: 662 - bottomShift, width: 100 },
+            ]}
+          >
             밴드 멤버를{"\n"}라이브에{"\n"}초대할 수 있어요
           </Text>
           <Arrow height={20} style={{ left: 70, top: 724 - bottomShift }} />
 
-          <View style={[styles.micPreview, { left: 163.5, top: 730 - bottomShift }]}>
+          <View
+            style={[styles.micPreview, { left: 163.5, top: 730 - bottomShift }]}
+          >
             <Image
               source={require("../../../assets/images/live/live-c-mic-muted.svg")}
               style={styles.micPreviewIcon}
               contentFit="contain"
             />
           </View>
-          <Text style={[styles.guideText, { left: 141, top: 612 - bottomShift, width: 110 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 141, top: 612 - bottomShift, width: 110 },
+            ]}
+          >
             마이크 버튼을 눌러{"\n"}라이브 음성을{"\n"}켜거나 끌 수 있어요
           </Text>
           <Arrow height={48} style={{ left: 190, top: 674 - bottomShift }} />
@@ -258,7 +272,12 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
             top={752 - bottomShift}
             glowStyle={styles.bandGlow}
           />
-          <Text style={[styles.guideText, { left: 262, top: 662 - bottomShift, width: 110 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 262, top: 662 - bottomShift, width: 110 },
+            ]}
+          >
             채팅으로{"\n"}팬들과 실시간으로{"\n"}소통할 수 있어요
           </Text>
           <Arrow height={20} style={{ left: 312, top: 724 - bottomShift }} />
@@ -268,7 +287,6 @@ function BandLiveRoomGuide({ onClose }: { onClose: () => void }) {
   );
 }
 
-// 7699:89476 P_라이브 방 _ 서비스설명(팬)
 function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -315,7 +333,12 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             <View style={[styles.closeLine, styles.closeLineForward]} />
             <View style={[styles.closeLine, styles.closeLineBackward]} />
           </View>
-          <Text style={[styles.guideText, { left: 231, top: 133 + topShift, width: 150 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 231, top: 133 + topShift, width: 150 },
+            ]}
+          >
             라이브를 종료하고{"\n"}이전 화면으로 돌아갈 수 있어요
           </Text>
           <Arrow
@@ -348,18 +371,30 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             top={752 - bottomShift}
             glowStyle={styles.fanGlow}
           />
-          <Text style={[styles.guideText, { left: 28, top: 662 - bottomShift, width: 96 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 28, top: 662 - bottomShift, width: 96 },
+            ]}
+          >
             라이브에 참여한{"\n"}밴드 멤버를{"\n"}확인할 수 있어요
           </Text>
           <Arrow height={20} style={{ left: 71, top: 724 - bottomShift }} />
 
-          <View style={[styles.soundPreview, { left: 163, top: 730 - bottomShift }]}>
+          <View
+            style={[styles.soundPreview, { left: 163, top: 730 - bottomShift }]}
+          >
             <View style={styles.soundPreviewSolidFill} />
             <View style={styles.soundPreviewIcon}>
               <AppIcon name="volume" size={42} />
             </View>
           </View>
-          <Text style={[styles.guideText, { left: 151, top: 612 - bottomShift, width: 90 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 151, top: 612 - bottomShift, width: 90 },
+            ]}
+          >
             스피커 버튼을 눌러{"\n"}라이브 소리를{"\n"}조절할 수 있어요
           </Text>
           <Arrow height={48} style={{ left: 191, top: 674 - bottomShift }} />
@@ -371,7 +406,12 @@ function FanLiveRoomGuide({ onClose }: { onClose: () => void }) {
             top={752 - bottomShift}
             glowStyle={styles.fanGlow}
           />
-          <Text style={[styles.guideText, { left: 271, top: 662 - bottomShift, width: 90 }]}>
+          <Text
+            style={[
+              styles.guideText,
+              { left: 271, top: 662 - bottomShift, width: 90 },
+            ]}
+          >
             채팅으로{"\n"}밴드와 실시간으로{"\n"}소통할 수 있어요
           </Text>
           <Arrow height={20} style={{ left: 313, top: 724 - bottomShift }} />
@@ -402,7 +442,6 @@ function GuideAction({
   );
 }
 
-// 7699:88604 라이브 다시보기_서비스 안내 페이지
 export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -435,7 +474,9 @@ export function LiveReplayGuide({ onClose }: { onClose: () => void }) {
             },
           ]}
         >
-          <View style={[styles.exitPreview, styles.fanGlow, { left: 325, top: 73 }]}>
+          <View
+            style={[styles.exitPreview, styles.fanGlow, { left: 325, top: 73 }]}
+          >
             <Text style={styles.exitPreviewText}>나가기</Text>
           </View>
           <View style={styles.closePreview}>
@@ -575,7 +616,6 @@ const styles = StyleSheet.create({
   fanGlow: {
     boxShadow: "0px 0px 12px 0px rgba(240, 69, 121, 0.8)",
   },
-  // 7699:89560 Header mixin tab — #D4D4D4 · opacity 85%
   handleFan: {
     backgroundColor: colors.neutral400,
     opacity: 0.85,
@@ -602,7 +642,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 33,
-    // 7699:89552 Group 16 — #FFF5F8 · glow 12px rgba(240,69,121,0.8)
     backgroundColor: colors.primary0,
     opacity: 1,
     boxShadow: "0px 0px 12px 0px rgba(240, 69, 121, 0.8)",

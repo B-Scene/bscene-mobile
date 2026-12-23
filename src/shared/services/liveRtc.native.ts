@@ -1,5 +1,5 @@
-import type { RTCPeerConnection as RTCPeerConnectionType } from "react-native-webrtc";
 import { NativeModules } from "react-native";
+import type { RTCPeerConnection as RTCPeerConnectionType } from "react-native-webrtc";
 
 import { resolveLiveMediaUrl } from "@/api/live/live";
 import { logLiveDiagnostic } from "@/shared/utils/liveDiagnostics";
@@ -17,7 +17,6 @@ const WEB_RTC_UNSUPPORTED_MESSAGE =
 let webRtcModulePromise: Promise<WebRtcModule> | null = null;
 
 const loadWebRtcModule = async (): Promise<WebRtcModule> => {
-  // 네이티브 모듈 없이 import하면 Metro가 catch 전에 fatal error로 보고한다.
   if (!NativeModules.WebRTCModule) {
     throw new Error(WEB_RTC_UNSUPPORTED_MESSAGE);
   }
@@ -44,22 +43,14 @@ const loadWebRtcModule = async (): Promise<WebRtcModule> => {
 };
 
 /** 실패 구간을 구분하기 위한 단계 코드. 화면 안내 문구에 함께 노출해 QA 시 구간을 특정한다. */
-export type LiveRtcStage =
-  | "mic"
-  | "offer"
-  | "signaling"
-  | "ice";
+export type LiveRtcStage = "mic" | "offer" | "signaling" | "ice";
 
 export class LiveRtcError extends Error {
   stage: LiveRtcStage;
 
   status?: number;
 
-  constructor(
-    stage: LiveRtcStage,
-    message: string,
-    status?: number,
-  ) {
+  constructor(stage: LiveRtcStage, message: string, status?: number) {
     super(message);
     this.name = "LiveRtcError";
     this.stage = stage;
@@ -101,7 +92,6 @@ const waitForIceGatheringComplete = (peer: RTCPeerConnectionType) => {
 
 const ICE_CONNECT_TIMEOUT_MS = 10_000;
 
-// SDP 교환만으로는 실제 미디어 경로가 열렸는지 알 수 없어 ICE/DTLS 연결 완료까지 기다린다.
 const waitForPeerConnected = (peer: RTCPeerConnectionType) =>
   new Promise<void>((resolve, reject) => {
     if (peer.connectionState === "connected") {
@@ -141,11 +131,7 @@ const waitForPeerConnected = (peer: RTCPeerConnectionType) =>
     };
   });
 
-// WHIP Location 은 nginx 가 /rtc/... 로 바꿔 준다. 그 외 상대 경로면 송출 URL 의 origin 기준으로 해석한다.
-const resolveSessionUrl = (
-  location: string | null,
-  requestUrl: string,
-) => {
+const resolveSessionUrl = (location: string | null, requestUrl: string) => {
   if (!location) {
     return null;
   }
@@ -212,10 +198,10 @@ const createRtcSession = async ({
       response.status === 401
         ? "인증 실패"
         : response.status === 403
-          ? "송출 권한 없음 또는 방송 상태 아님"
-          : response.status === 404
-            ? "송출 경로 없음"
-            : "서버 오류";
+        ? "송출 권한 없음 또는 방송 상태 아님"
+        : response.status === 404
+        ? "송출 경로 없음"
+        : "서버 오류";
 
     throw new LiveRtcError(
       "signaling",
@@ -232,7 +218,6 @@ const createRtcSession = async ({
   );
 
   if (!sessionUrl) {
-    // 세션 정리(DELETE)를 못 할 뿐 송출 자체는 가능하므로 진단 로그만 남긴다.
     logLiveDiagnostic("rtc.signaling.no-location", { kind });
   }
 
@@ -259,9 +244,7 @@ const deleteRtcSession = async (
         Authorization: authorization,
       },
     });
-  } catch {
-    // RTC 서버 세션 정리는 best effort로 처리한다.
-  }
+  } catch {}
 };
 
 const DISCONNECT_GRACE_MS = 3000;
@@ -391,9 +374,7 @@ const collectSendStats = async (
         result.audioLevel = toNumber(entry.audioLevel);
       }
     });
-  } catch {
-    // 통계를 못 얻어도 송출에는 영향이 없다.
-  }
+  } catch {}
 
   return result;
 };
@@ -419,7 +400,6 @@ export const startWhipBroadcast = async (
 
   logLiveDiagnostic("rtc.whip.start", { url: sanitizeMediaUrlForLog(whipUrl) });
 
-  // 권한 거부 오류(NotAllowedError 등)는 그대로 올려 화면에서 권한 안내를 하게 한다.
   const stream = await mediaDevices.getUserMedia({
     audio: true,
     video: false,
@@ -433,7 +413,6 @@ export const startWhipBroadcast = async (
     peer.close();
   };
 
-  // 서버(믹서)는 마이크 OFF 도 "무음 송출"로 간주하므로 트랙은 유지하고 enabled 만 끈다.
   stream.getTracks().forEach((track) => {
     track.enabled = false;
 
@@ -515,10 +494,7 @@ export const startWhipBroadcast = async (
     setPlaybackEnabled: () => {},
 
     getSendStats: () =>
-      collectSendStats(
-        peer,
-        stream.getAudioTracks()[0]?.enabled ?? null,
-      ),
+      collectSendStats(peer, stream.getAudioTracks()[0]?.enabled ?? null),
   };
 };
 

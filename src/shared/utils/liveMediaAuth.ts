@@ -1,6 +1,3 @@
-// 라이브 미디어(MediaMTX WHIP/WHEP/HLS)와 다시보기 재생 요청에 쓰는 인증 정보.
-// 토큰 원문·인증 헤더·서명 URL 은 로그에 남기지 않는다.
-
 const BASE64 =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
 

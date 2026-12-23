@@ -4,16 +4,18 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppButton } from "@/shared/components/AppButton";
-import { BandPickerButton, BandTextInput } from "@/shared/components/band/BandFields";
+import { AppIcon } from "@/shared/components/AppIcon";
+import {
+  BandPickerButton,
+  BandTextInput,
+} from "@/shared/components/band/BandFields";
 import { CheckboxOption } from "@/shared/components/band/BandOptions";
 import { bandType } from "@/shared/components/band/typography";
-import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 
 export const MAX_TAGS = 8;
 
-// iOS에서 시트가 닫히는 중에 이미지 피커를 띄우면 표시되지 않아, 닫힘 애니메이션 후 실행한다.
 const SHEET_CLOSE_DELAY_MS = 350;
 
 export function TagInput({
@@ -86,7 +88,12 @@ function SelectSheetBody<T extends string>({
   const [draft, setDraft] = useState<T | "">(value);
 
   return (
-    <View style={[styles.selectSheet, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}>
+    <View
+      style={[
+        styles.selectSheet,
+        { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+      ]}
+    >
       <View style={styles.selectHandle} />
       <View style={styles.selectHeader}>
         <Text style={styles.selectTitle}>{title}</Text>
@@ -104,7 +111,10 @@ function SelectSheetBody<T extends string>({
         </Pressable>
       </View>
 
-      <ScrollView style={styles.selectScroll} contentContainerStyle={styles.selectOptions}>
+      <ScrollView
+        style={styles.selectScroll}
+        contentContainerStyle={styles.selectOptions}
+      >
         {options.map((option) => (
           <View key={option.value} style={styles.selectCell}>
             <CheckboxOption
@@ -157,7 +167,8 @@ export function BandSelectField<T extends string>({
   onChange: (value: T) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+  const selectedLabel =
+    options.find((option) => option.value === value)?.label ?? "";
 
   return (
     <>

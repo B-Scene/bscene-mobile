@@ -154,9 +154,7 @@ function BandLiveHome({
                 title="예정된 라이브"
                 onMorePress={() =>
                   router.push(
-                    "/band/live/scheduled" as Parameters<
-                      typeof router.push
-                    >[0],
+                    "/band/live/scheduled" as Parameters<typeof router.push>[0],
                   )
                 }
               />
@@ -188,25 +186,18 @@ function BandLiveHome({
   );
 }
 
-export function BandLiveListScreen({
-  kind,
-}: {
-  kind: BandLiveListKind;
-}) {
+export function BandLiveListScreen({ kind }: { kind: BandLiveListKind }) {
   const query = useLiveHomeQuery();
   const now = useScheduledLiveNow();
 
-  const title =
-    kind === "now" ? "진행 중인 라이브" : "예정된 라이브";
+  const title = kind === "now" ? "진행 중인 라이브" : "예정된 라이브";
 
   const items = useMemo(() => {
     if (!query.data) {
       return [];
     }
 
-    return kind === "now"
-      ? query.data.liveNow
-      : query.data.scheduled;
+    return kind === "now" ? query.data.liveNow : query.data.scheduled;
   }, [kind, query.data]);
 
   const handleScheduledAction = (live: ScheduledLiveItem) => {
@@ -229,9 +220,7 @@ export function BandLiveListScreen({
       <AppHeader title={title} style={styles.bandListHeader} />
 
       {query.isLoading ? (
-        <Text style={styles.listMessage}>
-          라이브 목록을 불러오는 중이에요.
-        </Text>
+        <Text style={styles.listMessage}>라이브 목록을 불러오는 중이에요.</Text>
       ) : null}
 
       {!query.isLoading && query.isError ? (
@@ -335,10 +324,7 @@ function FanLiveHome({
         [live.liveId]: previousValue,
       }));
 
-      Alert.alert(
-        "라이브 알림",
-        "라이브 알림을 변경하지 못했어요.",
-      );
+      Alert.alert("라이브 알림", "라이브 알림을 변경하지 못했어요.");
     }
   };
 
@@ -349,9 +335,7 @@ function FanLiveHome({
       </View>
 
       {isLoading ? (
-        <Text style={styles.fanLoadingText}>
-          라이브를 불러오는 중이에요.
-        </Text>
+        <Text style={styles.fanLoadingText}>라이브를 불러오는 중이에요.</Text>
       ) : isError || !data ? (
         <View style={styles.fanErrorCard}>
           <Text style={styles.bandStateCardText}>
@@ -379,9 +363,7 @@ function FanLiveHome({
 
             <View style={styles.fanCardList}>
               {data.liveNow.length === 0 ? (
-                <Text style={styles.fanEmpty}>
-                  진행 중인 라이브가 없어요.
-                </Text>
+                <Text style={styles.fanEmpty}>진행 중인 라이브가 없어요.</Text>
               ) : (
                 data.liveNow.map((live) => (
                   <FanLiveNowCard
@@ -416,10 +398,7 @@ function FanLiveHome({
                 contentContainerStyle={styles.replayRow}
               >
                 {data.replays.map((replay) => (
-                  <ReplayPreviewCard
-                    key={replay.liveId}
-                    replay={replay}
-                  />
+                  <ReplayPreviewCard key={replay.liveId} replay={replay} />
                 ))}
               </ScrollView>
             ) : (
@@ -439,9 +418,7 @@ function FanLiveHome({
 
             <View style={styles.fanCardList}>
               {data.scheduled.length === 0 ? (
-                <Text style={styles.fanEmpty}>
-                  예정된 라이브가 없어요.
-                </Text>
+                <Text style={styles.fanEmpty}>예정된 라이브가 없어요.</Text>
               ) : (
                 data.scheduled.map((live) => {
                   const notified =
@@ -457,9 +434,7 @@ function FanLiveHome({
                       live={live}
                       notified={notified}
                       disabled={toggleAlarmMutation.isPending}
-                      onToggleNotification={() =>
-                        void toggleNotification(live)
-                      }
+                      onToggleNotification={() => void toggleNotification(live)}
                     />
                   );
                 })
@@ -484,10 +459,7 @@ function BandSectionHeader({
       <Text style={styles.bandSectionTitle}>{title}</Text>
 
       <Pressable
-        style={({ pressed }) => [
-          styles.moreButton,
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
         accessibilityRole="button"
         onPress={onMorePress}
       >
@@ -558,10 +530,7 @@ function BandLiveNowCard({ live }: { live: LiveNowItem }) {
 
       <Pressable
         accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.enterButton,
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.enterButton, pressed && styles.pressed]}
         onPress={() =>
           router.push(
             `/band/live/room/${live.liveId}` as Parameters<
@@ -625,18 +594,11 @@ function BandScheduledLiveCard({
   );
 }
 
-function ReplayPreviewCard({
-  replay,
-}: {
-  replay: LiveReplayItem;
-}) {
+function ReplayPreviewCard({ replay }: { replay: LiveReplayItem }) {
   return (
     <Pressable
       accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.replayCard,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.replayCard, pressed && styles.pressed]}
       onPress={() =>
         router.push(
           `/fan/live/replays/${replay.liveId}` as Parameters<
@@ -659,9 +621,7 @@ function ReplayPreviewCard({
 
         <View style={styles.replayDuration}>
           <Text numberOfLines={1} style={styles.replayDurationText}>
-            {formatReplayDuration(
-              replay.durationSeconds ?? replay.durationSec,
-            )}
+            {formatReplayDuration(replay.durationSeconds ?? replay.durationSec)}
           </Text>
         </View>
       </View>
@@ -703,9 +663,7 @@ function parseScheduledAtTime(value: string) {
   }
 
   const nativeDate = new Date(
-    trimmedValue.includes("T")
-      ? trimmedValue
-      : trimmedValue.replace(" ", "T"),
+    trimmedValue.includes("T") ? trimmedValue : trimmedValue.replace(" ", "T"),
   );
 
   if (!Number.isNaN(nativeDate.getTime())) {
@@ -718,19 +676,10 @@ function parseScheduledAtTime(value: string) {
     return null;
   }
 
-  const [
-    ,
-    yearValue,
-    monthValue,
-    dayValue,
-    meridiem,
-    hourValue,
-    minuteValue,
-  ] = matched;
+  const [, yearValue, monthValue, dayValue, meridiem, hourValue, minuteValue] =
+    matched;
 
-  const year = yearValue
-    ? Number(yearValue)
-    : new Date().getFullYear();
+  const year = yearValue ? Number(yearValue) : new Date().getFullYear();
 
   const month = Number(monthValue);
   const day = Number(dayValue);
@@ -739,38 +688,25 @@ function parseScheduledAtTime(value: string) {
   const normalizedMeridiem = meridiem?.toUpperCase();
 
   if (
-    (normalizedMeridiem === "오후" ||
-      normalizedMeridiem === "PM") &&
+    (normalizedMeridiem === "오후" || normalizedMeridiem === "PM") &&
     hour < 12
   ) {
     hour += 12;
   }
 
   if (
-    (normalizedMeridiem === "오전" ||
-      normalizedMeridiem === "AM") &&
+    (normalizedMeridiem === "오전" || normalizedMeridiem === "AM") &&
     hour === 12
   ) {
     hour = 0;
   }
 
-  const parsedDate = new Date(
-    year,
-    month - 1,
-    day,
-    hour,
-    minute,
-  );
+  const parsedDate = new Date(year, month - 1, day, hour, minute);
 
-  return Number.isNaN(parsedDate.getTime())
-    ? null
-    : parsedDate.getTime();
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate.getTime();
 }
 
-function isScheduledLiveStartable(
-  scheduledAt: string,
-  now: number,
-) {
+function isScheduledLiveStartable(scheduledAt: string, now: number) {
   const scheduledTime = parseScheduledAtTime(scheduledAt);
 
   return scheduledTime !== null && scheduledTime <= now;
@@ -980,7 +916,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
-    // Figma color/primary/yellow/0 (#FFF6E5): theme 토큰 없음
     backgroundColor: "#FFF6E5",
     paddingHorizontal: 8,
   },
@@ -1145,7 +1080,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
 
-  // Figma 11/13 팬모드 홈 다시보기 카드(7699:88897): 110 폭, 썸네일 68, 정보 gap 2
   replayCard: {
     width: 110,
     flexShrink: 0,

@@ -12,14 +12,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
+import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
+import type { FanGuideAnchor } from "@/features/fan/FanEntryGuide";
 import type { ExploreBandItem } from "@/features/fan/fanExploreMappers";
 import {
   useFollowExploreBand,
   useUnfollowExploreBand,
 } from "@/hooks/api/fan/useFanExplore";
-import type { FanGuideAnchor } from "@/features/fan/FanEntryGuide";
-import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
-import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
@@ -56,11 +56,13 @@ export const DEFAULT_APPLIED_FILTERS: AppliedExploreFilters = {
 export const SEARCH_SORT_OPTIONS = ["정확도순", "인기순"] as const;
 export type SearchSortOption = (typeof SEARCH_SORT_OPTIONS)[number];
 
-export const SEARCH_SORT_TO_API: Record<SearchSortOption, FanExploreSearchSort> =
-  {
-    정확도순: "ACCURACY",
-    인기순: "POPULAR",
-  };
+export const SEARCH_SORT_TO_API: Record<
+  SearchSortOption,
+  FanExploreSearchSort
+> = {
+  정확도순: "ACCURACY",
+  인기순: "POPULAR",
+};
 
 export const getSearchSortLabel = (sort: FanExploreSearchSort) =>
   sort === "POPULAR" ? "인기순" : "정확도순";
@@ -193,7 +195,11 @@ export function ExploreFilterBar({
   const filterChips = [
     { id: "genre", defaultLabel: "장르", value: appliedFilters.genre },
     { id: "region", defaultLabel: "지역", value: appliedFilters.region },
-    { id: "content", defaultLabel: contentLabel, value: appliedFilters.content },
+    {
+      id: "content",
+      defaultLabel: contentLabel,
+      value: appliedFilters.content,
+    },
   ];
   const hasAppliedFilter = filterChips.some(
     (filter) => filter.value !== "전체",
@@ -205,7 +211,11 @@ export function ExploreFilterBar({
 
   return (
     <>
-      <View ref={guideAnchors?.bar} collapsable={false} style={styles.filterBar}>
+      <View
+        ref={guideAnchors?.bar}
+        collapsable={false}
+        style={styles.filterBar}
+      >
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -222,7 +232,12 @@ export function ExploreFilterBar({
             ]}
             onPress={onSortPress}
           >
-            <Text style={[styles.chipText, shouldHighlightSort && styles.chipTextApplied]}>
+            <Text
+              style={[
+                styles.chipText,
+                shouldHighlightSort && styles.chipTextApplied,
+              ]}
+            >
               {appliedSort ?? "추천순"}
             </Text>
             <FanDesignIcon
@@ -241,10 +256,18 @@ export function ExploreFilterBar({
                 <Pressable
                   key={filter.id}
                   accessibilityRole="button"
-                  style={[styles.chip, isApplied ? styles.chipApplied : styles.chipIdle]}
+                  style={[
+                    styles.chip,
+                    isApplied ? styles.chipApplied : styles.chipIdle,
+                  ]}
                   onPress={onFilterPress}
                 >
-                  <Text style={[styles.chipText, isApplied && styles.chipTextApplied]}>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      isApplied && styles.chipTextApplied,
+                    ]}
+                  >
                     {isApplied ? filter.value : filter.defaultLabel}
                   </Text>
                 </Pressable>
@@ -272,7 +295,9 @@ export function ExploreFilterBar({
           onPress={() => onRegisteredOnlyChange(!registeredOnly)}
         >
           <Text style={styles.chipText}>등록 밴드만 보기</Text>
-          <View style={[styles.switchTrack, registeredOnly && styles.switchTrackOn]}>
+          <View
+            style={[styles.switchTrack, registeredOnly && styles.switchTrackOn]}
+          >
             <View style={styles.switchThumb} />
           </View>
         </Pressable>
@@ -408,11 +433,18 @@ function ExploreFilterSheetBody({
   const [genre, setGenre] = useState(appliedFilters.genre);
   const [region, setRegion] = useState(appliedFilters.region);
   const [content, setContent] = useState(
-    selectableContent.includes(appliedFilters.content) ? appliedFilters.content : "전체",
+    selectableContent.includes(appliedFilters.content)
+      ? appliedFilters.content
+      : "전체",
   );
 
   return (
-    <View style={[styles.filterSheet, { paddingBottom: Math.max(insets.bottom, 32) }]}>
+    <View
+      style={[
+        styles.filterSheet,
+        { paddingBottom: Math.max(insets.bottom, 32) },
+      ]}
+    >
       <View style={styles.sheetHandle} />
       <Text style={styles.sheetTitle}>필터</Text>
 
@@ -542,7 +574,9 @@ export function ExploreBandCard({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${band.name} ${band.isFollowing ? "팔로우 취소" : "팔로우"}`}
+        accessibilityLabel={`${band.name} ${
+          band.isFollowing ? "팔로우 취소" : "팔로우"
+        }`}
         disabled={band.bandId == null}
         style={[styles.followButton, band.isFollowing && styles.following]}
         onPress={onToggleFollow}
@@ -555,7 +589,6 @@ export function ExploreBandCard({
   );
 }
 
-// 팔로우/언팔로우 확인과 결과 안내를 탐색 화면들이 함께 쓴다.
 export function useExploreFollow() {
   const followMutation = useFollowExploreBand();
   const unfollowMutation = useUnfollowExploreBand();
@@ -722,7 +755,9 @@ export function ExploreConcertCard({
       ) : date ? (
         <View style={styles.dateBadge}>
           <Text style={styles.dateMonth}>{MONTH_LABELS[date.getMonth()]}</Text>
-          <Text style={styles.dateDay}>{String(date.getDate()).padStart(2, "0")}</Text>
+          <Text style={styles.dateDay}>
+            {String(date.getDate()).padStart(2, "0")}
+          </Text>
         </View>
       ) : (
         <View style={[styles.concertThumbnail, styles.posterPlaceholder]}>
@@ -894,7 +929,10 @@ export function FollowedNewsCard({
       ) : null}
 
       <Text
-        style={[styles.newsContent, variant !== "text" && styles.newsContentMedia]}
+        style={[
+          styles.newsContent,
+          variant !== "text" && styles.newsContentMedia,
+        ]}
       >
         {content}
       </Text>
@@ -924,7 +962,7 @@ export function ExploreNewsCard({
   const info =
     typeof content.content === "object" && content.content != null
       ? content.content
-      : (content.post ?? content.detail ?? content);
+      : content.post ?? content.detail ?? content;
   const mediaUrls = Array.from(
     new Set([
       ...toStringList(info.mediaUrls),
@@ -941,10 +979,10 @@ export function ExploreNewsCard({
     mediaType === "VIDEO"
       ? "video"
       : mediaUrls.length > 1
-        ? "gallery"
-        : mediaUrls.length === 1
-          ? "image"
-          : "text";
+      ? "gallery"
+      : mediaUrls.length === 1
+      ? "image"
+      : "text";
   const body =
     (typeof info.content === "string" ? info.content : null) ??
     info.contentText ??

@@ -1,13 +1,7 @@
 import { isAxiosError } from "axios";
 import { Image } from "expo-image";
 import { useState } from "react";
-import {
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BottomNavigation } from "@/features/navigation/BottomNavigation";
 import {
@@ -16,8 +10,8 @@ import {
 } from "@/hooks/api/live/useLive";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
-import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import { colors, textStyles } from "@/shared/constants/theme";
+import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 
 export type LiveEndSummary = {
   title: string;
@@ -59,13 +53,7 @@ const formatDuration = (seconds: number) => {
     .join(" : ");
 };
 
-function SummaryRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -76,7 +64,6 @@ function SummaryRow({
   );
 }
 
-// POST /lives/{liveId}/replay 실패 코드별 안내 (서버 dev 브랜치 StreamErrorCode 기준)
 const getReplayRequestErrorMessage = (error: unknown) => {
   const code = isAxiosError<{ code?: string }>(error)
     ? error.response?.data?.code
@@ -92,7 +79,10 @@ const getReplayRequestErrorMessage = (error: unknown) => {
     case "LIVE404_1":
       return "라이브 정보를 찾을 수 없어요.";
     default:
-      return getApiErrorMessage(error, "다시보기 요청에 실패했어요. 잠시 후 다시 시도해 주세요.");
+      return getApiErrorMessage(
+        error,
+        "다시보기 요청에 실패했어요. 잠시 후 다시 시도해 주세요.",
+      );
   }
 };
 
@@ -106,8 +96,6 @@ export function LiveEndResult({
   onGoLiveTab: () => void;
 }) {
   const [isReplayConfirmOpen, setIsReplayConfirmOpen] = useState(false);
-  // 서버는 202 로 저장 요청만 접수하고 업로드는 비동기로 진행한다(상태 조회 API 없음).
-  // 그래서 요청 접수와 생성 완료를 구분해, 접수 후에는 '요청됨'으로만 표시한다.
   const [isReplayRequested, setIsReplayRequested] = useState(false);
   const { data: serverSummary } = useLiveSummaryQuery(liveId);
   const replayMutation = useRequestLiveReplayMutation();
@@ -210,8 +198,8 @@ export function LiveEndResult({
               {replayMutation.isPending
                 ? "요청 중"
                 : isReplayRequested
-                  ? "다시보기 요청됨"
-                  : "다시보기 허용하기"}
+                ? "다시보기 요청됨"
+                : "다시보기 허용하기"}
             </Text>
           </Pressable>
         </View>

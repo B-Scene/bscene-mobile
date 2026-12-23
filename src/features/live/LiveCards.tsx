@@ -9,7 +9,6 @@ import type { LiveNowItem, ScheduledLiveItem } from "@/types/live/live";
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
-// Figma 표기: "5.28. (화) 오후 8:00"
 export const formatScheduledAt = (value: string) => {
   const date = new Date(value);
 
@@ -20,7 +19,9 @@ export const formatScheduledAt = (value: string) => {
   const displayHour = hours % 12 === 0 ? 12 : hours % 12;
   const minutes = String(date.getMinutes()).padStart(2, "0");
 
-  return `${date.getMonth() + 1}.${date.getDate()}. (${WEEKDAY_LABELS[date.getDay()]}) ${meridiem} ${displayHour}:${minutes}`;
+  return `${date.getMonth() + 1}.${date.getDate()}. (${
+    WEEKDAY_LABELS[date.getDay()]
+  }) ${meridiem} ${displayHour}:${minutes}`;
 };
 
 export const formatReplayDuration = (totalSeconds?: number) => {

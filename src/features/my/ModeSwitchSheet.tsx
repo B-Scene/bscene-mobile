@@ -1,17 +1,12 @@
 import { router, usePathname, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useChangeUserMode, useToggleUserMode } from "@/hooks/api/user/useMode";
 import { useMyProfilesQuery } from "@/hooks/api/user/useMyProfiles";
 import { AppIcon } from "@/shared/components/AppIcon";
+import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Toast } from "@/shared/components/Toast";
 import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
@@ -20,7 +15,6 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import { useModeStore } from "@/stores/useModeStore";
 import { useOnboardingDraftStore } from "@/stores/useOnboardingDraftStore";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 
 const FAN_START_ID = "fan-start";
 const BAND_START_ID = "band-start";
@@ -70,8 +64,8 @@ function AccountRow({
           !selected
             ? "checkEmpty"
             : selectedTone === "fan"
-              ? "checkCircleFan"
-              : "checkCircleBand"
+            ? "checkCircleFan"
+            : "checkCircleBand"
         }
       />
     </Pressable>
@@ -88,9 +82,7 @@ export function ModeSwitchSheet({
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const setMode = useModeStore((state) => state.setMode);
-  const designPreviewEnabled = useDesignPreviewStore(
-    (state) => state.enabled,
-  );
+  const designPreviewEnabled = useDesignPreviewStore((state) => state.enabled);
   const isDesignPreview = __DEV__ && designPreviewEnabled;
   const setCurrentMode = useAuthStore((state) => state.setCurrentMode);
   const setOnboardingModes = useOnboardingDraftStore((state) => state.setModes);
@@ -112,7 +104,7 @@ export function ModeSwitchSheet({
   const bandAccounts = (
     bandProfiles?.bandProfiles.length
       ? bandProfiles.bandProfiles
-      : (profiles?.bandProfiles ?? [])
+      : profiles?.bandProfiles ?? []
   ).map((band) => ({
     ...band,
     id: `band-${band.bandId}`,
@@ -122,9 +114,9 @@ export function ModeSwitchSheet({
   const initialSelectedId =
     isFanMode && fanProfile
       ? fanAccountId
-      : (bandAccounts.find((band) => band.isActive)?.id ??
+      : bandAccounts.find((band) => band.isActive)?.id ??
         bandAccounts[0]?.id ??
-        (isFanMode ? FAN_START_ID : BAND_START_ID));
+        (isFanMode ? FAN_START_ID : BAND_START_ID);
 
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [showError, setShowError] = useState(false);
@@ -145,7 +137,6 @@ export function ModeSwitchSheet({
 
   const finishSwitch = () => {
     setMode(isFanSelected ? "fan" : "band");
-    // 재시작 시 SplashScreen이 이 값으로 첫 화면을 정한다.
     void setCurrentMode(isFanSelected ? "FAN" : "BAND");
     close();
     router.replace(isFanSelected ? "/fan/home" : "/band/home");
@@ -165,7 +156,6 @@ export function ModeSwitchSheet({
       return;
     }
 
-    // 밴드 화면은 밴드 모드에서만 열리므로 먼저 전환한 뒤 이동한다.
     const enterBandCreate = () => {
       setMode("band");
       void setCurrentMode("BAND");
@@ -262,7 +252,7 @@ export function ModeSwitchSheet({
               name={
                 isDesignPreview
                   ? "팬 모드"
-                  : (fanProfile?.nickname || "팬 모드 시작하기")
+                  : fanProfile?.nickname || "팬 모드 시작하기"
               }
               subtitle={fanProfile?.email}
               selected={selectedId === fanAccountId}
@@ -327,16 +317,13 @@ export function ModeSwitchSheet({
             isDisabled
               ? styles.submitDisabled
               : isFanSelected
-                ? styles.submitFan
-                : styles.submitBand,
+              ? styles.submitFan
+              : styles.submitBand,
           ]}
           onPress={switchMode}
         >
           <Text
-            style={[
-              styles.submitText,
-              isDisabled && styles.submitTextDisabled,
-            ]}
+            style={[styles.submitText, isDisabled && styles.submitTextDisabled]}
           >
             모드 전환
           </Text>

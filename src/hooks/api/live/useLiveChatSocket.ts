@@ -32,7 +32,6 @@ const HEARTBEAT_TIMEOUT =
 const MAX_RECONNECT_DELAY =
   30_000;
 
-// 이 시간 이상 끊겨 있으면 화면에 재연결 안내를 띄운다.
 const DISCONNECTED_NOTICE_DELAY =
   4_000;
 
@@ -115,7 +114,6 @@ export function useLiveChatSocket({
   const lastPongRef =
   useRef(0);
 
-  // 백그라운드 복귀 등에서 즉시 재연결할 때 호출한다.
   const reconnectNowRef =
     useRef<() => void>(
       () => {},
@@ -215,7 +213,6 @@ export function useLiveChatSocket({
     let liveEnded = false;
     let isConnecting = false;
 
-    // 끊긴 상태가 이어지면 안내를 띄우도록 타이머를 건다.
     const startNoticeTimer =
       () => {
         if (
@@ -243,7 +240,6 @@ export function useLiveChatSocket({
           );
       };
 
-    // 라이브가 끝났으면 재연결을 멈춘다.
     const stopForEnded =
       () => {
         liveEnded = true;
@@ -507,7 +503,6 @@ export function useLiveChatSocket({
 
           socket.onclose =
             () => {
-              // 이미 새 소켓으로 바뀐 뒤 닫힌 옛 소켓은 무시한다.
               if (
                 socketRef.current &&
                 socketRef.current !==
@@ -550,7 +545,6 @@ export function useLiveChatSocket({
             return;
           }
 
-          // 티켓 발급이 404 면 라이브가 사라진 것으로 보고 재연결을 멈춘다.
           if (
             isAxiosError(error) &&
             error.response?.status ===
@@ -592,7 +586,6 @@ export function useLiveChatSocket({
           current.readyState ===
             WebSocket.OPEN
         ) {
-          // 살아 있는지 바로 확인한다. 응답이 없으면 하트비트가 끊고 재연결한다.
           current.send(
             JSON.stringify({
               type: "ping",

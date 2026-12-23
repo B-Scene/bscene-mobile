@@ -1,23 +1,15 @@
-import {
-  router,
-  usePathname,
-} from "expo-router";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { router, usePathname } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
+import { fanDesignText } from "@/features/fan/fanDesignText";
 import {
   BandNavIcon,
   LiveNavIcon,
   MyNavIcon,
   SessionNavIcon,
 } from "@/features/navigation/BSceneNavigationIcons";
-import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
-import { fanDesignText } from "@/features/fan/fanDesignText";
 import { colors } from "@/shared/constants/theme";
 import type { AppMode } from "@/stores/useModeStore";
 
@@ -47,10 +39,7 @@ const FAN_NAV_TABS: BottomNavTab[] = [
     label: "탐색",
     path: "/fan/explore",
     Icon: SessionNavIcon,
-    activePrefixes: [
-      "/fan/explore",
-      "/fan/bands",
-    ],
+    activePrefixes: ["/fan/explore", "/fan/bands"],
   },
   {
     id: "live",
@@ -110,7 +99,6 @@ const ACTIVE_COLOR = {
   band: colors.secondary500,
 } as const;
 
-// 웹에서 하단 탭을 표시하지 않는 경로
 const HIDDEN_NAV_PREFIXES = [
   "/fan/home/notifications",
   "/band/home/notifications",
@@ -127,12 +115,18 @@ const HIDDEN_NAV_PREFIXES = [
   "/band/my/postings",
   "/band/my/members",
   "/band/my/profile",
+  "/band/my/withdraw",
   "/fan/my/profile",
+  "/fan/my/withdraw",
+  "/fan/my/followed-bands",
+  "/fan/my/interested-concerts",
+  "/fan/my/attended-concerts",
+  "/fan/my/concert-alert",
+  "/fan/my/live-alert",
 ];
 
 type BottomNavigationProps = {
   mode: AppMode;
-  /** 탭바를 숨기는 경로 안에서도 화면이 직접 탭바를 띄울 때 사용 (예: 라이브 종료 결과) */
   ignoreHiddenRoutes?: boolean;
 };
 
@@ -140,16 +134,11 @@ export function BottomNavigation({
   mode,
   ignoreHiddenRoutes = false,
 }: BottomNavigationProps) {
-  const pathname =
-    usePathname();
+  const pathname = usePathname();
 
-  const insets =
-    useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
 
-  const tabs =
-    mode === "fan"
-      ? FAN_NAV_TABS
-      : BAND_NAV_TABS;
+  const tabs = mode === "fan" ? FAN_NAV_TABS : BAND_NAV_TABS;
 
   const usesFanDesign =
     pathname === "/fan/home" ||
@@ -159,16 +148,18 @@ export function BottomNavigation({
     pathname.startsWith("/fan/bands/");
   const activeColor = usesFanDesign ? colors.primary400 : ACTIVE_COLOR[mode];
   const isFanMode = mode === "fan";
-  const paddingBottom = Math.max(insets.bottom, isFanMode ? FAN_TAB_CONTENT_BOTTOM : 10);
+  const paddingBottom = Math.max(
+    insets.bottom,
+    isFanMode ? FAN_TAB_CONTENT_BOTTOM : 10,
+  );
 
-  if (pathname === "/fan/explore/search" || pathname === "/band/live/create") return null;
+  if (pathname === "/fan/explore/search" || pathname === "/band/live/create")
+    return null;
 
   if (
     !ignoreHiddenRoutes &&
     pathname !== "/fan/home/concerts/calendar" &&
-    HIDDEN_NAV_PREFIXES.some((prefix) =>
-      pathname.startsWith(prefix),
-    )
+    HIDDEN_NAV_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
     return null;
   }
@@ -183,46 +174,28 @@ export function BottomNavigation({
       ]}
     >
       {tabs.map((tab) => {
-        const isLiveRoute =
-          pathname.includes(
-            "/live",
-          ) &&
-          tab.id === "live";
+        const isLiveRoute = pathname.includes("/live") && tab.id === "live";
 
         const isActive =
           isLiveRoute ||
-          (
-            tab.activePrefixes ??
-            [tab.path]
-          ).some((prefix) =>
-            pathname.startsWith(
-              prefix,
-            ),
+          (tab.activePrefixes ?? [tab.path]).some((prefix) =>
+            pathname.startsWith(prefix),
           );
 
-        const color =
-          isActive
-            ? activeColor
-            : colors.neutral900;
+        const color = isActive ? activeColor : colors.neutral900;
 
-        const Icon =
-          tab.Icon;
+        const Icon = tab.Icon;
 
         return (
           <Pressable
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{
-              selected:
-                isActive,
+              selected: isActive,
             }}
             style={[styles.tab, isFanMode && styles.fanTab]}
             onPress={() =>
-              router.push(
-                tab.path as Parameters<
-                  typeof router.push
-                >[0],
-              )
+              router.push(tab.path as Parameters<typeof router.push>[0])
             }
           >
             <View style={styles.iconSlot} pointerEvents="none">
@@ -273,76 +246,67 @@ function FanNavigationIcon({ id, active }: { id: string; active: boolean }) {
   return <FanDesignIcon name={id === "live" ? "tabLive" : "tabMy"} />;
 }
 
-export const BOTTOM_NAV_HEIGHT =
-  72;
+export const BOTTOM_NAV_HEIGHT = 72;
 
-const styles =
-  StyleSheet.create({
-    container: {
-      minHeight:
-        BOTTOM_NAV_HEIGHT,
-      flexDirection: "row",
-      alignItems:
-        "center",
-      justifyContent:
-        "space-between",
+const styles = StyleSheet.create({
+  container: {
+    minHeight: BOTTOM_NAV_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
 
-      borderTopWidth: 0,
+    borderTopWidth: 0,
 
-      backgroundColor:
-        colors.white,
+    backgroundColor: colors.white,
 
-      paddingHorizontal: 30,
-      paddingTop: 16,
+    paddingHorizontal: 30,
+    paddingTop: 16,
 
-      shadowColor:
-        "#000000",
-      shadowOffset: {
-        width: 0,
-        height: -5,
-      },
-      shadowOpacity: 0.03,
-      shadowRadius: 20,
+    shadowColor: "#000000",
+    shadowOffset: {
+      width: 0,
+      height: -5,
+    },
+    shadowOpacity: 0.03,
+    shadowRadius: 20,
 
-      elevation: 8,
-    },
+    elevation: 8,
+  },
 
-    fanContainer: {
-      alignItems: "flex-start",
-    },
-    fanTab: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 44,
-      gap: 7,
-    },
-    iconSlot: {
-      width: TAB_ICON_SIZE,
-      height: TAB_ICON_SIZE,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    fanLabel: {
-      alignSelf: "stretch",
-      textAlign: "center",
-    },
-    musicNote: {
-      position: "absolute",
-      top: 5,
-      left: 7,
-    },
-    tab: {
-      minWidth: 48,
-      alignItems:
-        "center",
-      justifyContent:
-        "center",
-      gap: 8,
-    },
+  fanContainer: {
+    alignItems: "flex-start",
+  },
+  fanTab: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    gap: 7,
+  },
+  iconSlot: {
+    width: TAB_ICON_SIZE,
+    height: TAB_ICON_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fanLabel: {
+    alignSelf: "stretch",
+    textAlign: "center",
+  },
+  musicNote: {
+    position: "absolute",
+    top: 5,
+    left: 7,
+  },
+  tab: {
+    minWidth: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
 
-    label: {
-      fontSize: 12,
-      fontWeight: "500",
-      lineHeight: 18,
-    },
-  });
+  label: {
+    fontSize: 12,
+    fontWeight: "500",
+    lineHeight: 18,
+  },
+});
