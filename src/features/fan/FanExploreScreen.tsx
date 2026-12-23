@@ -23,6 +23,7 @@ import { Screen } from "@/shared/components/Screen";
 import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
 import { colors } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
+import { useExplorePreferenceStore } from "@/stores/useExplorePreferenceStore";
 
 const SORT_OPTIONS = ["추천순", "정확도순", "인기순"] as const;
 type ExploreSortOption = (typeof SORT_OPTIONS)[number];
@@ -48,8 +49,14 @@ export function FanExploreScreen() {
     useState<ExploreFilterSection>("genre");
   const [selectedSort, setSelectedSort] = useState<ExploreSortOption>("추천순");
   const [firstCardLaidOut, setFirstCardLaidOut] = useState(false);
-  // 탐색 첫 진입은 '등록 밴드만 보기' 해제 상태로 시작한다(가이드 디자인 기준).
-  const [registeredOnly, setRegisteredOnly] = useState(false);
+  // 탐색 첫 진입은 '등록 밴드만 보기' 해제 상태로 시작하고,
+  // 사용자가 바꾼 값은 화면을 다시 들어와도 유지한다.
+  const registeredOnly = useExplorePreferenceStore(
+    (state) => state.registeredOnly,
+  );
+  const setRegisteredOnly = useExplorePreferenceStore(
+    (state) => state.setRegisteredOnly,
+  );
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_APPLIED_FILTERS);
   const hasAppliedFilter = Object.values(appliedFilters).some(
     (value) => value !== "전체",
