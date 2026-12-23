@@ -2,6 +2,7 @@ import { AxiosError } from "axios";
 
 import { axiosInstance } from "@/api/axiosInstance";
 import type {
+  DeletePushTokenRequest,
   GetNotificationsParams,
   GetNotificationSettingsParams,
   NotificationItem,
@@ -233,6 +234,21 @@ export const registerPushToken = async (body: RegisterPushTokenRequest) => {
       response.request,
       response,
     );
+  }
+
+  return data.result;
+};
+
+// 로그아웃한 기기로 이전 계정의 알림이 가지 않도록 서버에서 토큰 연결을 끊는다.
+// (웹 클라이언트와 같은 DELETE /notifications/tokens 사용)
+export const deletePushToken = async (body: DeletePushTokenRequest) => {
+  const { data } = await axiosInstance.delete<NotificationApiResponse<unknown>>(
+    "/notifications/tokens",
+    { data: body },
+  );
+
+  if (data.isSuccess === false) {
+    throw new Error(data.message || "푸시 알림 토큰을 삭제하지 못했어요.");
   }
 
   return data.result;

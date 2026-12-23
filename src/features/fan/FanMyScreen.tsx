@@ -53,13 +53,13 @@ export function FanMyScreen() {
   const fanInformationQuery = useFanInformationQuery(!isDesignPreview);
   const { data: genres = [] } = useGenres(!isDesignPreview);
   const { data: regions = [] } = useRegions(!isDesignPreview);
-  const clearSession = useAuthStore((state) => state.clearSession);
+  const signOut = useAuthStore((state) => state.signOut);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const data = myPageQuery.data;
 
   const logout = () => {
     setIsLogoutOpen(false);
-    void clearSession().then(() => router.replace("/login"));
+    void signOut().then(() => router.replace("/login"));
   };
 
   return (

@@ -25,7 +25,7 @@ const go = (href: string) => () => router.push(href as Href);
 export function BandMyScreen() {
   const myPageQuery = useBandMyPageQuery();
   const activeBandQuery = useActiveBandId();
-  const clearSession = useAuthStore((state) => state.clearSession);
+  const signOut = useAuthStore((state) => state.signOut);
   const [isModeSwitchOpen, setIsModeSwitchOpen] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
 
@@ -39,7 +39,7 @@ export function BandMyScreen() {
 
   const logout = () => {
     setIsLogoutOpen(false);
-    void clearSession().then(() => router.replace("/login"));
+    void signOut().then(() => router.replace("/login"));
   };
 
   return (
