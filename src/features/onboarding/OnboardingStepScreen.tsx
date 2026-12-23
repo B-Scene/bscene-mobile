@@ -697,43 +697,53 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
   if (step === "notification-permission") {
     const requestNotificationPermission = async () => {
-      try {
-        const result = await requestPushToken();
+      const result = await requestPushToken().catch((error: unknown) => {
+        // 권한 요청 또는 FCM 토큰 발급 단계에서 실패한 경우
+        // (빌드에 google-services.json이 빠졌거나 Google Play 서비스가 없는 기기 등)
+        console.warn("푸시 토큰을 발급받지 못했어요.", error);
+        Alert.alert(
+          "알림 설정 실패",
+          "이 기기에서 푸시 토큰을 발급받지 못했어요. 마이페이지에서 다시 설정할 수 있어요."
+        );
+        return null;
+      });
 
+      if (!result) {
+        router.push("/onboarding/complete");
+        return;
+      }
+
+      if (result.status !== "granted") {
         if (result.status === "unavailable") {
           Alert.alert(
             "실제 기기에서 설정할 수 있어요",
             "푸시 알림은 iOS 또는 Android 실제 기기에서 사용할 수 있어요."
           );
-          router.push("/onboarding/complete");
-          return;
-        }
-
-        if (result.status === "denied") {
+        } else {
           Alert.alert(
             "알림 권한이 꺼져 있어요",
             "마이페이지에서 언제든 다시 설정할 수 있어요."
           );
-          router.push("/onboarding/complete");
-          return;
         }
+        router.push("/onboarding/complete");
+        return;
+      }
 
-        if (!result.token) {
-          Alert.alert("알림 설정 실패", "푸시 토큰을 발급받지 못했어요.");
-          return;
-        }
-
+      try {
         await registerPushTokenMutation.mutateAsync({
           token: result.token,
           platform: result.platform,
         });
-        router.push("/onboarding/complete");
-      } catch {
-        Alert.alert(
-          "알림 설정 실패",
-          "알림 권한 또는 토큰 등록 중 문제가 발생했어요. 나중에 다시 설정할 수 있어요."
+      } catch (error) {
+        // 권한은 허용됐고 토큰도 있으므로 온보딩을 막지 않는다.
+        // 온보딩 완료 후 PushTokenSync가 토큰 등록을 다시 시도한다.
+        console.warn(
+          "푸시 토큰을 서버에 등록하지 못했어요.",
+          getApiErrorMessage(error, "알 수 없는 오류")
         );
       }
+
+      router.push("/onboarding/complete");
     };
 
     return (
