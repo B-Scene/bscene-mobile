@@ -12,6 +12,7 @@ import {
 } from "@/features/my/MyProfileParts";
 import { useBandMyPageQuery } from "@/hooks/api/user/useBandMyPage";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
@@ -25,6 +26,7 @@ const go = (href: string) => () => router.push(href as Href);
 export function BandMyScreen() {
   const myPageQuery = useBandMyPageQuery();
   const activeBandQuery = useActiveBandId();
+  const pullToRefresh = usePullToRefresh([myPageQuery, activeBandQuery]);
   const signOut = useAuthStore((state) => state.signOut);
   const [isModeSwitchOpen, setIsModeSwitchOpen] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
@@ -47,6 +49,8 @@ export function BandMyScreen() {
       edges={["top"]}
       contentStyle={styles.container}
       header={<TabHeader title="마이" />}
+      refreshing={pullToRefresh.refreshing}
+      onRefresh={() => void pullToRefresh.onRefresh()}
     >
       {myPageQuery.isError ? (
         <AppState

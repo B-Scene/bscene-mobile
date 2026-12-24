@@ -5,6 +5,7 @@ import {
   Image,
   Linking,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,6 +34,7 @@ import {
 } from "@/hooks/api/band/useBand";
 import { useNotificationsInfiniteQuery } from "@/hooks/api/notification/useNotification";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
@@ -156,6 +158,15 @@ export function BandHomeScreen() {
 
   const musicLinksQuery = useBandMusicLinksQuery(bandId);
 
+  const pullToRefresh = usePullToRefresh([
+    notificationsQuery,
+    activeBandQuery,
+    bandQuery,
+    postsQuery,
+    performancesQuery,
+    musicLinksQuery,
+  ]);
+
   const band = bandQuery.data;
 
   const posts = postsQuery.data?.posts ?? [];
@@ -265,6 +276,14 @@ export function BandHomeScreen() {
         showsVerticalScrollIndicator={false}
         scrollEnabled={!guide.open}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          guide.open ? undefined : (
+            <RefreshControl
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={() => void pullToRefresh.onRefresh()}
+            />
+          )
+        }
       >
         {isLoading ? (
           <AppState loading title="밴드 정보를 불러오는 중이에요" />

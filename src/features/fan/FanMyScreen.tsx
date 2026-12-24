@@ -11,6 +11,7 @@ import {
 import { useGenres, useRegions } from "@/hooks/api/onboarding/useOnboarding";
 import { useFanInformationQuery } from "@/hooks/api/user/useFanInformation";
 import { useFanMyPageQuery } from "@/hooks/api/user/useFanMyPage";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
@@ -51,6 +52,7 @@ export function FanMyScreen() {
   const isDesignPreview = __DEV__ && designPreviewEnabled;
   const myPageQuery = useFanMyPageQuery(!isDesignPreview);
   const fanInformationQuery = useFanInformationQuery(!isDesignPreview);
+  const pullToRefresh = usePullToRefresh([myPageQuery, fanInformationQuery]);
   const { data: genres = [] } = useGenres(!isDesignPreview);
   const { data: regions = [] } = useRegions(!isDesignPreview);
   const signOut = useAuthStore((state) => state.signOut);
@@ -67,6 +69,8 @@ export function FanMyScreen() {
       edges={["top"]}
       contentStyle={styles.container}
       header={<TabHeader title="마이" />}
+      refreshing={pullToRefresh.refreshing}
+      onRefresh={() => void pullToRefresh.onRefresh()}
     >
       {myPageQuery.isError ? (
         <AppState
