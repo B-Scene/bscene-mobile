@@ -1227,6 +1227,7 @@ const styles = StyleSheet.create({
 
   header: {
     height: 48,
+    marginTop: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

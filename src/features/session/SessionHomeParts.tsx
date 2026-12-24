@@ -869,6 +869,7 @@ export function FloatingCreateButton({
 const styles = StyleSheet.create({
   header: {
     height: 48,
+    marginTop: 10,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.white,

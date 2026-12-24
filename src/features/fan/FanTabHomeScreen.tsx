@@ -547,19 +547,19 @@ export function FanTabHomeScreen() {
 
   return (
     <Screen edges={["top", "left", "right"]} scroll={false} contentStyle={styles.screen}>
+      <HomeHeader
+        hasUnreadNotification={hasUnreadNotification}
+        swapAnchor={swapAnchor}
+        calendarAnchor={calendarAnchor}
+        onModeSwitch={() => setIsModeSwitchOpen(true)}
+        onNotificationPress={handleNotificationPress}
+      />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         scrollEnabled={!guide.open}
         contentContainerStyle={styles.container}
       >
-        <HomeHeader
-          hasUnreadNotification={hasUnreadNotification}
-          swapAnchor={swapAnchor}
-          calendarAnchor={calendarAnchor}
-          onModeSwitch={() => setIsModeSwitchOpen(true)}
-          onNotificationPress={handleNotificationPress}
-        />
-
         <View style={styles.content}>
           {isLoading ? (
             <LoadingBlock />
@@ -1167,8 +1167,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginLeft: -HOME_GUTTER_LEFT,
-    marginRight: -HOME_GUTTER_RIGHT,
     paddingHorizontal: 24,
     backgroundColor: colors.white,
   },

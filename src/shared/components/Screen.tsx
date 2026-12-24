@@ -1,4 +1,4 @@
-import { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +15,7 @@ type ScreenProps = PropsWithChildren<{
   scroll?: boolean;
   contentStyle?: ViewStyle;
   edges?: readonly Edge[];
+  header?: ReactNode;
 }>;
 
 export function Screen({
@@ -22,6 +23,7 @@ export function Screen({
   scroll = true,
   contentStyle,
   edges,
+  header,
 }: ScreenProps) {
   const content = scroll ? (
     <ScrollView
@@ -40,6 +42,7 @@ export function Screen({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
       >
+        {header}
         {content}
       </KeyboardAvoidingView>
     </SafeAreaView>

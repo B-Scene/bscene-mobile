@@ -2,7 +2,6 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { MyHeader } from "@/features/my/MyHeader";
 import {
   MenuDivider,
   MenuSection,
@@ -15,6 +14,7 @@ import { useFanMyPageQuery } from "@/hooks/api/user/useFanMyPage";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { TabHeader } from "@/shared/components/TabHeader";
 import { colors } from "@/shared/constants/theme";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
@@ -63,9 +63,11 @@ export function FanMyScreen() {
   };
 
   return (
-    <Screen edges={["top"]} contentStyle={styles.container}>
-      <MyHeader title="마이" showBack={false} />
-
+    <Screen
+      edges={["top"]}
+      contentStyle={styles.container}
+      header={<TabHeader title="마이" />}
+    >
       {myPageQuery.isError ? (
         <AppState
           title="마이페이지를 불러오지 못했어요"
