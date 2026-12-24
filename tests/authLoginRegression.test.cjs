@@ -164,6 +164,7 @@ test("onboarding completion persists server-confirmed mode and clears account dr
   let mode = null;
   let draftCleared = false;
   let signupCleared = false;
+  let explorePreferenceReset = false;
   let store;
   const create = (initializer) => {
     let state;
@@ -180,6 +181,7 @@ test("onboarding completion persists server-confirmed mode and clears account dr
     "@/shared/utils/secureTokenStorage": { secureTokenStorage: storage },
     "@/shared/utils/unregisterPushToken": { unregisterPushToken: async () => {} },
     "@/stores/useModeStore": { useModeStore: { getState: () => ({ setModeFromUserMode: (next) => { mode = next; } }) } },
+    "@/stores/useExplorePreferenceStore": { useExplorePreferenceStore: { getState: () => ({ reset: () => { explorePreferenceReset = true; } }) } },
     "@/stores/useOAuthSignupStore": { useOAuthSignupStore: { getState: () => ({ clearOAuthSignup: () => { signupCleared = true; } }) } },
     "@/stores/useOnboardingDraftStore": { useOnboardingDraftStore: { getState: () => ({ reset: () => { draftCleared = true; } }) } },
   });
@@ -199,4 +201,5 @@ test("onboarding completion persists server-confirmed mode and clears account dr
   assert.equal(memory.user, null);
   assert.equal(draftCleared, true);
   assert.equal(signupCleared, true);
+  assert.equal(explorePreferenceReset, true);
 });

@@ -20,6 +20,7 @@ import {
 import {
   useModeStore,
 } from "@/stores/useModeStore";
+import { useExplorePreferenceStore } from "@/stores/useExplorePreferenceStore";
 import { useOAuthSignupStore } from "@/stores/useOAuthSignupStore";
 import { useOnboardingDraftStore } from "@/stores/useOnboardingDraftStore";
 
@@ -167,6 +168,7 @@ export const useAuthStore =
         await secureTokenStorage.clearTokens();
         useOAuthSignupStore.getState().clearOAuthSignup();
         useOnboardingDraftStore.getState().reset();
+        useExplorePreferenceStore.getState().reset();
 
         set({
           status: "guest",

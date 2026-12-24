@@ -1,4 +1,5 @@
 import { deletePushToken } from "@/api/notification";
+import { getSafeErrorSummary } from "@/shared/utils/getSafeErrorSummary";
 import { getGrantedPushToken } from "@/shared/utils/pushNotifications";
 
 const UNREGISTER_TIMEOUT_MS = 3000;
@@ -26,7 +27,7 @@ export const unregisterPushToken = async () => {
       }),
     ]);
   } catch (error) {
-    console.warn("푸시 토큰을 삭제하지 못했어요.", error);
+    console.warn("푸시 토큰을 삭제하지 못했어요.", getSafeErrorSummary(error));
   } finally {
     clearTimeout(timer);
   }

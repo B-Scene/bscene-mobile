@@ -6,11 +6,13 @@ import { create } from "zustand";
 type ExplorePreferenceState = {
   registeredOnly: boolean;
   setRegisteredOnly: (registeredOnly: boolean) => void;
+  reset: () => void;
 };
 
 export const useExplorePreferenceStore = create<ExplorePreferenceState>(
   (set) => ({
     registeredOnly: false,
     setRegisteredOnly: (registeredOnly) => set({ registeredOnly }),
+    reset: () => set({ registeredOnly: false }),
   }),
 );
