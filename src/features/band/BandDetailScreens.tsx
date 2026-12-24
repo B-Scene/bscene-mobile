@@ -10,22 +10,9 @@ import {
   ConcertPoster,
   formatConcertDateTime,
 } from "@/features/concert/ConcertDetailParts";
-import {
-  getPostBackground,
-  PostArticle,
-  PostAuthor,
-  PostBody,
-  PostDetailError,
-  PostDetailSkeleton,
-  PostMedia,
-  PostStats,
-  PulseView,
-} from "@/features/post/PostDetailParts";
-import {
-  useBandPerformanceQuery,
-  useBandPostQuery,
-  useBandQuery,
-} from "@/hooks/api/band/useBand";
+import { FanContentDetailScreen } from "@/features/fan/FanContentDetailScreen";
+import { PulseView } from "@/features/post/PostDetailParts";
+import { useBandPerformanceQuery } from "@/hooks/api/band/useBand";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
 import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
@@ -175,57 +162,7 @@ export function BandPerformanceDetailScreen() {
 }
 
 export function BandPostDetailScreen() {
-  const params = useLocalSearchParams<{ postId?: string }>();
-  const postId = parseRouteId(params.postId);
-  const query = useBandPostQuery(postId);
-  const post = query.data;
-  const bandQuery = useBandQuery(post?.bandId ?? null);
-  const mediaUrls = post?.mediaUrls ?? [];
-
-  return (
-    <Screen
-      edges={["top", "left", "right"]}
-      contentStyle={styles.postContainer}
-    >
-      <AppHeader title="" style={styles.postHeader} />
-
-      {query.isLoading ? (
-        <PostDetailSkeleton />
-      ) : query.isError || !postId ? (
-        <PostDetailError
-          tone="band"
-          description="삭제되었거나 네트워크 연결이 불안정할 수 있어요."
-          onRetry={() => void query.refetch()}
-        />
-      ) : post ? (
-        <PostArticle>
-          <PostAuthor
-            bandName={bandQuery.data?.name ?? post.bandName}
-            imageUrl={bandQuery.data?.profileImageUrl}
-            createdAt={post.createdAt}
-          />
-
-          {post.type !== "TEXT" && mediaUrls.length > 0 ? (
-            <PostMedia
-              tone="band"
-              imageUrls={mediaUrls}
-              isVideo={post.type === "VIDEO"}
-              videoPosterUrl={post.thumbnailUrl}
-            />
-          ) : null}
-
-          <PostStats likeCount={0} commentCount={0} />
-
-          <PostBody
-            tone="band"
-            title={post.title || "제목 없는 콘텐츠"}
-            content={post.description}
-            tags={post.tags}
-          />
-        </PostArticle>
-      ) : null}
-    </Screen>
-  );
+  return <FanContentDetailScreen tone="band" />;
 }
 
 const styles = StyleSheet.create({
@@ -293,12 +230,6 @@ const styles = StyleSheet.create({
   retryText: {
     ...textStyles.body1,
     color: colors.white,
-  },
-  postContainer: {
-    paddingHorizontal: 0,
-    paddingTop: 0,
-    paddingBottom: 12,
-    backgroundColor: getPostBackground("band"),
   },
   postHeader: {
     paddingHorizontal: 15,

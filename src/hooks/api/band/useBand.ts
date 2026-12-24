@@ -16,6 +16,7 @@ import {
   getPosts,
   updatePost,
 } from "@/api/band/post";
+import { fanExploreKeys } from "@/hooks/api/fan/useFanExplore";
 import type {
   CreatePerformanceRequest,
   UpdatePerformanceRequest,
@@ -156,6 +157,11 @@ export const useUpdateBandPost = (postId?: number | null) => {
       await Promise.all([
         postId
           ? queryClient.invalidateQueries({ queryKey: bandKeys.postDetail(postId) })
+          : Promise.resolve(),
+        postId
+          ? queryClient.invalidateQueries({
+              queryKey: fanExploreKeys.postDetail(postId),
+            })
           : Promise.resolve(),
         queryClient.invalidateQueries({ queryKey: bandKeys.all }),
       ]);
