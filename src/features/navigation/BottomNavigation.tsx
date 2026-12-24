@@ -95,7 +95,7 @@ const FAN_TAB_CONTENT_BOTTOM = 15;
 const TAB_ICON_SIZE = 24;
 
 const ACTIVE_COLOR = {
-  fan: colors.primary500,
+  fan: colors.primary400,
   band: colors.secondary500,
 } as const;
 
@@ -140,14 +140,8 @@ export function BottomNavigation({
 
   const tabs = mode === "fan" ? FAN_NAV_TABS : BAND_NAV_TABS;
 
-  const usesFanDesign =
-    pathname === "/fan/home" ||
-    pathname.startsWith("/fan/home/") ||
-    pathname === "/fan/explore" ||
-    pathname.startsWith("/fan/explore/") ||
-    pathname.startsWith("/fan/bands/");
-  const activeColor = usesFanDesign ? colors.primary400 : ACTIVE_COLOR[mode];
   const isFanMode = mode === "fan";
+  const activeColor = ACTIVE_COLOR[mode];
   const paddingBottom = Math.max(
     insets.bottom,
     isFanMode ? FAN_TAB_CONTENT_BOTTOM : 10,
@@ -199,8 +193,8 @@ export function BottomNavigation({
             }
           >
             <View style={styles.iconSlot} pointerEvents="none">
-              {usesFanDesign ? (
-                <FanNavigationIcon id={tab.id} active={isActive} />
+              {isFanMode ? (
+                <FanNavigationIcon id={tab.id} active={isActive} color={color} />
               ) : (
                 <Icon size={TAB_ICON_SIZE} color={color} active={isActive} />
               )}
@@ -211,7 +205,7 @@ export function BottomNavigation({
               style={[
                 styles.label,
                 isFanMode && styles.fanLabel,
-                usesFanDesign && fanDesignText.caption3,
+                isFanMode && fanDesignText.caption3,
                 {
                   color,
                 },
@@ -226,7 +220,15 @@ export function BottomNavigation({
   );
 }
 
-function FanNavigationIcon({ id, active }: { id: string; active: boolean }) {
+function FanNavigationIcon({
+  id,
+  active,
+  color,
+}: {
+  id: string;
+  active: boolean;
+  color: string;
+}) {
   if (id === "home") {
     return <FanDesignIcon name={active ? "tabHomeActive" : "tabHome"} />;
   }
@@ -243,7 +245,11 @@ function FanNavigationIcon({ id, active }: { id: string; active: boolean }) {
     );
   }
 
-  return <FanDesignIcon name={id === "live" ? "tabLive" : "tabMy"} />;
+  if (id === "live") {
+    return <LiveNavIcon size={TAB_ICON_SIZE} color={color} active={active} />;
+  }
+
+  return <MyNavIcon size={TAB_ICON_SIZE} color={color} active={active} />;
 }
 
 export const BOTTOM_NAV_HEIGHT = 72;
