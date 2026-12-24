@@ -36,6 +36,10 @@ import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors } from "@/shared/constants/theme";
 import { requestPushToken } from "@/shared/utils/pushNotifications";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
+import {
+  canEnterApp,
+  canUserEnterApp,
+} from "@/shared/utils/onboardingEntry";
 import { secureTokenStorage } from "@/shared/utils/secureTokenStorage";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { getHomePathForMode } from "@/stores/useModeStore";
@@ -150,6 +154,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   const insets = useSafeAreaInsets();
   const draft = useOnboardingDraftStore();
   const setSession = useAuthStore((state) => state.setSession);
+  const user = useAuthStore((state) => state.user);
   const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
   const { signupToken, provider, clearOAuthSignup } = useOAuthSignupStore();
   const [acceptedAgreements, setAcceptedAgreements] = useState<
@@ -191,6 +196,23 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
     /^[1-4]$/.test(draft.genderCode);
 
   const handleBack = () => {
+    const isFanStepReentry =
+      canUserEnterApp(user) &&
+      (step === "fan-nickname" || step === "genre" || step === "region");
+
+    if (isFanStepReentry) {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace(
+          getHomePathForMode(user?.currentMode ?? null) as Parameters<
+            typeof router.replace
+          >[0]
+        );
+      }
+      return;
+    }
+
     switch (step) {
       case "agreement":
         router.replace("/login");
@@ -295,11 +317,11 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         regions: draft.regions,
       });
 
-      if (!result.completed || !result.currentMode) {
+      if (!result.currentMode || !canEnterApp(result)) {
         throw new Error("서버에서 온보딩 완료 상태를 확인하지 못했습니다.");
       }
 
-      await completeOnboarding(result.currentMode);
+      await completeOnboarding(result.currentMode, result.completed);
       draft.reset();
       router.replace(
         getHomePathForMode(result.currentMode) as Parameters<

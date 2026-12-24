@@ -6,6 +6,7 @@ import { AppState, Platform } from "react-native";
 
 import { notificationKeys } from "@/hooks/api/notification/useNotification";
 import { getNotificationDeepLink } from "@/shared/utils/notificationDeepLink";
+import { canUserEnterApp } from "@/shared/utils/onboardingEntry";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useModeStore } from "@/stores/useModeStore";
 
@@ -66,7 +67,7 @@ export function NativeNotificationBridge() {
       !navigationState?.key ||
       status !== "authenticated" ||
       !user ||
-      user.onboardingCompleted === false ||
+      !canUserEnterApp(user) ||
       (!pathname.startsWith("/fan/") && !pathname.startsWith("/band/"))
     ) {
       return;

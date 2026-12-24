@@ -89,6 +89,7 @@ export function ModeSwitchSheet({
   const isDesignPreview = __DEV__ && designPreviewEnabled;
   const setCurrentMode = useAuthStore((state) => state.setCurrentMode);
   const setOnboardingModes = useOnboardingDraftStore((state) => state.setModes);
+  const resetOnboardingDraft = useOnboardingDraftStore((state) => state.reset);
   const changeUserMode = useChangeUserMode();
   const toggleUserMode = useToggleUserMode();
   const { data: profiles } = useMyProfilesQuery(
@@ -193,6 +194,7 @@ export function ModeSwitchSheet({
     }
 
     if (selectedId === FAN_START_ID) {
+      resetOnboardingDraft();
       setOnboardingModes(["FAN", "BAND"], "FAN");
       close();
       router.push("/onboarding/fan-nickname");

@@ -154,7 +154,10 @@ type AuthState = {
   setCurrentMode: (
     currentMode: UserMode,
   ) => Promise<void>;
-  completeOnboarding: (currentMode: UserMode) => Promise<void>;
+  completeOnboarding: (
+    currentMode: UserMode,
+    onboardingCompleted?: boolean,
+  ) => Promise<void>;
 };
 
 export const useAuthStore =
@@ -222,7 +225,7 @@ export const useAuthStore =
         await clearSession();
       },
 
-      async completeOnboarding(currentMode) {
+      async completeOnboarding(currentMode, onboardingCompleted = true) {
         const user = get().user;
         if (!user) {
           throw new Error("저장된 사용자 정보가 없습니다.");
@@ -231,7 +234,7 @@ export const useAuthStore =
         const nextUser = {
           ...user,
           currentMode,
-          onboardingCompleted: true,
+          onboardingCompleted,
         };
 
         await secureTokenStorage.setUser(nextUser);
