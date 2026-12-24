@@ -26,6 +26,7 @@ import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
+import { TabHeader } from "@/shared/components/TabHeader";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import type {
@@ -98,10 +99,11 @@ function BandLiveHome({
   };
 
   return (
-    <Screen edges={["top"]} contentStyle={styles.bandContainer}>
-      <View style={styles.bandHeader}>
-        <Text style={styles.bandHeaderTitle}>라이브</Text>
-      </View>
+    <Screen
+      edges={["top"]}
+      contentStyle={styles.bandContainer}
+      header={<TabHeader title="라이브" />}
+    >
 
       <View style={styles.bandContent}>
         <BandLiveStartCard />
@@ -329,10 +331,11 @@ function FanLiveHome({
   };
 
   return (
-    <Screen edges={["top"]} contentStyle={styles.fanContainer}>
-      <View style={styles.fanHeader}>
-        <Text style={styles.fanHeaderTitle}>라이브</Text>
-      </View>
+    <Screen
+      edges={["top"]}
+      contentStyle={styles.fanContainer}
+      header={<TabHeader title="라이브" />}
+    >
 
       {isLoading ? (
         <Text style={styles.fanLoadingText}>라이브를 불러오는 중이에요.</Text>
@@ -739,20 +742,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
 
-  bandHeader: {
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
   bandListHeader: {
     paddingHorizontal: 20,
   },
 
-  bandHeaderTitle: {
-    ...textStyles.label2,
-    color: "#1D1A1A",
-  },
 
   bandContent: {
     paddingHorizontal: 20,
@@ -994,16 +988,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
 
-  fanHeader: {
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
-  fanHeaderTitle: {
-    ...textStyles.label2,
-    color: "#1D1A1A",
-  },
 
   fanContent: {
     paddingHorizontal: 20,

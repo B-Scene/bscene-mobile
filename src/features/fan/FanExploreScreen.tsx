@@ -18,8 +18,8 @@ import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
 import { mapExploreBand } from "@/features/fan/fanExploreMappers";
 import { useRecommendedExploreBandsInfiniteQuery } from "@/hooks/api/fan/useFanExplore";
-import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
+import { TabHeader } from "@/shared/components/TabHeader";
 import {
   getBandGenreLabels,
   getBandRegionLabels,
@@ -150,11 +150,8 @@ export function FanExploreScreen() {
 
   return (
     <Screen edges={["top", "left", "right"]} scroll={false} contentStyle={styles.container}>
-      <AppHeader
+      <TabHeader
         title="탐색"
-        showBack={false}
-        style={styles.header}
-        titleStyle={textStyles.label2}
         rightContent={
           <Pressable
             ref={searchAnchor}
@@ -271,10 +268,6 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 0,
     paddingVertical: 0,
-  },
-  header: {
-    marginTop: 10,
-    paddingHorizontal: 24,
   },
   listContent: {
     paddingLeft: 23,

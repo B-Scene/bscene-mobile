@@ -3,7 +3,6 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { ModeSwitchSheet } from "@/features/my/ModeSwitchSheet";
-import { MyHeader } from "@/features/my/MyHeader";
 import {
   EmptyState,
   MenuDivider,
@@ -16,6 +15,7 @@ import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
+import { TabHeader } from "@/shared/components/TabHeader";
 import { getPartLabel } from "@/shared/constants/bandLabels";
 import { colors } from "@/shared/constants/theme";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -43,9 +43,11 @@ export function BandMyScreen() {
   };
 
   return (
-    <Screen edges={["top"]} contentStyle={styles.container}>
-      <MyHeader title="마이" showBack={false} style={styles.header} />
-
+    <Screen
+      edges={["top"]}
+      contentStyle={styles.container}
+      header={<TabHeader title="마이" />}
+    >
       {myPageQuery.isError ? (
         <AppState
           title="밴드 마이페이지를 불러오지 못했어요"
@@ -185,9 +187,6 @@ export function BandMyScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    marginTop: 10,
-  },
   container: {
     paddingHorizontal: 0,
     paddingVertical: 0,
