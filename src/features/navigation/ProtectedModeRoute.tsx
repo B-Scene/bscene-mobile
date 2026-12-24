@@ -4,6 +4,10 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { useOnboardingStatus } from "@/hooks/api/onboarding/useOnboarding";
 import { colors } from "@/shared/constants/theme";
+import {
+  canEnterApp,
+  canUserEnterApp,
+} from "@/shared/utils/onboardingEntry";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import { getHomePathForMode, type AppMode } from "@/stores/useModeStore";
@@ -61,8 +65,8 @@ export function ProtectedModeRoute({
     }
 
     if (
-      user?.onboardingCompleted === false ||
-      onboardingStatus.data?.completed === false
+      (user && !canUserEnterApp(user)) ||
+      (onboardingStatus.data && !canEnterApp(onboardingStatus.data))
     ) {
       router.replace("/onboarding/agreement");
       return;
@@ -107,8 +111,8 @@ export function ProtectedModeRoute({
     isRestoring ||
     isCheckingModes ||
     status !== "authenticated" ||
-    user?.onboardingCompleted === false ||
-    onboardingStatus.data?.completed === false ||
+    (user && !canUserEnterApp(user)) ||
+    (onboardingStatus.data && !canEnterApp(onboardingStatus.data)) ||
     isModeBlocked
   ) {
     return (

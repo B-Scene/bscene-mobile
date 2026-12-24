@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
+import { canUserEnterApp } from "@/shared/utils/onboardingEntry";
 import { useAuthStore } from "@/stores/useAuthStore";
 import {
   getHomePathForMode,
@@ -49,7 +50,7 @@ export function SplashScreen() {
     }
 
     if (status === "authenticated") {
-      if (user?.onboardingCompleted === false) {
+      if (!canUserEnterApp(user)) {
         router.replace("/onboarding/agreement");
         return;
       }

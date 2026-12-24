@@ -34,6 +34,7 @@ import {
 } from "@/hooks/api/auth/useAuth";
 import { config } from "@/shared/constants/config";
 import { colors } from "@/shared/constants/theme";
+import { canUserEnterApp } from "@/shared/utils/onboardingEntry";
 import {
   secureTokenStorage,
   type RecentOAuthProvider,
@@ -179,7 +180,7 @@ export function LoginScreen() {
     await secureTokenStorage.setLastOAuthProvider(provider);
     setRecentProvider(provider);
 
-    const nextPath = data.token.user.onboardingCompleted
+    const nextPath = canUserEnterApp(data.token.user)
       ? getHomePathForMode(data.token.user.currentMode)
       : "/onboarding/agreement";
 
@@ -213,7 +214,7 @@ export function LoginScreen() {
       disableDesignPreview();
       await setSession(session);
 
-      const nextPath = session.user.onboardingCompleted
+      const nextPath = canUserEnterApp(session.user)
         ? getHomePathForMode(session.user.currentMode)
         : "/onboarding/agreement";
 

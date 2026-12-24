@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { registerPushToken } from "@/api/notification";
 import { subscribeFcmTokenRefresh } from "@/shared/utils/fcmToken";
+import { canUserEnterApp } from "@/shared/utils/onboardingEntry";
 import {
   getGrantedPushToken,
   getNativePushTokenPlatform,
@@ -13,8 +14,8 @@ import { useAuthStore } from "@/stores/useAuthStore";
 export function PushTokenSync() {
   const status = useAuthStore((state) => state.status);
   const userId = useAuthStore((state) => state.user?.userId ?? null);
-  const onboardingCompleted = useAuthStore(
-    (state) => state.user?.onboardingCompleted ?? false,
+  const onboardingCompleted = useAuthStore((state) =>
+    canUserEnterApp(state.user),
   );
   const registeredKeyRef = useRef<string | null>(null);
 

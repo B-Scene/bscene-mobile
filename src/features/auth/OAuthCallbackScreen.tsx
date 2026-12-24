@@ -9,6 +9,7 @@ import {
   secureTokenStorage,
   type RecentOAuthProvider,
 } from "@/shared/utils/secureTokenStorage";
+import { canUserEnterApp } from "@/shared/utils/onboardingEntry";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { getHomePathForMode } from "@/stores/useModeStore";
 import { useOAuthSignupStore } from "@/stores/useOAuthSignupStore";
@@ -55,7 +56,7 @@ export function OAuthCallbackScreen() {
           if (provider) {
             await secureTokenStorage.setLastOAuthProvider(provider);
           }
-          const nextPath = data.token.user.onboardingCompleted
+          const nextPath = canUserEnterApp(data.token.user)
             ? getHomePathForMode(data.token.user.currentMode)
             : "/onboarding/agreement";
           router.replace(nextPath as Parameters<typeof router.replace>[0]);
