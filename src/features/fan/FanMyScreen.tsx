@@ -64,7 +64,7 @@ export function FanMyScreen() {
 
   return (
     <Screen edges={["top"]} contentStyle={styles.container}>
-      <MyHeader title="마이" showBack={false} />
+      <MyHeader title="마이" showBack={false} style={styles.header} />
 
       {myPageQuery.isError ? (
         <AppState
@@ -178,6 +178,9 @@ export function FanMyScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    marginTop: 10,
+  },
   container: {
     paddingHorizontal: 0,
     paddingVertical: 0,
