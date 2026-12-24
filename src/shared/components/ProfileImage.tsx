@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image, StyleSheet } from "react-native";
 
 import { AppIcon } from "@/shared/components/AppIcon";
@@ -25,8 +26,9 @@ export function ProfileImage({
   variant = "user",
 }: ProfileImageProps) {
   const url = getRenderableUrl(imageUrl);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  if (!url) {
+  if (!url || failedUrl === url) {
     return (
       <AppIcon
         name={variant === "band" ? "bandDefaultProfile" : "userDefaultProfile"}
@@ -38,6 +40,7 @@ export function ProfileImage({
   return (
     <Image
       source={{ uri: url }}
+      onError={() => setFailedUrl(url)}
       style={[
         styles.image,
         { width: size, height: size, borderRadius: size / 2 },
