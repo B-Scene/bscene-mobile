@@ -42,6 +42,7 @@ import {
   PostDetailSkeleton,
   PostMedia,
   PostStats,
+  type PostTone,
 } from "@/features/post/PostDetailParts";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
@@ -115,7 +116,11 @@ const getMediaUrls = (
     ]),
   );
 
-export function FanContentDetailScreen() {
+export function FanContentDetailScreen({
+  tone = "fan",
+}: {
+  tone?: PostTone;
+} = {}) {
   const params =
     useLocalSearchParams<{
       postId?: string;
@@ -536,7 +541,7 @@ export function FanContentDetailScreen() {
   ) => (
     <PostCommentItem
       key={`${comment.commentId}-${comment.createdAt}`}
-      tone="fan"
+      tone={tone}
       comment={comment}
       isEditable={isEditable}
       isEditing={
@@ -580,6 +585,8 @@ export function FanContentDetailScreen() {
       ]}
       contentStyle={{
         ...styles.container,
+        backgroundColor:
+          getPostBackground(tone),
         paddingBottom:
           insets.bottom,
       }}
@@ -594,7 +601,7 @@ export function FanContentDetailScreen() {
       ) : postQuery.isError ||
         !post ? (
         <PostDetailError
-          tone="fan"
+          tone={tone}
           description="삭제되었거나 네트워크 연결이 불안정할 수 있어요."
           onRetry={() =>
             void postQuery.refetch()
@@ -602,7 +609,7 @@ export function FanContentDetailScreen() {
         />
       ) : (
         <>
-          <PostArticle tone="fan">
+          <PostArticle tone={tone}>
             <PostAuthor
               bandName={
                 post.bandName ??
@@ -617,7 +624,7 @@ export function FanContentDetailScreen() {
                 post.createdAt
               }
               onPress={
-                post.bandId
+                tone === "fan" && post.bandId
                   ? () =>
                       router.push(
                         `/fan/bands/${post.bandId}` as Parameters<
@@ -631,7 +638,7 @@ export function FanContentDetailScreen() {
             {mediaType !== "TEXT" &&
             mediaUrls.length > 0 ? (
               <PostMedia
-                tone="fan"
+                tone={tone}
                 imageUrls={
                   mediaUrls
                 }
@@ -666,7 +673,7 @@ export function FanContentDetailScreen() {
             />
 
             <PostBody
-              tone="fan"
+              tone={tone}
               title={
                 post.title ??
                 "콘텐츠"
@@ -681,11 +688,11 @@ export function FanContentDetailScreen() {
           </PostArticle>
 
           <PostCommentSection
-            tone="fan"
+            tone={tone}
             count={commentCount}
           >
             <PostCommentComposer
-              tone="fan"
+              tone={tone}
               value={commentText}
               isPending={
                 createCommentMutation.isPending
@@ -708,12 +715,12 @@ export function FanContentDetailScreen() {
 
             {commentsQuery.isLoading ? (
               <PostCommentMessage
-                tone="fan"
+                tone={tone}
                 message="댓글을 불러오고 있어요"
               />
             ) : commentsQuery.isError ? (
               <PostCommentMessage
-                tone="fan"
+                tone={tone}
                 message="댓글을 불러오지 못했어요"
                 actionLabel="다시 시도"
                 onAction={() =>
@@ -725,7 +732,7 @@ export function FanContentDetailScreen() {
               separateMyComments.length ===
                 0 ? (
               <PostCommentMessage
-                tone="fan"
+                tone={tone}
                 message="아직 댓글이 없어요"
               />
             ) : (
@@ -775,7 +782,7 @@ export function FanContentDetailScreen() {
 
                 {commentsQuery.isFetchingNextPage ? (
                   <PostCommentMessage
-                    tone="fan"
+                    tone={tone}
                     message="댓글을 더 불러오고 있어요"
                   />
                 ) : commentsQuery.hasNextPage ? (
@@ -786,9 +793,11 @@ export function FanContentDetailScreen() {
                     }
                   >
                     <Text
-                      style={
-                        styles.loadMore
-                      }
+                      style={[
+                        styles.loadMore,
+                        tone === "band" &&
+                          styles.loadMoreBand,
+                      ]}
                     >
                       댓글 더 보기
                     </Text>
@@ -808,8 +817,6 @@ const styles =
     container: {
       paddingHorizontal: 0,
       paddingTop: 0,
-      backgroundColor:
-        getPostBackground("fan"),
     },
 
     header: {
@@ -821,5 +828,10 @@ const styles =
       color:
         colors.primary400,
       textAlign: "center",
+    },
+
+    loadMoreBand: {
+      color:
+        colors.secondary500,
     },
   });
