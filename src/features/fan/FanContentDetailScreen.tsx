@@ -8,9 +8,7 @@ import {
 } from "react";
 import {
   Alert,
-  Pressable,
   StyleSheet,
-  Text,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,34 +26,26 @@ import {
 } from "@/hooks/api/fan/useFanExplore";
 
 import {
+  PostCommentSheet,
+  type PostCommentSheetItem,
+} from "@/features/post/PostCommentSheet";
+import {
   getPostBackground,
   PostArticle,
   PostAuthor,
   PostBody,
-  PostCommentComposer,
-  PostCommentError,
-  PostCommentGroup,
-  PostCommentItem,
-  PostCommentMessage,
-  PostCommentSection,
   PostDetailError,
   PostDetailSkeleton,
   PostMedia,
   PostStats,
   type PostTone,
 } from "@/features/post/PostDetailParts";
+import { useMyProfilesQuery } from "@/hooks/api/user/useMyProfiles";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
-import {
-  colors,
-  textStyles,
-} from "@/shared/constants/theme";
 import { useAuthStore } from "@/stores/useAuthStore";
 
-import type {
-  FanExplorePostDetail,
-  NormalizedFanExplorePostComment,
-} from "@/types/fan/explore";
+import type { FanExplorePostDetail } from "@/types/fan/explore";
 
 const parseRouteId = (
   value?: string | string[],
@@ -183,6 +173,17 @@ export function FanContentDetailScreen({
     commentErrorMessage,
     setCommentErrorMessage,
   ] = useState("");
+
+  const [
+    isCommentSheetOpen,
+    setIsCommentSheetOpen,
+  ] = useState(false);
+
+  const myProfilesQuery =
+    useMyProfilesQuery(
+      {},
+      { enabled: tone === "fan" },
+    );
 
   const post =
     postQuery.data;
@@ -535,46 +536,34 @@ export function FanContentDetailScreen({
         ),
     );
 
-  const renderComment = (
-    comment: NormalizedFanExplorePostComment,
-    isEditable: boolean,
-  ) => (
-    <PostCommentItem
-      key={`${comment.commentId}-${comment.createdAt}`}
-      tone={tone}
-      comment={comment}
-      isEditable={isEditable}
-      isEditing={
-        comment.commentId != null &&
-        comment.commentId ===
-          editingCommentId
-      }
-      editValue={
-        editingCommentText
-      }
-      isSavePending={
-        updateCommentMutation.isPending
-      }
-      onStartEdit={() =>
-        beginEditComment(
-          comment.commentId,
-          comment.content,
-        )
-      }
-      onCancelEdit={cancelEdit}
-      onEditValueChange={
-        setEditingCommentText
-      }
-      onSubmitEdit={() =>
-        void saveEdit()
-      }
-      onDelete={() =>
-        deleteComment(
-          comment.commentId,
-        )
-      }
-    />
-  );
+  const commentSheetItems: PostCommentSheetItem[] = [
+    ...separateMyComments.map((comment) => ({
+      comment,
+      isMine: comment.commentId != null,
+    })),
+    ...comments.map((comment) => ({
+      comment,
+      isMine:
+        comment.isMine ||
+        (comment.commentId != null &&
+          myCommentIds.has(comment.commentId)) ||
+        (currentUserId != null &&
+          comment.authorId === currentUserId),
+    })),
+  ];
+
+  const myProfileImageUrl =
+    tone === "band"
+      ? post?.profileImageUrl ??
+        post?.band?.profileImageUrl
+      : myProfilesQuery.data?.fanProfile
+          ?.profileImageUrl;
+
+  const closeCommentSheet = () => {
+    setIsCommentSheetOpen(false);
+    cancelEdit();
+    setCommentErrorMessage("");
+  };
 
   return (
     <Screen
@@ -670,6 +659,9 @@ export function FanContentDetailScreen({
               onLikePress={() =>
                 void toggleLike()
               }
+              onCommentPress={() =>
+                setIsCommentSheetOpen(true)
+              }
             />
 
             <PostBody
@@ -687,125 +679,56 @@ export function FanContentDetailScreen({
             />
           </PostArticle>
 
-          <PostCommentSection
+          <PostCommentSheet
+            open={isCommentSheetOpen}
             tone={tone}
             count={commentCount}
-          >
-            <PostCommentComposer
-              tone={tone}
-              value={commentText}
-              isPending={
-                createCommentMutation.isPending
-              }
-              onChangeText={
-                setCommentText
-              }
-              onSubmit={() =>
-                void submitComment()
-              }
-            />
-
-            {commentErrorMessage ? (
-              <PostCommentError
-                message={
-                  commentErrorMessage
-                }
-              />
-            ) : null}
-
-            {commentsQuery.isLoading ? (
-              <PostCommentMessage
-                tone={tone}
-                message="댓글을 불러오고 있어요"
-              />
-            ) : commentsQuery.isError ? (
-              <PostCommentMessage
-                tone={tone}
-                message="댓글을 불러오지 못했어요"
-                actionLabel="다시 시도"
-                onAction={() =>
-                  void commentsQuery.refetch()
-                }
-              />
-            ) : comments.length ===
-                0 &&
-              separateMyComments.length ===
-                0 ? (
-              <PostCommentMessage
-                tone={tone}
-                message="아직 댓글이 없어요"
-              />
-            ) : (
-              <>
-                {separateMyComments.length >
-                0 ? (
-                  <PostCommentGroup title="내 댓글">
-                    {separateMyComments.map(
-                      (comment) =>
-                        renderComment(
-                          comment,
-                          comment.commentId !=
-                            null,
-                        ),
-                    )}
-                  </PostCommentGroup>
-                ) : null}
-
-                {comments.length >
-                0 ? (
-                  <PostCommentGroup
-                    title={
-                      separateMyComments.length >
-                      0
-                        ? "전체 댓글"
-                        : undefined
-                    }
-                  >
-                    {comments.map(
-                      (comment) =>
-                        renderComment(
-                          comment,
-                          comment.isMine ||
-                            (comment.commentId !=
-                              null &&
-                              myCommentIds.has(
-                                comment.commentId,
-                              )) ||
-                            (currentUserId !=
-                              null &&
-                              comment.authorId ===
-                                currentUserId),
-                        ),
-                    )}
-                  </PostCommentGroup>
-                ) : null}
-
-                {commentsQuery.isFetchingNextPage ? (
-                  <PostCommentMessage
-                    tone={tone}
-                    message="댓글을 더 불러오고 있어요"
-                  />
-                ) : commentsQuery.hasNextPage ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={
-                      loadMoreComments
-                    }
-                  >
-                    <Text
-                      style={[
-                        styles.loadMore,
-                        tone === "band" &&
-                          styles.loadMoreBand,
-                      ]}
-                    >
-                      댓글 더 보기
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </>
+            items={commentSheetItems}
+            isLoading={commentsQuery.isLoading}
+            isError={commentsQuery.isError}
+            isFetchingNextPage={
+              commentsQuery.isFetchingNextPage
+            }
+            hasNextPage={Boolean(
+              commentsQuery.hasNextPage,
             )}
-          </PostCommentSection>
+            errorMessage={commentErrorMessage}
+            myProfileImageUrl={myProfileImageUrl}
+            value={
+              editingCommentId != null
+                ? editingCommentText
+                : commentText
+            }
+            isSubmitting={
+              editingCommentId != null
+                ? updateCommentMutation.isPending
+                : createCommentMutation.isPending
+            }
+            editingCommentId={editingCommentId}
+            onClose={closeCommentSheet}
+            onRetry={() =>
+              void commentsQuery.refetch()
+            }
+            onLoadMore={loadMoreComments}
+            onChangeText={
+              editingCommentId != null
+                ? setEditingCommentText
+                : setCommentText
+            }
+            onSubmit={() =>
+              void (editingCommentId != null
+                ? saveEdit()
+                : submitComment())
+            }
+            onStartEdit={(comment) =>
+              beginEditComment(
+                comment.commentId,
+                comment.content,
+              )
+            }
+            onCancelEdit={cancelEdit}
+            onDelete={deleteComment}
+          />
         </>
       )}
     </Screen>
@@ -821,17 +744,5 @@ const styles =
 
     header: {
       paddingHorizontal: 15,
-    },
-
-    loadMore: {
-      ...textStyles.caption3,
-      color:
-        colors.primary400,
-      textAlign: "center",
-    },
-
-    loadMoreBand: {
-      color:
-        colors.secondary500,
     },
   });

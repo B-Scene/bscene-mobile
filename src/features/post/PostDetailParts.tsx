@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
   type NativeScrollEvent,
@@ -22,8 +21,6 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { formatRelativeTime } from "@/shared/utils/formatRelativeTime";
-
-import type { NormalizedFanExplorePostComment } from "@/types/fan/explore";
 
 export type PostTone = "fan" | "band";
 
@@ -355,12 +352,14 @@ export function PostStats({
   commentCount,
   likeDisabled,
   onLikePress,
+  onCommentPress,
 }: {
   isLiked?: boolean;
   likeCount: number;
   commentCount: number;
   likeDisabled?: boolean;
   onLikePress?: () => void;
+  onCommentPress?: () => void;
 }) {
   return (
     <View style={styles.stats}>
@@ -376,10 +375,17 @@ export function PostStats({
         <Text style={styles.statText}>{likeCount}</Text>
       </Pressable>
 
-      <View style={styles.stat}>
+      <Pressable
+        accessibilityRole={onCommentPress ? "button" : undefined}
+        accessibilityLabel="댓글 보기"
+        disabled={!onCommentPress}
+        hitSlop={8}
+        style={styles.stat}
+        onPress={onCommentPress}
+      >
         <AppIcon name="postComment" size={20} />
         <Text style={styles.statText}>{commentCount}</Text>
-      </View>
+      </Pressable>
     </View>
   );
 }
@@ -415,246 +421,6 @@ export function PostBody({
           ))}
         </View>
       ) : null}
-    </View>
-  );
-}
-
-export function PostCommentSection({
-  tone,
-  count,
-  children,
-}: {
-  tone: PostTone;
-  count: number;
-  children: ReactNode;
-}) {
-  return (
-    <View
-      style={[
-        styles.comments,
-        { backgroundColor: TONES[tone].background },
-      ]}
-    >
-      <Text style={styles.commentHeading}>댓글 {count}</Text>
-      {children}
-    </View>
-  );
-}
-
-function PostCommentInput({
-  tone,
-  value,
-  placeholder,
-  onChangeText,
-}: {
-  tone: PostTone;
-  value: string;
-  placeholder?: string;
-  onChangeText: (value: string) => void;
-}) {
-  const [isFocused, setIsFocused] = useState(false);
-
-  return (
-    <TextInput
-      multiline
-      value={value}
-      maxLength={500}
-      placeholder={placeholder}
-      placeholderTextColor={colors.neutral500}
-      textAlignVertical="top"
-      style={[
-        styles.commentInput,
-        isFocused && { borderColor: TONES[tone].accent },
-      ]}
-      onBlur={() => setIsFocused(false)}
-      onChangeText={onChangeText}
-      onFocus={() => setIsFocused(true)}
-    />
-  );
-}
-
-export function PostCommentComposer({
-  tone,
-  value,
-  isPending,
-  onChangeText,
-  onSubmit,
-}: {
-  tone: PostTone;
-  value: string;
-  isPending: boolean;
-  onChangeText: (value: string) => void;
-  onSubmit: () => void;
-}) {
-  const isDisabled = !value.trim() || isPending;
-
-  return (
-    <View style={styles.composer}>
-      <PostCommentInput
-        tone={tone}
-        value={value}
-        placeholder="댓글을 입력해주세요"
-        onChangeText={onChangeText}
-      />
-      <View style={styles.composerFooter}>
-        <Text style={styles.counter}>{value.length}/500</Text>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isDisabled}
-          style={[
-            styles.submitButton,
-            {
-              backgroundColor: isDisabled
-                ? colors.neutral400
-                : TONES[tone].accent,
-            },
-          ]}
-          onPress={onSubmit}
-        >
-          <Text style={styles.submitText}>등록</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-export function PostCommentMessage({
-  tone,
-  message,
-  actionLabel,
-  onAction,
-}: {
-  tone: PostTone;
-  message: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
-  return (
-    <View style={styles.commentMessage}>
-      <Text style={styles.commentMessageText}>{message}</Text>
-      {actionLabel ? (
-        <Pressable accessibilityRole="button" onPress={onAction}>
-          <Text style={[styles.textAction, { color: TONES[tone].accent }]}>
-            {actionLabel}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-export function PostCommentError({ message }: { message: string }) {
-  return <Text style={styles.commentError}>{message}</Text>;
-}
-
-export function PostCommentGroup({
-  title,
-  children,
-}: {
-  title?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.commentGroup}>
-      {title ? <Text style={styles.commentGroupTitle}>{title}</Text> : null}
-      {children}
-    </View>
-  );
-}
-
-export function PostCommentItem({
-  tone,
-  comment,
-  isEditable,
-  isEditing,
-  editValue,
-  isSavePending,
-  onStartEdit,
-  onCancelEdit,
-  onEditValueChange,
-  onSubmitEdit,
-  onDelete,
-}: {
-  tone: PostTone;
-  comment: NormalizedFanExplorePostComment;
-  isEditable: boolean;
-  isEditing: boolean;
-  editValue: string;
-  isSavePending: boolean;
-  onStartEdit: () => void;
-  onCancelEdit: () => void;
-  onEditValueChange: (value: string) => void;
-  onSubmitEdit: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <View style={styles.comment}>
-      <ProfileImage imageUrl={comment.profileImageUrl} size={35} />
-
-      <View style={styles.commentMain}>
-        <View style={styles.commentMeta}>
-          <Text style={styles.commentAuthor}>{comment.authorName}</Text>
-          {comment.writerMode === "BAND" ? (
-            <AppIcon name="officialBadge" size={14} />
-          ) : null}
-          {comment.createdAt ? (
-            <Text style={styles.commentTime}>
-              {formatRelativeTime(comment.createdAt)}
-            </Text>
-          ) : null}
-        </View>
-
-        {isEditing ? (
-          <View style={styles.editForm}>
-            <PostCommentInput
-              tone={tone}
-              value={editValue}
-              onChangeText={onEditValueChange}
-            />
-            <View style={styles.editActions}>
-              <Pressable accessibilityRole="button" onPress={onCancelEdit}>
-                <Text style={[styles.textAction, styles.cancelText]}>취소</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isSavePending}
-                onPress={onSubmitEdit}
-              >
-                <Text
-                  style={[
-                    styles.textAction,
-                    {
-                      color:
-                        isSavePending || !editValue.trim()
-                          ? colors.neutral500
-                          : TONES[tone].accent,
-                    },
-                  ]}
-                >
-                  저장
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : (
-          <Text style={styles.commentContent}>{comment.content}</Text>
-        )}
-
-        {!isEditing && isEditable ? (
-          <View style={styles.commentActions}>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={onStartEdit}
-            >
-              <Text style={styles.commentAction}>수정</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={onDelete}>
-              <Text style={styles.commentAction}>삭제</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </View>
     </View>
   );
 }
@@ -864,122 +630,5 @@ const styles = StyleSheet.create({
   },
   tagText: {
     ...textStyles.caption3,
-  },
-  comments: {
-    flexGrow: 1,
-    gap: 16,
-    paddingLeft: 25,
-    paddingRight: 26,
-    paddingTop: 16,
-    paddingBottom: 24,
-  },
-  commentHeading: {
-    ...textStyles.caption3,
-    color: colors.neutral900,
-  },
-  composer: {
-    gap: 8,
-  },
-  commentInput: {
-    ...textStyles.caption2,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.neutral300,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    color: colors.neutral900,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  composerFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  counter: {
-    ...textStyles.caption4,
-    color: colors.neutral500,
-  },
-  submitButton: {
-    height: 32,
-    minWidth: 68,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    paddingHorizontal: 14,
-  },
-  submitText: {
-    ...textStyles.caption3,
-    color: colors.white,
-  },
-  commentError: {
-    ...textStyles.caption3,
-    color: colors.secondary500,
-  },
-  commentMessage: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  commentMessageText: {
-    ...textStyles.caption2,
-    color: colors.neutral600,
-  },
-  textAction: {
-    ...textStyles.caption3,
-  },
-  cancelText: {
-    color: colors.neutral600,
-  },
-  commentGroup: {
-    gap: 12,
-  },
-  commentGroupTitle: {
-    ...textStyles.caption3,
-    color: colors.neutral700,
-  },
-  comment: {
-    flexDirection: "row",
-    gap: 16,
-  },
-  commentMain: {
-    flex: 1,
-    minWidth: 0,
-  },
-  commentMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  commentAuthor: {
-    ...textStyles.caption3,
-    color: colors.neutral900,
-  },
-  commentTime: {
-    ...textStyles.caption4,
-    color: colors.neutral500,
-  },
-  commentContent: {
-    ...textStyles.caption2,
-    color: colors.neutral700,
-  },
-  commentActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 6,
-  },
-  commentAction: {
-    ...textStyles.caption4,
-    color: colors.neutral600,
-  },
-  editForm: {
-    gap: 8,
-    marginTop: 6,
-  },
-  editActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
   },
 });
