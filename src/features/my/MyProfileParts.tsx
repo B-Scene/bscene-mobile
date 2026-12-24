@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -11,9 +10,6 @@ import Svg, { Path } from "react-native-svg";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
-
-const clamp = (min: number, value: number, max: number) =>
-  Math.min(Math.max(value, min), max);
 
 export function ProfileSummary({
   name,
@@ -73,19 +69,11 @@ export type StatItem = {
 };
 
 export function StatRow({ stats }: { stats: StatItem[] }) {
-  const { width } = useWindowDimensions();
-  const paddingHorizontal = clamp(16, width * 0.06, 40);
-  const dividerMargin = clamp(16, width * 0.04, 38);
-
   return (
-    <View style={[styles.statRow, { paddingHorizontal }]}>
+    <View style={styles.statRow}>
       {stats.map((stat, index) => (
-        <View key={stat.label} style={styles.statGroup}>
-          {index > 0 ? (
-            <View
-              style={[styles.statDivider, { marginHorizontal: dividerMargin }]}
-            />
-          ) : null}
+        <Fragment key={stat.label}>
+          {index > 0 ? <View style={styles.statDivider} /> : null}
 
           <Pressable
             accessibilityRole={stat.onPress ? "button" : undefined}
@@ -98,7 +86,7 @@ export function StatRow({ stats }: { stats: StatItem[] }) {
               {stat.label}
             </Text>
           </Pressable>
-        </View>
+        </Fragment>
       ))}
     </View>
   );
@@ -226,11 +214,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.white,
     paddingVertical: 16,
-  },
-  statGroup: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
   },
   statButton: {
     flex: 1,
