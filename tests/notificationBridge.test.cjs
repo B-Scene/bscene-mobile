@@ -23,6 +23,7 @@ function loadTypeScript(file, modules = {}) {
 }
 
 const { getNotificationDeepLink } = loadTypeScript('src/shared/utils/notificationDeepLink.ts');
+const onboardingEntry = loadTypeScript('src/shared/utils/onboardingEntry.ts');
 
 test('web bridge renders without importing native notification APIs', () => {
   const { NativeNotificationBridge } = loadTypeScript(
@@ -88,6 +89,7 @@ function createBridge() {
         } },
       },
       '@/shared/utils/notificationDeepLink': { getNotificationDeepLink },
+      '@/shared/utils/onboardingEntry': onboardingEntry,
       '@/stores/useAuthStore': { useAuthStore: (selector) => selector(state) },
       '@/stores/useModeStore': { useModeStore: (selector) => selector(state) },
     },
@@ -137,6 +139,18 @@ test('tap survives login and onboarding until an authenticated screen is mounted
   assert.deepEqual(bridge.pushes, []);
   bridge.render(ready);
   assert.deepEqual(bridge.pushes, ['/fan/live/room/42']);
+});
+
+test('band-only signup user (onboarding incomplete, BAND mode) still receives the tap', () => {
+  const bridge = createBridge();
+  bridge.render({
+    ...ready,
+    response: response(),
+    pathname: '/band/home',
+    mode: 'band',
+    user: { onboardingCompleted: false, currentMode: 'BAND' },
+  });
+  assert.deepEqual(bridge.pushes, ['/band/live/room/42']);
 });
 
 test('navigation must be mounted before a response is consumed', () => {
