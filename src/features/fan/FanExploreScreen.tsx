@@ -18,6 +18,7 @@ import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
 import { mapExploreBand } from "@/features/fan/fanExploreMappers";
 import { useRecommendedExploreBandsInfiniteQuery } from "@/hooks/api/fan/useFanExplore";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { Screen } from "@/shared/components/Screen";
 import { TabHeader } from "@/shared/components/TabHeader";
 import {
@@ -69,6 +70,7 @@ export function FanExploreScreen() {
     !isDesignPreview,
   );
   const { toggleFollow, followLayer } = useExploreFollow();
+  const pullToRefresh = usePullToRefresh([query]);
 
   const bands = useMemo(() => {
     const items = (query.data?.pages.flatMap((page) => page.items) ?? []).map(
@@ -184,6 +186,10 @@ export function FanExploreScreen() {
 
       <FlatList
         scrollEnabled={!guide.open}
+        refreshing={pullToRefresh.refreshing}
+        onRefresh={
+          guide.open ? undefined : () => void pullToRefresh.onRefresh()
+        }
         data={displayedBands}
         keyExtractor={({ item }) => item.id}
         contentContainerStyle={[

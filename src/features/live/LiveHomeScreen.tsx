@@ -22,6 +22,7 @@ import {
   useLiveHomeQuery,
   useToggleLiveAlarmMutation,
 } from "@/hooks/api/live/useLive";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
@@ -48,6 +49,7 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
   const isDesignPreview = __DEV__ && designPreviewEnabled;
   const query = useLiveHomeQuery(!isDesignPreview);
   const data = isDesignPreview ? liveDesignPreviewHome : query.data;
+  const pullToRefresh = usePullToRefresh([query]);
 
   if (mode === "band") {
     return (
@@ -56,6 +58,8 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
         isLoading={!isDesignPreview && query.isLoading}
         isError={!isDesignPreview && (query.isError || !data)}
         onRetry={() => void query.refetch()}
+        refreshing={pullToRefresh.refreshing}
+        onRefresh={() => void pullToRefresh.onRefresh()}
       />
     );
   }
@@ -66,6 +70,8 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
       isLoading={!isDesignPreview && query.isLoading}
       isError={!isDesignPreview && (query.isError || !data)}
       onRetry={() => void query.refetch()}
+      refreshing={pullToRefresh.refreshing}
+      onRefresh={() => void pullToRefresh.onRefresh()}
     />
   );
 }
@@ -75,11 +81,15 @@ function BandLiveHome({
   isLoading,
   isError,
   onRetry,
+  refreshing,
+  onRefresh,
 }: {
   data: ReturnType<typeof useLiveHomeQuery>["data"];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  refreshing: boolean;
+  onRefresh: () => void;
 }) {
   const now = useScheduledLiveNow();
 
@@ -103,6 +113,8 @@ function BandLiveHome({
       edges={["top"]}
       contentStyle={styles.bandContainer}
       header={<TabHeader title="라이브" />}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
     >
 
       <View style={styles.bandContent}>
@@ -285,11 +297,15 @@ function FanLiveHome({
   isLoading,
   isError,
   onRetry,
+  refreshing,
+  onRefresh,
 }: {
   data: ReturnType<typeof useLiveHomeQuery>["data"];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  refreshing: boolean;
+  onRefresh: () => void;
 }) {
   const toggleAlarmMutation = useToggleLiveAlarmMutation();
   const [notificationOverrides, setNotificationOverrides] = useState<
@@ -335,6 +351,8 @@ function FanLiveHome({
       edges={["top"]}
       contentStyle={styles.fanContainer}
       header={<TabHeader title="라이브" />}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
     >
 
       {isLoading ? (

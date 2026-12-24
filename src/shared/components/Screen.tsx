@@ -2,6 +2,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -16,6 +17,8 @@ type ScreenProps = PropsWithChildren<{
   contentStyle?: ViewStyle;
   edges?: readonly Edge[];
   header?: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }>;
 
 export function Screen({
@@ -24,11 +27,18 @@ export function Screen({
   contentStyle,
   edges,
   header,
+  refreshing = false,
+  onRefresh,
 }: ScreenProps) {
   const content = scroll ? (
     <ScrollView
       contentContainerStyle={[styles.content, contentStyle]}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        ) : undefined
+      }
     >
       {children}
     </ScrollView>

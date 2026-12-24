@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import {
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,6 +25,7 @@ import {
   useFollowExploreBand,
   useUnfollowExploreBand,
 } from "@/hooks/api/fan/useFanExplore";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { FanEntryGuide, useFanEntryGuide, useFanGuideAnchor, type FanGuideAnchor } from "@/features/fan/FanEntryGuide";
 import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
@@ -409,6 +411,12 @@ export function FanTabHomeScreen() {
   const pendingParticipationQuery = usePendingPerformanceParticipationQuery(
     !isDesignPreview,
   );
+  const pullToRefresh = usePullToRefresh([
+    fanHomeQuery,
+    upcomingQuery,
+    notificationsQuery,
+    pendingParticipationQuery,
+  ]);
   const completeParticipationMutation = useCompletePerformanceParticipation();
   const deleteParticipationMutation = useDeletePerformanceParticipation();
   const [answeredPendingIds, setAnsweredPendingIds] = useState<Set<number>>(
@@ -559,6 +567,14 @@ export function FanTabHomeScreen() {
         showsVerticalScrollIndicator={false}
         scrollEnabled={!guide.open}
         contentContainerStyle={styles.container}
+        refreshControl={
+          guide.open ? undefined : (
+            <RefreshControl
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={() => void pullToRefresh.onRefresh()}
+            />
+          )
+        }
       >
         <View style={styles.content}>
           {isLoading ? (
