@@ -58,7 +58,7 @@ export function BandMyScreen() {
           <View style={styles.profileBand}>
             <ProfileSummary
               name={data?.nickname ?? ""}
-              subtitle={[bandName, partsLabel].filter(Boolean).join(" · ")}
+              subtitle={partsLabel}
               profileImageUrl={activeBand?.profileImageUrl}
               variant="band"
               switchLabel={hasBand ? bandName : undefined}
