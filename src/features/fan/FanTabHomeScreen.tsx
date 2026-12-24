@@ -898,13 +898,7 @@ function NewsCard({ item }: { item: NewsCardItem }) {
       }}
     >
       <View style={styles.newsHeader}>
-        {item.profileImageUrl ? (
-          <ProfileImage imageUrl={item.profileImageUrl} size={32} variant="band" />
-        ) : (
-          <View style={styles.newsAvatar}>
-            <FanDesignIcon name="newsGuitar" />
-          </View>
-        )}
+        <ProfileImage imageUrl={item.profileImageUrl} size={32} variant="band" />
         <View style={styles.newsTitleGroup}>
           <Text numberOfLines={1} style={styles.newsBandName}>
             {item.bandName}
@@ -1040,11 +1034,7 @@ function BandRecommendationStrip({
                   );
                 }}
               >
-                {band.imageUrl ? (
-                  <ProfileImage imageUrl={band.imageUrl} size={52} variant="band" />
-                ) : (
-                  <View style={styles.recommendBandPlaceholder} />
-                )}
+                <ProfileImage imageUrl={band.imageUrl} size={52} variant="band" />
                 <Text numberOfLines={1} style={styles.recommendBandName}>
                   {band.name}
                 </Text>
@@ -1307,14 +1297,6 @@ const styles = StyleSheet.create({
     padding: 12,
     ...shadows.card,
   },
-  newsAvatar: {
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    backgroundColor: colors.neutral400,
-  },
   newsHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -1390,12 +1372,6 @@ const styles = StyleSheet.create({
   recommendBandLink: {
     width: "100%",
     alignItems: "center",
-  },
-  recommendBandPlaceholder: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "#d9d9d9",
   },
   recommendBandName: {
     ...textStyles.body1,
