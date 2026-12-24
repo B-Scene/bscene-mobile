@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { registerPushToken } from "@/api/notification";
 import { subscribeFcmTokenRefresh } from "@/shared/utils/fcmToken";
+import { getSafeErrorSummary } from "@/shared/utils/getSafeErrorSummary";
 import { canUserEnterApp } from "@/shared/utils/onboardingEntry";
 import {
   getGrantedPushToken,
@@ -39,7 +40,7 @@ export function PushTokenSync() {
         await registerPushToken({ token, platform });
         registeredKeyRef.current = key;
       } catch (error) {
-        console.warn("푸시 토큰을 등록하지 못했어요.", error);
+        console.warn("푸시 토큰을 등록하지 못했어요.", getSafeErrorSummary(error));
       }
     };
 
