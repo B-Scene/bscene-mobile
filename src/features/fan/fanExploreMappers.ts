@@ -1,3 +1,4 @@
+import { formatBandGenres, formatBandRegions } from "@/shared/constants/bandLabels";
 import type {
   FanExploreBand,
   FanExploreBandDetail,
@@ -54,8 +55,8 @@ export const mapExploreBand = (
   const bandInfo = band.band ?? band;
   const bandId = toNumber(bandInfo.bandId) ?? toNumber(bandInfo.id);
   const name = bandInfo.name ?? bandInfo.bandName ?? band.name ?? band.bandName ?? "밴드명";
-  const genre = bandInfo.genre ?? band.genre;
-  const region = bandInfo.region ?? band.region;
+  const genre = formatBandGenres(bandInfo) || formatBandGenres(band);
+  const region = formatBandRegions(bandInfo) || formatBandRegions(band);
 
   return {
     id: String(bandId ?? bandInfo.id ?? band.id ?? `${name}-${index}`),

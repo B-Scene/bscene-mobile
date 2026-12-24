@@ -14,7 +14,10 @@ import { FormInput, SelectField } from "@/features/my/MyFormParts";
 import { formatNotificationTime } from "@/features/notification/NotificationList";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
-import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type {
   NotificationBandInvite,
@@ -63,15 +66,15 @@ export const getBandInviteBandName = (notification: NotificationItem) =>
   getStringField(notification.bandInvite, "bandName") ?? "밴드";
 
 const formatBandTag = (bandInvite: NotificationBandInvite | null | undefined) => {
-  const genre = getStringField(bandInvite, "genre");
-  const region = getStringField(bandInvite, "region");
+  const genre = bandInvite ? formatBandGenres(bandInvite) : "";
+  const region = bandInvite ? formatBandRegions(bandInvite) : "";
   const memberCount =
     getNumberField(bandInvite, "memberCount") ??
     getNumberField(bandInvite, "acceptedMemberCount");
 
   return [
-    genre ? getGenreLabel(genre) : null,
-    region ? getRegionLabel(region) : null,
+    genre || null,
+    region || null,
     memberCount != null ? `멤버 ${memberCount}명` : null,
   ]
     .filter(Boolean)

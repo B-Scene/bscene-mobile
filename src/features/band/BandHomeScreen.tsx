@@ -37,7 +37,10 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
-import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type { MusicLinksResponse } from "@/types/band/musicLink";
 import type { PerformanceListItem } from "@/types/band/performance";
@@ -277,8 +280,8 @@ export function BandHomeScreen() {
             <BandProfileSection
               name={band.name}
               imageUrl={band.profileImageUrl}
-              genre={band.genre}
-              region={band.region}
+              genreText={formatBandGenres(band, "장르")}
+              regionText={formatBandRegions(band, "지역")}
               memberCount={band.memberCount}
             />
 
@@ -315,8 +318,8 @@ export function BandHomeScreen() {
                   bandId={bandId}
                   bandName={band.name}
                   bandImageUrl={band.profileImageUrl}
-                  genre={band.genre}
-                  region={band.region}
+                  genreText={formatBandGenres(band, "장르")}
+                  regionText={formatBandRegions(band, "지역")}
                   posts={posts}
                   isLoading={postsQuery.isLoading}
                   isError={postsQuery.isError}
@@ -423,14 +426,14 @@ function HomeHeader({
 function BandProfileSection({
   name,
   imageUrl,
-  genre,
-  region,
+  genreText,
+  regionText,
   memberCount,
 }: {
   name: string;
   imageUrl: string | null;
-  genre: string;
-  region: string;
+  genreText: string;
+  regionText: string;
   memberCount: number;
 }) {
   return (
@@ -444,9 +447,9 @@ function BandProfileSection({
           </Text>
 
           <Text numberOfLines={1} style={styles.bandSubtitle}>
-            {getGenreLabel(genre)}
+            {genreText}
             {" · "}
-            {getRegionLabel(region)}
+            {regionText}
             {" · "}
             멤버 {memberCount}명
           </Text>
@@ -591,8 +594,8 @@ function ContentSection({
   bandId,
   bandName,
   bandImageUrl,
-  genre,
-  region,
+  genreText,
+  regionText,
   posts,
   isLoading,
   isError,
@@ -602,8 +605,8 @@ function ContentSection({
   bandId: number;
   bandName: string;
   bandImageUrl: string | null;
-  genre: string;
-  region: string;
+  genreText: string;
+  regionText: string;
   posts: PostListItem[];
   isLoading: boolean;
   isError: boolean;
@@ -676,9 +679,9 @@ function ContentSection({
                 </Text>
 
                 <Text numberOfLines={1} style={styles.postMeta}>
-                  {getGenreLabel(genre)}
+                  {genreText}
                   {" · "}
-                  {getRegionLabel(region)}
+                  {regionText}
                   {" · "}
                   {formatRelativeCreatedAt(post.createdAt)}
                 </Text>

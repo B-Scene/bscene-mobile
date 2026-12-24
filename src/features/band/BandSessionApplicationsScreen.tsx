@@ -29,6 +29,10 @@ import {
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { Screen } from "@/shared/components/Screen";
+import {
+  formatSessionBandGenres,
+  formatSessionBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import type { ApplicationSubmissionItem } from "@/types/session/sessionApplication";
@@ -577,7 +581,13 @@ function RecruitmentCard({
             numberOfLines={1}
             style={[styles.recruitmentMetaText, styles.metaShrink]}
           >
-            {`${recruitment.bandName} · ${recruitment.bandGenre} · ${recruitment.bandRegion}`}
+            {[
+              recruitment.bandName,
+              formatSessionBandGenres(recruitment),
+              formatSessionBandRegions(recruitment),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
           <View style={styles.recruitmentMetaDivider} />
           <Text style={styles.recruitmentMetaAccent}>

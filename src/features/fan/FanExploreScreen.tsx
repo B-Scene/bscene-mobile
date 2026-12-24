@@ -20,7 +20,10 @@ import { mapExploreBand } from "@/features/fan/fanExploreMappers";
 import { useRecommendedExploreBandsInfiniteQuery } from "@/hooks/api/fan/useFanExplore";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
-import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
+import {
+  getBandGenreLabels,
+  getBandRegionLabels,
+} from "@/shared/constants/bandLabels";
 import { colors } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
 import { useExplorePreferenceStore } from "@/stores/useExplorePreferenceStore";
@@ -36,8 +39,8 @@ const previewBands = Array.from({ length: 6 }, (_, index) => ({
     description: "몽환적인 사운드와 감각적인\n스타일로 주목받는 3인조 밴드",
     isFollowing: index === 0,
   },
-  genre: "인디",
-  region: "서울",
+  genres: ["인디"],
+  regions: ["서울"],
 }));
 
 export function FanExploreScreen() {
@@ -74,15 +77,17 @@ export function FanExploreScreen() {
 
         return {
           item: mapExploreBand(band, index),
-          genre: info.genre ? getGenreLabel(info.genre) : "장르",
-          region: info.region ? getRegionLabel(info.region) : "지역",
+          genres: getBandGenreLabels(info),
+          regions: getBandRegionLabels(info),
         };
       },
     );
     const filtered = (isDesignPreview ? previewBands : items).filter(
-      ({ genre, region }) =>
-        (appliedFilters.genre === "전체" || genre === appliedFilters.genre) &&
-        (appliedFilters.region === "전체" || region === appliedFilters.region),
+      ({ genres, regions }) =>
+        (appliedFilters.genre === "전체" ||
+          genres.includes(appliedFilters.genre)) &&
+        (appliedFilters.region === "전체" ||
+          regions.includes(appliedFilters.region)),
     );
 
     return selectedSort === "인기순"
@@ -218,12 +223,14 @@ export function FanExploreScreen() {
             </View>
           ) : undefined
         }
-        renderItem={({ item: { item, genre, region }, index }) => (
+        renderItem={({ item: { item, genres, regions }, index }) => (
           <ExploreBandCard
             band={isDesignPreview && guide.open && item.isFollowing
               ? { ...item, isFollowing: false }
               : item}
-            subtitle={`${genre} · ${region}`}
+            subtitle={`${genres.join(", ") || "장르"} · ${
+              regions.join(", ") || "지역"
+            }`}
             previewImage={isDesignPreview ? previewBandImage : undefined}
             guideAnchor={index === 0 ? bandAnchor : undefined}
             onGuideAnchorLayout={index === 0 ? () => setFirstCardLaidOut(true) : undefined}

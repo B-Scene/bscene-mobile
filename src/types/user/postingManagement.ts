@@ -9,8 +9,10 @@ export interface PostingManagementItem {
   dDay: number;
   recruitmentTitle: string;
   bandName: string;
-  bandGenre: string;
-  bandRegion: string;
+  bandGenres?: string[] | null;
+  bandRegions?: string[] | null;
+  bandGenre?: string | null;
+  bandRegion?: string | null;
   postedAgo: number;
   summary: string;
 }

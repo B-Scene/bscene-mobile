@@ -25,7 +25,10 @@ import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
 import { Toast } from "@/shared/components/Toast";
-import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { formatDDayLabel, getDDay } from "@/shared/utils/dDay";
 import type { FollowedBandItem } from "@/types/user/followedBands";
@@ -173,8 +176,8 @@ function FollowedBandRow({
     bandInfo.bandProfileImageUrl ??
     bandInfo.imageUrl;
   const followerCount = bandInfo.followerCount ?? bandInfo.followers ?? 0;
-  const genre = bandInfo.genre ? getGenreLabel(bandInfo.genre) : "장르";
-  const region = bandInfo.region ? getRegionLabel(bandInfo.region) : "지역";
+  const genre = formatBandGenres(bandInfo, "장르");
+  const region = formatBandRegions(bandInfo, "지역");
 
   return (
     <Pressable

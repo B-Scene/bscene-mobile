@@ -30,6 +30,8 @@ export interface FanExploreBand {
   id?: number | string;
   name?: string;
   bandName?: string;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   profileImageUrl?: string | null;
@@ -93,6 +95,8 @@ export interface FanExploreContent {
   bandId?: number;
   bandName?: string | null;
   name?: string | null;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   profileImageUrl?: string | null;
@@ -128,6 +132,8 @@ export interface FanExplorePostDetailBand {
   id?: number | string;
   name?: string;
   bandName?: string;
+  genres?: string[] | null;
+  regions?: string[] | null;
   genre?: string | null;
   region?: string | null;
   profileImageUrl?: string | null;

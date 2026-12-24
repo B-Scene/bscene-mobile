@@ -47,6 +47,10 @@ import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
 import { Toast } from "@/shared/components/Toast";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows } from "@/shared/constants/theme";
 import {
   formatDateTime,
@@ -383,8 +387,8 @@ export function FanConcertDetailScreen() {
                   bandInfo.bandName ?? bandInfo.name ?? band.bandName ?? "밴드명";
                 const bandMeta =
                   [
-                    bandInfo.genre ?? bandInfo.bandGenre,
-                    bandInfo.region ?? bandInfo.bandRegion,
+                    formatBandGenres(bandInfo) || bandInfo.bandGenre,
+                    formatBandRegions(bandInfo) || bandInfo.bandRegion,
                   ]
                     .filter(Boolean)
                     .join(" · ") || "장르 · 지역";

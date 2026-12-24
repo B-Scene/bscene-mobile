@@ -28,6 +28,9 @@ import { Screen } from "@/shared/components/Screen";
 import {
   BAND_GENRE_LABELS,
   BAND_REGION_LABELS,
+  MAX_BAND_GENRES,
+  MAX_BAND_REGIONS,
+  toggleBandTag,
 } from "@/shared/constants/bandLabels";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
@@ -55,8 +58,8 @@ export function BandCreateScreen() {
     profile: BandMemberProfile;
   } | null>(null);
   const [name, setName] = useState("");
-  const [genre, setGenre] = useState("");
-  const [region, setRegion] = useState("");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const [activityName, setActivityName] = useState("");
   const [part, setPart] = useState<BandMemberPart | "">("");
@@ -64,7 +67,11 @@ export function BandCreateScreen() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const isValid = Boolean(
-    name.trim() && genre && region && activityName.trim() && part,
+    name.trim() &&
+      genres.length > 0 &&
+      regions.length > 0 &&
+      activityName.trim() &&
+      part,
   );
   const isSubmitting =
     isUploading || createMemberProfile.isPending || createBand.isPending;
@@ -105,8 +112,8 @@ export function BandCreateScreen() {
 
       await createBand.mutateAsync({
         name,
-        genre,
-        region,
+        genres,
+        regions,
         bandMemberProfileId: ownerProfile.id,
         profileImageUrl: uploadedUrl,
         description: description || undefined,
@@ -144,21 +151,29 @@ export function BandCreateScreen() {
           />
         </FormField>
 
-        <FormField label="장르">
+        <FormField label={`장르 (최대 ${MAX_BAND_GENRES}개)`} required>
           <ChipGroup
             options={GENRE_OPTIONS}
             tone="secondary"
-            isSelected={(value) => value === genre}
-            onPress={setGenre}
+            isSelected={(value) => genres.includes(value)}
+            onPress={(value) =>
+              setGenres((current) =>
+                toggleBandTag(current, value, MAX_BAND_GENRES),
+              )
+            }
           />
         </FormField>
 
-        <FormField label="활동 지역">
+        <FormField label={`활동 지역 (최대 ${MAX_BAND_REGIONS}개)`} required>
           <ChipGroup
             options={REGION_OPTIONS}
             tone="secondary"
-            isSelected={(value) => value === region}
-            onPress={setRegion}
+            isSelected={(value) => regions.includes(value)}
+            onPress={(value) =>
+              setRegions((current) =>
+                toggleBandTag(current, value, MAX_BAND_REGIONS),
+              )
+            }
           />
         </FormField>
 

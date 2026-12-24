@@ -21,6 +21,10 @@ import {
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
+import {
+  formatSessionBandGenres,
+  getSessionBandRegionLabels,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import type { SessionRecruitmentDetailResponse } from "@/types/session/sessionRecruitment";
@@ -327,8 +331,9 @@ function RecruitmentDetailContent({
     { label: "연습 장소", value: detail.practicePlace },
     { label: "지원 자격", value: detail.qualification },
   ];
-  const shortLocation =
-    detail.bandRegion.split(" ")[0] || detail.bandRegion;
+  const shortLocation = getSessionBandRegionLabels(detail)
+    .map((region) => region.split(" ")[0] || region)
+    .join(", ");
 
   return (
     <>
@@ -389,7 +394,9 @@ function RecruitmentDetailContent({
                 {detail.bandName}
               </Text>
               <Text numberOfLines={1} style={styles.bandMeta}>
-                {detail.bandGenre} · {shortLocation}
+                {[formatSessionBandGenres(detail), shortLocation]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Text>
             </View>
           </View>

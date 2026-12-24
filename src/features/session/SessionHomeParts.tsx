@@ -22,6 +22,12 @@ import { FilterChip } from "@/shared/components/band/BandOptions";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import type { FanGuideAnchor } from "@/features/fan/FanEntryGuide";
+import {
+  formatSessionBandGenres,
+  formatSessionBandRegions,
+  getSessionBandGenreLabels,
+  getSessionBandRegionLabels,
+} from "@/shared/constants/bandLabels";
 import { colors, textStyles } from "@/shared/constants/theme";
 import type { SessionApplicationSearchItem } from "@/types/session/sessionApplication";
 import type {
@@ -140,8 +146,14 @@ export const matchesRecruitmentFilters = (
 ) =>
   (filters.part === "전체" || post.part === filters.part) &&
   (filters.skill === "전체" || post.skillLevel === filters.skill) &&
-  (filters.genre === "전체" || post.bandGenre.includes(filters.genre)) &&
-  (filters.region === "전체" || post.bandRegion.includes(filters.region));
+  (filters.genre === "전체" ||
+    getSessionBandGenreLabels(post).some((genre) =>
+      genre.includes(filters.genre),
+    )) &&
+  (filters.region === "전체" ||
+    getSessionBandRegionLabels(post).some((region) =>
+      region.includes(filters.region),
+    ));
 
 const getDeadlineLabel = (dDay: number) => {
   if (dDay < 0) return "마감";
@@ -767,7 +779,13 @@ export function RecruitmentPostCard({
 
       <View style={styles.postMeta}>
         <Text numberOfLines={1} style={styles.postMetaText}>
-          {[item.bandName, item.bandGenre, item.bandRegion].join(" · ")}
+          {[
+            item.bandName,
+            formatSessionBandGenres(item),
+            formatSessionBandRegions(item),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
 
         {postedAgoLabel ? (

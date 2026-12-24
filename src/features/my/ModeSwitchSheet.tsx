@@ -9,7 +9,10 @@ import { AppIcon } from "@/shared/components/AppIcon";
 import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Toast } from "@/shared/components/Toast";
-import { getGenreLabel, getRegionLabel } from "@/shared/constants/bandLabels";
+import {
+  formatBandGenres,
+  formatBandRegions,
+} from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
@@ -112,7 +115,9 @@ export function ModeSwitchSheet({
   ).map((band) => ({
     ...band,
     id: `band-${band.bandId}`,
-    subtitle: `${getGenreLabel(band.genre)} · ${getRegionLabel(band.region)}`,
+    subtitle: [formatBandGenres(band), formatBandRegions(band)]
+      .filter(Boolean)
+      .join(" · "),
   }));
   const isFanMode = pathname.startsWith("/fan");
   const initialSelectedId =
