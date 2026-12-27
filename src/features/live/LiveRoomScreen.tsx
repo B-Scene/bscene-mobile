@@ -20,7 +20,11 @@ import {
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { enterLive, resolveLiveMediaUrl } from "@/api/live/live";
+import {
+  enterLive,
+  reportLiveChat,
+  resolveLiveMediaUrl,
+} from "@/api/live/live";
 
 import {
   useAcceptCoHostUpgradeMutation,
@@ -1214,8 +1218,7 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
         if (await enterAsCoHost()) {
           return;
         }
-      } catch {
-      }
+      } catch {}
 
       if (cancelled) {
         return;
@@ -1440,8 +1443,7 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
     if (!isOwner) {
       try {
         await leaveMutation.mutateAsync(liveId);
-      } catch {
-      }
+      } catch {}
 
       await releaseMedia();
 
@@ -1523,14 +1525,22 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
 
   const [isCoHostModalOpen, setIsCoHostModalOpen] = useState(false);
 
-  const [isComposerOpen, setIsComposerOpen] = useState(false);
-
   const [isChatExpanded, setIsChatExpanded] = useState(false);
 
   const [selectedMessage, setSelectedMessage] =
     useState<LiveChatMessage | null>(null);
 
+  const [reportTarget, setReportTarget] = useState<LiveChatMessage | null>(
+    null,
+  );
   const [isReportOpen, setIsReportOpen] = useState(false);
+
+  useEffect(() => {
+    if (!reportTarget) return;
+    // iOS에서는 기존 액션 시트가 닫힌 다음 전체 화면 모달을 표시한다.
+    const timer = setTimeout(() => setIsReportOpen(true), 350);
+    return () => clearTimeout(timer);
+  }, [reportTarget]);
 
   const [isMemberSheetOpen, setIsMemberSheetOpen] = useState(false);
 
@@ -1542,12 +1552,10 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
 
   const expandChat = useCallback(() => {
     setIsChatExpanded(true);
-    setIsComposerOpen(true);
   }, []);
 
   const collapseChat = useCallback(() => {
     Keyboard.dismiss();
-    setIsComposerOpen(false);
     setIsChatExpanded(false);
   }, []);
 
@@ -1922,7 +1930,7 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
           title={live.title}
           description={live.description}
           onPress={() => {
-            if (!isChatExpanded && !isComposerOpen) return;
+            if (!isChatExpanded) return;
 
             collapseChat();
           }}
@@ -1931,7 +1939,6 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
         <LiveRoomChatList
           tone={tone}
           messages={sortedMessages}
-          composerOpen={isComposerOpen}
           expanded={isChatExpanded}
           onExpandedChange={(next) => {
             if (next) {
@@ -1941,9 +1948,13 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
             }
           }}
           onMessageLongPress={
-            mode === "fan"
+            !isDesignPreview && currentUserId != null
               ? (message) => {
-                  if (message.senderId !== currentUserId) {
+                  if (
+                    message.senderId > 0 &&
+                    message.senderId !== currentUserId &&
+                    message.liveId === live.liveId
+                  ) {
                     setSelectedMessage(message);
                   }
                 }
@@ -1951,7 +1962,11 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
           }
           onRetryMessage={retryChatMessage}
           isHighlighted={(message) =>
-            message.senderName === live.bandName ||
+            (isDesignPreview && message.senderName === live.bandName) ||
+            (canBroadcast && message.senderId === currentUserId) ||
+            coPublishers.some(
+              (publisher) => publisher.userId === message.senderId,
+            ) ||
             (Boolean(live.bandProfileImageUrl) &&
               message.senderProfileImageUrl === live.bandProfileImageUrl)
           }
@@ -1966,7 +1981,7 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
           <LiveRoomStartGuide onClose={() => setIsStartGuideVisible(false)} />
         ) : null}
 
-        {isComposerOpen ? (
+        {isChatExpanded ? (
           <LiveRoomComposer
             tone={tone}
             value={messageText}
@@ -1982,7 +1997,6 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
 
         {isChatExpanded ? null : (
           <LiveRoomActionBar
-            tone={tone}
             center={
               isBroadcastProtocol ? (
                 <LiveRoomMicButton
@@ -2023,10 +2037,8 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
           open={Boolean(selectedMessage)}
           onClose={() => setSelectedMessage(null)}
           onReport={() => {
+            setReportTarget(selectedMessage);
             setSelectedMessage(null);
-            setTimeout(() => {
-              setIsReportOpen(true);
-            }, 350);
           }}
           onBlock={() => {
             setSelectedMessage(null);
@@ -2037,17 +2049,29 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
           }}
         />
 
-        <LiveRoomReportModal
-          open={isReportOpen}
-          onClose={() => setIsReportOpen(false)}
-          onSubmit={() => undefined}
-          onBlock={() => {
-            Alert.alert(
-              "사용자 차단",
-              "실제 차단은 서버 차단 API 연결 후 사용할 수 있어요.",
-            );
-          }}
-        />
+        {reportTarget && (
+          <LiveRoomReportModal
+            open={isReportOpen}
+            onClose={() => {
+              setIsReportOpen(false);
+              setReportTarget(null);
+            }}
+            onSubmit={async (reportType, comment) => {
+              await reportLiveChat(reportTarget.liveId, {
+                targetUserId: reportTarget.senderId,
+                reportType,
+                chatMessage: reportTarget.content,
+                comment: comment || undefined,
+              });
+            }}
+            onBlock={() => {
+              Alert.alert(
+                "사용자 차단",
+                "실제 차단은 서버 차단 API 연결 후 사용할 수 있어요.",
+              );
+            }}
+          />
+        )}
 
         {liveRoomGuide.open ? (
           <LiveRoomGuide tone={mode} onClose={liveRoomGuide.dismiss} />

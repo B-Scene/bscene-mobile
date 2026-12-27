@@ -319,6 +319,13 @@ export interface LiveMembersResponse {
   members: LiveMemberItem[];
 }
 
+export interface LiveReportRequest {
+  targetUserId: number;
+  reportType: "SPAM" | "ABUSE" | "SEXUAL" | "VIOLENCE" | "COPYRIGHT" | "ETC";
+  chatMessage: string;
+  comment?: string;
+}
+
 export interface LiveChatMessage {
   messageId: string;
 

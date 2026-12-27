@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { getReplayList } from "@/api/live/live";
 import { BandLiveStartCard } from "@/features/live/BandLiveStartCard";
 import {
   FanLiveNowCard,
@@ -17,6 +19,10 @@ import {
   formatReplayDuration,
   formatScheduledAt,
 } from "@/features/live/LiveCards";
+import {
+  replaySeconds,
+  withReplayDurations,
+} from "@/features/live/liveRoomRules";
 import { liveDesignPreviewHome } from "@/features/live/liveDesignPreview";
 import {
   useLiveHomeQuery,
@@ -51,6 +57,19 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
   const data = isDesignPreview ? liveDesignPreviewHome : query.data;
   const pullToRefresh = usePullToRefresh([query]);
 
+  // 홈 응답에는 길이가 없다. 상세 조회는 조회수를 올리므로 최신 목록 한 번으로 보완한다.
+  const missingIds =
+    data?.replays
+      .filter((item) => !replaySeconds(item))
+      .map((item) => item.liveId) ?? [];
+  const durations = useQuery({
+    queryKey: ["live", "replays", "homeDurations", missingIds],
+    enabled: mode === "fan" && !isDesignPreview && missingIds.length > 0,
+    queryFn: () => getReplayList({ filter: "all", sort: "LATEST" }),
+    staleTime: 60_000,
+    retry: false,
+  });
+
   if (mode === "band") {
     return (
       <BandLiveHome
@@ -66,7 +85,12 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
 
   return (
     <FanLiveHome
-      data={data}
+      data={
+        data && {
+          ...data,
+          replays: withReplayDurations(data.replays, durations.data?.items),
+        }
+      }
       isLoading={!isDesignPreview && query.isLoading}
       isError={!isDesignPreview && (query.isError || !data)}
       onRetry={() => void query.refetch()}
@@ -640,11 +664,13 @@ function ReplayPreviewCard({ replay }: { replay: LiveReplayItem }) {
           </View>
         )}
 
-        <View style={styles.replayDuration}>
-          <Text numberOfLines={1} style={styles.replayDurationText}>
-            {formatReplayDuration(replay.durationSeconds ?? replay.durationSec)}
-          </Text>
-        </View>
+        {replay.durationSeconds != null && (
+          <View style={styles.replayDuration}>
+            <Text numberOfLines={1} style={styles.replayDurationText}>
+              {formatReplayDuration(replay.durationSeconds)}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.replayInfo}>
@@ -1113,7 +1139,9 @@ const styles = StyleSheet.create({
     right: 7,
     bottom: 5,
     minWidth: 53,
-    height: 18,
+    minHeight: 18,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -1124,7 +1152,8 @@ const styles = StyleSheet.create({
   replayDurationText: {
     ...textStyles.caption3,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 13,
+    includeFontPadding: false,
     color: colors.white,
   },
 

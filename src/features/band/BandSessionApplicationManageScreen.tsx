@@ -9,7 +9,9 @@ import {
 } from "react";
 import {
   Alert,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,6 +20,7 @@ import {
 
 import {
   useDeleteSessionApplicationMutation,
+  useUpdateSessionProfileMutation,
   useMySessionApplicationSummaryQuery,
   useUpdateSessionApplicationVisibilityMutation,
 } from "@/hooks/api/session/useSessionApplication";
@@ -34,10 +37,6 @@ import {
   useFanGuideAnchor,
 } from "@/features/fan/FanEntryGuide";
 import { useProfileImageSelection } from "@/features/my/useProfileImageSelection";
-import {
-  useFanInformationQuery,
-  useUpdateFanInformation,
-} from "@/hooks/api/user/useFanInformation";
 import { Screen } from "@/shared/components/Screen";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 import type { SessionApplicationSummaryItem } from "@/types/session/sessionApplication";
@@ -84,8 +83,7 @@ export function BandSessionApplicationManageScreen() {
   const visibilityMutation =
     useUpdateSessionApplicationVisibilityMutation();
   const scrapQuery = useInterestedRecruitmentsQuery(100);
-  const profileInformationQuery = useFanInformationQuery();
-  const updateProfileMutation = useUpdateFanInformation();
+  const updateProfileMutation = useUpdateSessionProfileMutation();
   const profileImageSelection = useProfileImageSelection();
   const [guideTargetsLaidOut, setGuideTargetsLaidOut] = useState(false);
   const [isEditingNickname, setIsEditingNickname] = useState(false);
@@ -165,20 +163,6 @@ export function BandSessionApplicationManageScreen() {
     );
   };
 
-  const getProfileInformation = async () => {
-    if (profileInformationQuery.data) {
-      return profileInformationQuery.data;
-    }
-
-    const result = await profileInformationQuery.refetch();
-
-    if (!result.data) {
-      throw new Error("프로필 정보를 불러오지 못했어요.");
-    }
-
-    return result.data;
-  };
-
   const saveNickname = async () => {
     if (isProfilePending) return;
 
@@ -190,14 +174,7 @@ export function BandSessionApplicationManageScreen() {
     }
 
     try {
-      const profile = await getProfileInformation();
-
-      await updateProfileMutation.mutateAsync({
-        nickname,
-        genres: profile.genres,
-        regions: profile.regions,
-      });
-      await refetchSummary();
+      await updateProfileMutation.mutateAsync({ name: nickname });
       setIsEditingNickname(false);
     } catch {
       Alert.alert("프로필 수정", "이름을 저장하지 못했어요.");
@@ -207,34 +184,25 @@ export function BandSessionApplicationManageScreen() {
   const updateProfileImage = async (source: "gallery" | "camera") => {
     if (isProfilePending) return;
 
-    const selectedImage =
-      source === "gallery"
-        ? await profileImageSelection.pickFromGallery()
-        : await profileImageSelection.takePhoto();
-
-    if (!selectedImage) return;
-
-    setProfileImagePreview(selectedImage.uri);
-
     try {
       setIsProfileImageUploading(true);
-      const [profile, uploadedUrl] = await Promise.all([
-        getProfileInformation(),
-        uploadMediaAsset({
-          category: "USER_PROFILE",
-          uri: selectedImage.uri,
-          fileName: selectedImage.fileName,
-          mimeType: selectedImage.mimeType,
-        }),
-      ]);
+      const selectedImage =
+        source === "gallery"
+          ? await profileImageSelection.pickFromGallery()
+          : await profileImageSelection.takePhoto();
 
-      await updateProfileMutation.mutateAsync({
-        nickname: profile.nickname,
-        genres: profile.genres,
-        regions: profile.regions,
-        profileImageUrl: uploadedUrl,
+      if (!selectedImage) return;
+      if (selectedImage.mimeType === "image/gif" || /\.gif$/i.test(selectedImage.fileName ?? "")) {
+        Alert.alert("프로필 수정", "GIF는 사용할 수 없어요. 다른 사진을 선택해 주세요.");
+        return;
+      }
+
+      setProfileImagePreview(selectedImage.uri);
+      const profileImageUrl = await uploadMediaAsset({
+        category: "SESSION_PROFILE",
+        ...selectedImage,
       });
-      await refetchSummary();
+      await updateProfileMutation.mutateAsync({ profileImageUrl });
     } catch {
       Alert.alert("프로필 수정", "프로필 사진을 저장하지 못했어요.");
     } finally {
@@ -247,15 +215,7 @@ export function BandSessionApplicationManageScreen() {
     if (isProfilePending) return;
 
     try {
-      const profile = await getProfileInformation();
-
-      await updateProfileMutation.mutateAsync({
-        nickname: profile.nickname,
-        genres: profile.genres,
-        regions: profile.regions,
-        deleteProfileImage: true,
-      });
-      await refetchSummary();
+      await updateProfileMutation.mutateAsync({ profileImageUrl: "" });
     } catch {
       Alert.alert("프로필 수정", "프로필 사진을 삭제하지 못했어요.");
     }
@@ -278,8 +238,8 @@ export function BandSessionApplicationManageScreen() {
         style: "destructive",
         onPress: () => void deleteProfileImage(),
       },
-      { text: "취소", style: "cancel" },
-    ]);
+      ...(Platform.OS === "android" ? [] : [{ text: "취소", style: "cancel" as const }]),
+    ], { cancelable: true });
   };
 
   const handleTabChange = (tab: SessionTabId) => {
@@ -339,7 +299,7 @@ export function BandSessionApplicationManageScreen() {
   };
 
   return (
-    <Screen edges={["top", "left", "right"]} contentStyle={styles.container}>
+    <Screen scroll={false} edges={["top", "left", "right"]} contentStyle={styles.container}>
       <SessionPageHeader
         showSearch={false}
         onSearch={() => undefined}
@@ -367,7 +327,11 @@ export function BandSessionApplicationManageScreen() {
           </Pressable>
         </View>
       ) : (
-        <>
+        <ScrollView
+          style={styles.body}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.hero}>
             <View style={styles.profileRow}>
               <Pressable
@@ -398,11 +362,16 @@ export function BandSessionApplicationManageScreen() {
                 collapsable={false}
                 style={styles.profileEditAnchor}
               >
+                {isEditingNickname && (
+                  <Text style={styles.nameHint}>계정 이름도 함께 변경돼요. 최대 10자</Text>
+                )}
                 {isEditingNickname ? (
                   <View style={styles.nicknameEditRow}>
                     <TextInput
                       autoFocus
-                      maxLength={8}
+                      accessibilityLabel="세션 이름"
+                      editable={!isProfilePending}
+                      maxLength={10}
                       returnKeyType="done"
                       selectTextOnFocus
                       value={nicknameDraft}
@@ -550,7 +519,7 @@ export function BandSessionApplicationManageScreen() {
               </View>
             )}
           </View>
-        </>
+        </ScrollView>
       )}
 
       {guide.open ? (
@@ -674,6 +643,7 @@ function ApplicationCard({
 }
 
 const styles = StyleSheet.create({
+  body: { flex: 1 },
   container: {
     gap: 0,
     paddingHorizontal: 0,
@@ -745,6 +715,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  nameHint: { ...textStyles.caption3, color: colors.neutral600, marginBottom: 4 },
   nicknameEditRow: {
     flexDirection: "row",
     alignItems: "center",
