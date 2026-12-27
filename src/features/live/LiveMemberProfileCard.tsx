@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -19,7 +20,7 @@ export function LiveMemberProfileCard({
     <View style={styles.card}>
       <ProfileImage imageUrl={imageUrl} size={42} />
       <View style={styles.information}>
-        <Text numberOfLines={1} style={styles.name}>{name}</Text>
+        <MarqueeText style={styles.name}>{name}</MarqueeText>
         <Text numberOfLines={1} style={styles.part}>멤버 · {part}</Text>
       </View>
       {action}

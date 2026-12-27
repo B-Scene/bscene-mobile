@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   router,
@@ -280,7 +282,7 @@ export function FanConcertDetailScreen() {
 
         <View style={styles.summary}>
           {query.isLoading ? (
-            <Text style={styles.loadingText}>공연 정보를 불러오는 중이에요</Text>
+            <ApiSkeleton label="공연 정보를 불러오는 중이에요" variant="detail" />
           ) : null}
 
           {query.isError ? (
@@ -414,9 +416,9 @@ export function FanConcertDetailScreen() {
                       variant="band"
                     />
                     <View style={styles.castingText}>
-                      <Text numberOfLines={1} style={styles.castingName}>
+                      <MarqueeText style={styles.castingName}>
                         {bandName}
-                      </Text>
+                      </MarqueeText>
                       <Text numberOfLines={1} style={styles.castingMeta}>
                         {bandMeta}
                       </Text>

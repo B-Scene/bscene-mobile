@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, textStyles } from "@/shared/constants/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -73,9 +73,7 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 function SheetHandle() {
   return (
-    <View style={styles.handleWrap}>
-      <View style={styles.handle} />
-    </View>
+    <BottomSheetHandle style={styles.handle} />
   );
 }
 
@@ -409,10 +407,8 @@ const styles = StyleSheet.create({
   timeSheet: {
     paddingBottom: 64,
   },
-  handleWrap: {
-    paddingBottom: 12,
-  },
   handle: {
+    marginBottom: 12,
     width: 44,
     height: 4,
     borderRadius: 4,

@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router, type Href } from "expo-router";
 import { Fragment, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -202,13 +203,13 @@ function ApplicantRow({ applicant }: { applicant: ReceivedApplicant }) {
         <ProfileImage imageUrl={applicant.profileImageUrl} size={42} />
 
         <View style={styles.applicantText}>
-          <Text numberOfLines={1} style={styles.applicantName}>
+          <MarqueeText style={styles.applicantName}>
             {applicant.name}
-          </Text>
+          </MarqueeText>
           <View style={styles.metaRow}>
-            <Text numberOfLines={1} style={styles.applicantMeta}>
+            <MarqueeText style={styles.applicantMeta}>
               {`${applicant.part} · ${applicant.level} · ${applicant.region}`}
-            </Text>
+            </MarqueeText>
             <View style={styles.metaDivider} />
             <Text style={styles.applicantLink}>지원서 확인</Text>
           </View>

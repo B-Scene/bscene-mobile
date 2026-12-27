@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router } from "expo-router";
 import { useState, type ReactElement } from "react";
 import {
@@ -325,7 +327,7 @@ function HistoryList<T>({
   if (query.isLoading) {
     return (
       <View style={styles.state}>
-        <Text style={styles.stateText}>{loadingText}</Text>
+        <ApiSkeleton label={loadingText} />
       </View>
     );
   }
@@ -437,9 +439,9 @@ function ApplicationCard({
 
       <View style={styles.mainRow}>
         <View style={styles.titleBlock}>
-          <Text numberOfLines={1} style={styles.title}>
+          <MarqueeText style={styles.title}>
             {application.recruitmentTitle}
-          </Text>
+          </MarqueeText>
           <View style={styles.metaRow}>
             <Text numberOfLines={1} style={styles.metaText}>
               {application.bandName}
@@ -572,9 +574,9 @@ function RecruitmentCard({
         style={styles.recruitmentBody}
         onPress={onOpen}
       >
-        <Text numberOfLines={1} style={styles.title}>
+        <MarqueeText style={styles.title}>
           {recruitment.recruitmentTitle}
-        </Text>
+        </MarqueeText>
 
         <View style={styles.metaRow}>
           <Text

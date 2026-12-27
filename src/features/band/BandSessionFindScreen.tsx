@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -84,10 +85,7 @@ export function SessionFindContent({
       ListEmptyComponent={
         <View style={styles.item}>
           {query.isLoading ? (
-            <SessionStateBox
-              variant="find"
-              text="세션 뮤지션을 불러오고 있어요"
-            />
+            <ApiSkeleton label="세션 뮤지션을 불러오고 있어요" variant="profile" />
           ) : query.isError ? (
             <SessionStateBox
               variant="find"

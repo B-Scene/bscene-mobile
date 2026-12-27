@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { Image as ExpoImage } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
@@ -168,9 +170,7 @@ export function FanLiveListScreen({ kind }: FanLiveListScreenProps) {
       ) : null}
 
       {!isDesignPreview && query.isLoading ? (
-        <Text style={styles.statusText}>
-          {STATUS_NOUN_BY_KIND[kind]} 불러오는 중이에요.
-        </Text>
+        <ApiSkeleton label={`${STATUS_NOUN_BY_KIND[kind]} 불러오는 중이에요.`} />
       ) : !isDesignPreview && query.isError ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>
@@ -443,12 +443,12 @@ function ReplayListCard({ replay }: { replay: LiveReplayItem }) {
 
       <View style={styles.replayInfo}>
         <View>
-          <Text numberOfLines={1} style={styles.replayTitle}>
+          <MarqueeText style={styles.replayTitle}>
             {replay.title}
-          </Text>
-          <Text numberOfLines={1} style={styles.replayBand}>
+          </MarqueeText>
+          <MarqueeText style={styles.replayBand}>
             {replay.bandName}
-          </Text>
+          </MarqueeText>
         </View>
         <View style={styles.replayMetaRow}>
           <View style={styles.viewsIconSlot}>

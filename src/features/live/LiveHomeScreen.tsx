@@ -29,6 +29,8 @@ import {
   useToggleLiveAlarmMutation,
 } from "@/hooks/api/live/useLive";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
@@ -145,7 +147,7 @@ function BandLiveHome({
         <BandLiveStartCard />
 
         {isLoading ? (
-          <Text style={styles.bandStateText}>라이브를 불러오는 중이에요.</Text>
+          <ApiSkeleton label="라이브를 불러오는 중이에요." />
         ) : null}
 
         {!isLoading && isError ? (
@@ -258,7 +260,7 @@ export function BandLiveListScreen({ kind }: { kind: BandLiveListKind }) {
       <AppHeader title={title} style={styles.bandListHeader} />
 
       {query.isLoading ? (
-        <Text style={styles.listMessage}>라이브 목록을 불러오는 중이에요.</Text>
+        <ApiSkeleton label="라이브 목록을 불러오는 중이에요." />
       ) : null}
 
       {!query.isLoading && query.isError ? (
@@ -380,7 +382,7 @@ function FanLiveHome({
     >
 
       {isLoading ? (
-        <Text style={styles.fanLoadingText}>라이브를 불러오는 중이에요.</Text>
+        <ApiSkeleton label="라이브를 불러오는 중이에요." />
       ) : isError || !data ? (
         <View style={styles.fanErrorCard}>
           <Text style={styles.bandStateCardText}>
@@ -556,13 +558,13 @@ function BandLiveNowCard({ live }: { live: LiveNowItem }) {
 
       <View style={[styles.bandCardInfo, styles.bandLiveInfo]}>
         <View>
-          <Text numberOfLines={1} style={styles.bandCardTitle}>
+          <MarqueeText style={styles.bandCardTitle}>
             {live.isMine ? "내 라이브 진행 중" : live.bandName}
-          </Text>
+          </MarqueeText>
 
-          <Text numberOfLines={1} style={styles.bandCardSubtitle}>
+          <MarqueeText style={styles.bandCardSubtitle}>
             {live.title}
-          </Text>
+          </MarqueeText>
         </View>
 
         <View style={styles.listenerRow}>
@@ -609,13 +611,13 @@ function BandScheduledLiveCard({
 
       <View style={styles.bandCardInfo}>
         <View>
-          <Text numberOfLines={1} style={styles.bandCardTitle}>
+          <MarqueeText style={styles.bandCardTitle}>
             {live.isMine ? "내 예정 라이브" : live.bandName}
-          </Text>
+          </MarqueeText>
 
-          <Text numberOfLines={1} style={styles.bandCardSubtitle}>
+          <MarqueeText style={styles.bandCardSubtitle}>
             {live.title}
-          </Text>
+          </MarqueeText>
         </View>
 
         <Text numberOfLines={1} style={styles.scheduleText}>
@@ -674,13 +676,13 @@ function ReplayPreviewCard({ replay }: { replay: LiveReplayItem }) {
       </View>
 
       <View style={styles.replayInfo}>
-        <Text numberOfLines={1} style={styles.replayTitle}>
+        <MarqueeText style={styles.replayTitle}>
           {replay.title}
-        </Text>
+        </MarqueeText>
 
-        <Text numberOfLines={1} style={styles.replayBand}>
+        <MarqueeText style={styles.replayBand}>
           {replay.bandName}
-        </Text>
+        </MarqueeText>
 
         <View style={styles.replayMetaRow}>
           <View style={styles.replayViewsSlot}>

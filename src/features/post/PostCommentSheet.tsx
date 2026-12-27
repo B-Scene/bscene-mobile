@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -328,6 +329,7 @@ export function PostCommentSheet({
           <Animated.View style={[styles.panel, { height: sheetHeight }]}>
             <View
               accessibilityLabel="댓글창 높이 조절"
+              hitSlop={{ top: 12, bottom: 8 }}
               style={styles.header}
               {...panResponder.panHandlers}
             >
@@ -347,7 +349,7 @@ export function PostCommentSheet({
               onScrollBeginDrag={() => setMenuCommentId(null)}
             >
               {isLoading ? (
-                <Text style={styles.message}>댓글을 불러오고 있어요</Text>
+                <ApiSkeleton label="댓글을 불러오고 있어요" variant="profile" />
               ) : isError ? (
                 <View style={styles.messageBox}>
                   <Text style={styles.message}>댓글을 불러오지 못했어요</Text>

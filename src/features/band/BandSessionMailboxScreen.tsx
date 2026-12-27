@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -99,7 +101,7 @@ export function BandSessionMailboxScreen() {
 
       {query.isLoading ? (
         <View style={styles.stateWrap}>
-          <Text style={styles.stateText}>쪽지함을 불러오고 있어요</Text>
+          <ApiSkeleton label="쪽지함을 불러오고 있어요" variant="profile" />
         </View>
       ) : query.isError ? (
         <View style={styles.stateWrap}>
@@ -193,12 +195,10 @@ function ChatRoomCard({ room }: { room: ChatRoomListItem }) {
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <View style={styles.nameRow}>
-            <Text
-              numberOfLines={1}
-              style={[styles.name, isDeclined && styles.declinedText]}
-            >
+            <MarqueeText
+              style={[styles.name, isDeclined && styles.declinedText]}>
               {room.counterpartName}
-            </Text>
+            </MarqueeText>
 
             {hasUnread ? (
               <View style={styles.unreadBadge}>

@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -39,9 +40,9 @@ export function BandProfileCard({
         </View>
       )}
       <View style={styles.info}>
-        <Text numberOfLines={1} style={styles.name}>
+        <MarqueeText style={styles.name}>
           {name}
-        </Text>
+        </MarqueeText>
         {!!meta && (
           <Text numberOfLines={1} style={styles.meta}>
             {meta}

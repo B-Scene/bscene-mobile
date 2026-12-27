@@ -15,7 +15,7 @@ import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { AppState } from "@/shared/components/AppState";
 import { BandProfileCard } from "@/shared/components/band/BandProfileCard";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { Screen } from "@/shared/components/Screen";
 import { Toast } from "@/shared/components/Toast";
@@ -238,7 +238,7 @@ export function BandMemberManageScreen() {
         onClose={() => setRoleTarget(null)}
       >
         <View style={styles.sheet}>
-          <View style={styles.sheetHandle} />
+          <BottomSheetHandle style={styles.sheetHandle} />
           <Text style={styles.sheetTitle}>
             {roleTarget ? `${getMemberName(roleTarget)} 님의 역할` : ""}
           </Text>

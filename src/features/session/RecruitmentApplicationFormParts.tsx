@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppButton } from "@/shared/components/AppButton";
 import { BandPickerButton } from "@/shared/components/band/BandFields";
 import { CheckboxOption } from "@/shared/components/band/BandOptions";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, textStyles } from "@/shared/constants/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -185,7 +185,7 @@ export function SessionSelect({
 }
 
 function SheetHandle() {
-  return <View style={styles.handle} />;
+  return <BottomSheetHandle style={styles.handle} />;
 }
 
 function GenreSheetBody({
@@ -324,7 +324,7 @@ function CheckboxSelectSheetBody({
         { paddingBottom: Math.max(insets.bottom, 20) + 12 },
       ]}
     >
-      <View style={styles.checkboxSheetHandle} />
+      <BottomSheetHandle style={styles.checkboxSheetHandle} />
 
       <View style={styles.checkboxSheetHeader}>
         <View style={styles.checkboxSheetTitleRow}>

@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -20,9 +21,9 @@ export function BandBanner({
       <ProfileImage imageUrl={profileImageUrl} size={36} variant="band" />
 
       <View style={styles.text}>
-        <Text numberOfLines={1} style={styles.name}>
+        <MarqueeText style={styles.name}>
           {bandName}
-        </Text>
+        </MarqueeText>
         <Text numberOfLines={1} style={styles.description}>
           {description}
         </Text>

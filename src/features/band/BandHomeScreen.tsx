@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -461,17 +462,17 @@ function BandProfileSection({
         <ProfileImage imageUrl={imageUrl} size={72} variant="band" />
 
         <View style={styles.profileText}>
-          <Text numberOfLines={1} style={styles.bandName}>
+          <MarqueeText style={styles.bandName}>
             {name}
-          </Text>
+          </MarqueeText>
 
-          <Text numberOfLines={1} style={styles.bandSubtitle}>
+          <MarqueeText style={styles.bandSubtitle}>
             {genreText}
             {" · "}
             {regionText}
             {" · "}
             멤버 {memberCount}명
-          </Text>
+          </MarqueeText>
         </View>
       </View>
 
@@ -693,9 +694,9 @@ function ContentSection({
               <ProfileImage imageUrl={bandImageUrl} size={36} variant="band" />
 
               <View style={styles.postProfileText}>
-                <Text numberOfLines={1} style={styles.postBandName}>
+                <MarqueeText style={styles.postBandName}>
                   {bandName}
-                </Text>
+                </MarqueeText>
 
                 <Text numberOfLines={1} style={styles.postMeta}>
                   {genreText}
@@ -869,16 +870,16 @@ function ScheduleSection({
               )}
 
               <View style={styles.performanceText}>
-                <Text numberOfLines={1} style={styles.performanceTitle}>
+                <MarqueeText style={styles.performanceTitle}>
                   {performance.title}
-                </Text>
+                </MarqueeText>
 
                 <View style={styles.locationRow}>
                   <AppIcon name="concertLocation" size={14} />
 
-                  <Text numberOfLines={1} style={styles.performanceLocation}>
+                  <MarqueeText style={styles.performanceLocation}>
                     {performance.venue}
-                  </Text>
+                  </MarqueeText>
                 </View>
 
                 <View style={styles.performanceMetaRow}>
@@ -1020,9 +1021,9 @@ function MusicSection({
             <View style={styles.musicText}>
               <Text style={styles.musicLabel}>{link.label}</Text>
 
-              <Text numberOfLines={1} style={styles.musicUrl}>
+              <MarqueeText style={styles.musicUrl}>
                 {link.url}
-              </Text>
+              </MarqueeText>
             </View>
 
             <AppIcon name="homeArrowRight" width={8} height={15} />

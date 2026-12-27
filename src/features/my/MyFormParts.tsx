@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon } from "@/shared/components/AppIcon";
 import { bandType } from "@/shared/components/band/typography";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import type { SvgIconName } from "@/shared/constants/svgIcons";
 import { colors, textStyles } from "@/shared/constants/theme";
@@ -234,7 +234,7 @@ export function ChipMultiSelectField<T extends string>({
             { paddingBottom: Math.max(insets.bottom, 20) },
           ]}
         >
-          <View style={styles.multiSheetGrabber} />
+          <BottomSheetHandle style={styles.multiSheetGrabber} />
           <View style={styles.multiSheetHeader}>
             <Text style={styles.multiSheetTitle}>{title}</Text>
             <Text style={styles.multiSheetHint}>복수 선택 가능</Text>

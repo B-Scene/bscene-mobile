@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, type Href } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -133,7 +134,7 @@ export function FanFollowedNewsScreen() {
         contentContainerStyle={styles.list}
         ListEmptyComponent={
           query.isLoading ? (
-            <Text style={styles.loadingText}>소식을 불러오는 중이에요</Text>
+            <ApiSkeleton label="소식을 불러오는 중이에요" />
           ) : query.isError ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>소식을 불러오지 못했어요</Text>

@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -9,7 +10,7 @@ import {
   usePerformancesByDateInfiniteQuery,
 } from "@/hooks/api/fan/useFanHome";
 import { AppHeader } from "@/shared/components/AppHeader";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { Screen } from "@/shared/components/Screen";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
 import { colors } from "@/shared/constants/theme";
@@ -243,9 +244,7 @@ export function FanConcertCalendarScreen() {
         </View>
 
         {calendarQuery.isLoading ? (
-          <Text style={styles.calendarMessage}>
-            공연 일정을 불러오는 중이에요
-          </Text>
+          <ApiSkeleton label="공연 일정을 불러오는 중이에요" variant="text" />
         ) : null}
 
         {calendarQuery.isError ? (
@@ -271,7 +270,7 @@ export function FanConcertCalendarScreen() {
       >
         {selectedDate ? (
           <View style={styles.sheet}>
-            <View style={styles.sheetHandle} />
+            <BottomSheetHandle style={styles.sheetHandle} />
 
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>
@@ -287,9 +286,7 @@ export function FanConcertCalendarScreen() {
               contentContainerStyle={styles.sheetList}
               ListEmptyComponent={
                 eventsQuery.isLoading ? (
-                  <Text style={styles.sheetMessage}>
-                    공연을 불러오는 중이에요
-                  </Text>
+                  <ApiSkeleton label="공연을 불러오는 중이에요" />
                 ) : eventsQuery.isError ? (
                   <View style={styles.sheetError}>
                     <Text style={styles.errorText}>

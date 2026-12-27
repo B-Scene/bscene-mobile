@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import type { ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
@@ -238,9 +239,9 @@ export function ProfilePostCard({
       <View style={styles.postHeader}>
         <ProfileImage imageUrl={profileImageUrl} size={36} variant="band" />
         <View style={styles.flexText}>
-          <Text numberOfLines={1} style={styles.postBandName}>
+          <MarqueeText style={styles.postBandName}>
             {bandName}
-          </Text>
+          </MarqueeText>
           <Text numberOfLines={1} style={styles.postMeta}>
             {formatPostMeta(post.createdAt, genre, region)}
           </Text>
@@ -297,26 +298,22 @@ export function ProfileConcertCard({
 
       <View style={styles.concertText}>
         <View style={styles.concertTitleGroup}>
-          <Text
-            numberOfLines={1}
-            style={[styles.concertTitle, isCompleted && styles.completedText]}
-          >
+          <MarqueeText
+            style={[styles.concertTitle, isCompleted && styles.completedText]}>
             {performance.title}
-          </Text>
+          </MarqueeText>
           <View style={styles.concertLocation}>
             <AppIcon
               name={isCompleted ? "concertLocationMuted" : "concertLocation"}
               size={14}
             />
-            <Text
-              numberOfLines={1}
+            <MarqueeText
               style={[
                 styles.concertVenue,
                 isCompleted && styles.completedText,
-              ]}
-            >
+              ]}>
               {performance.venue}
-            </Text>
+            </MarqueeText>
           </View>
         </View>
 
@@ -385,12 +382,12 @@ export function ProfileMusicCard({
     >
       <MusicPlatformIcon type={icon} />
       <View style={styles.flexText}>
-        <Text numberOfLines={1} style={styles.musicTitle}>
+        <MarqueeText style={styles.musicTitle}>
           {title}
-        </Text>
-        <Text numberOfLines={1} style={styles.musicUrl}>
+        </MarqueeText>
+        <MarqueeText style={styles.musicUrl}>
           {url}
-        </Text>
+        </MarqueeText>
       </View>
       <Svg width={8} height={15} viewBox="0 0 8 15" fill="none">
         <Path

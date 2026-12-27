@@ -11,7 +11,7 @@ import {
 } from "@/shared/components/band/BandFields";
 import { CheckboxOption } from "@/shared/components/band/BandOptions";
 import { bandType } from "@/shared/components/band/typography";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
 
 export const MAX_TAGS = 8;
@@ -94,7 +94,7 @@ function SelectSheetBody<T extends string>({
         { paddingBottom: Math.max(insets.bottom, 20) + 12 },
       ]}
     >
-      <View style={styles.selectHandle} />
+      <BottomSheetHandle style={styles.selectHandle} />
       <View style={styles.selectHeader}>
         <Text style={styles.selectTitle}>{title}</Text>
         <Pressable

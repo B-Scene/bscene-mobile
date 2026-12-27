@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -63,12 +64,12 @@ export function FanLiveNowCard({
 
       <View style={styles.liveInfo}>
         <View>
-          <Text numberOfLines={1} style={styles.title}>
+          <MarqueeText style={styles.title}>
             {live.title}
-          </Text>
-          <Text numberOfLines={1} style={styles.bandName}>
+          </MarqueeText>
+          <MarqueeText style={styles.bandName}>
             {live.bandName}
-          </Text>
+          </MarqueeText>
         </View>
         <View style={styles.listenerRow}>
           <Image
@@ -112,12 +113,12 @@ export function FanScheduledCard({
 
       <View style={styles.scheduledInfo}>
         <View>
-          <Text numberOfLines={1} style={styles.title}>
+          <MarqueeText style={styles.title}>
             {live.title}
-          </Text>
-          <Text numberOfLines={1} style={styles.scheduledBand}>
+          </MarqueeText>
+          <MarqueeText style={styles.scheduledBand}>
             {live.bandName}
-          </Text>
+          </MarqueeText>
         </View>
         <Text numberOfLines={1} style={styles.scheduledAt}>
           {formatScheduledAt(live.scheduledAt)}

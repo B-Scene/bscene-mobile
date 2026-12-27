@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { PulseView } from "@/shared/components/ApiSkeleton";
+import { useState, type ReactNode } from "react";
 import {
-  Animated,
   Image,
   Modal,
   Pressable,
@@ -11,8 +12,6 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -53,41 +52,6 @@ const getPageIndex = (
 
   return Math.min(pageCount - 1, Math.max(0, index));
 };
-
-export function PulseView({
-  style,
-  children,
-}: {
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const [opacity] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.5,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-
-    animation.start();
-
-    return () => animation.stop();
-  }, [opacity]);
-
-  return (
-    <Animated.View style={[style, { opacity }]}>{children}</Animated.View>
-  );
-}
 
 export function PostDetailSkeleton() {
   return (
@@ -168,9 +132,9 @@ export function PostAuthor({
     >
       <ProfileImage imageUrl={imageUrl} size={42} variant="band" />
       <View style={styles.authorText}>
-        <Text numberOfLines={1} style={styles.bandName}>
+        <MarqueeText style={styles.bandName}>
           {bandName}
-        </Text>
+        </MarqueeText>
         <Text style={styles.timeAgo}>{formatRelativeTime(createdAt)}</Text>
       </View>
     </Pressable>
