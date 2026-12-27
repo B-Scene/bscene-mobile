@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -209,7 +210,7 @@ export function FanExploreScreen() {
         }
         ListEmptyComponent={
           query.isLoading ? (
-            <ExploreMessage message="추천 밴드를 불러오는 중이에요" />
+            <ApiSkeleton label="추천 밴드를 불러오는 중이에요" variant="profile" />
           ) : query.isError ? (
             <ExploreMessage
               actionLabel="추천 밴드 다시 불러오기"

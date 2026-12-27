@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
@@ -220,9 +221,7 @@ export function FanExploreMoreScreen() {
         }
         ListEmptyComponent={
           query.isLoading ? (
-            <ExploreMessage
-              message={`${config.subject} 불러오는 중이에요`}
-            />
+            <ApiSkeleton label={`${config.subject} 불러오는 중이에요`} />
           ) : query.isError ? (
             <ExploreMessage
               actionLabel={`${config.title} 다시 불러오기`}

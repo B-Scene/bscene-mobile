@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image as ExpoImage } from "expo-image";
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
@@ -143,7 +145,7 @@ export function BandSessionApplicationDetailScreen() {
 
       {query.isLoading ? (
         <View style={styles.state}>
-          <Text style={styles.stateText}>지원서 정보를 불러오고 있어요</Text>
+          <ApiSkeleton label="지원서 정보를 불러오고 있어요" />
         </View>
       ) : query.isError || !detail ? (
         <View style={styles.state}>
@@ -181,12 +183,12 @@ export function BandSessionApplicationDetailScreen() {
                 />
 
                 <View style={styles.profileText}>
-                  <Text numberOfLines={1} style={styles.nickname}>
+                  <MarqueeText style={styles.nickname}>
                     {detail.nickname}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.profileDescription}>
+                  </MarqueeText>
+                  <MarqueeText style={styles.profileDescription}>
                     {detail.part} · {detail.skillLevel} · {detail.region}
-                  </Text>
+                  </MarqueeText>
                 </View>
               </View>
             </View>
@@ -302,12 +304,12 @@ export function BandSessionApplicationDetailScreen() {
                           ) : null}
                           <AppIcon name="playButton" size={24} />
                         </View>
-                        <Text numberOfLines={1} style={styles.portfolioTitle}>
+                        <MarqueeText style={styles.portfolioTitle}>
                           {link.title?.trim() || `포트폴리오 ${index + 1}`}
-                        </Text>
-                        <Text numberOfLines={1} style={styles.portfolioUrl}>
+                        </MarqueeText>
+                        <MarqueeText style={styles.portfolioUrl}>
                           {link.url}
-                        </Text>
+                        </MarqueeText>
                       </Pressable>
                     ))}
                   </View>

@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -76,7 +77,7 @@ function ResultSectionBody({
   children: ReactNode;
 }) {
   if (query.isLoading) {
-    return <ExploreMessage message="검색 결과를 불러오는 중이에요" />;
+    return <ApiSkeleton label="검색 결과를 불러오는 중이에요" />;
   }
 
   if (query.isError) {

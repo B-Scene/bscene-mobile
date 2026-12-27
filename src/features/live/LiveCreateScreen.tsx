@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { isAxiosError } from "axios";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -750,11 +751,11 @@ export function LiveCreateScreen() {
                       style={styles.thumbnailImage}
                     />
                     <View style={styles.thumbnailSelectedText}>
-                      <Text numberOfLines={1} style={styles.thumbnailFileName}>
+                      <MarqueeText style={styles.thumbnailFileName}>
                         {thumbnailAsset?.fileName ||
                           thumbnailPreviewUrl.split("/").pop()?.split("?")[0] ||
                           "선택한 이미지"}
-                      </Text>
+                      </MarqueeText>
                       <Text style={styles.thumbnailSelectedHint}>
                         이미지를 누르면{"\n"}변경할 수 있어요
                       </Text>

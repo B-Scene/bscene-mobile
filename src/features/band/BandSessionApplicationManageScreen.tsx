@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { uploadMediaAsset } from "@/api/media/media";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
@@ -353,7 +355,7 @@ export function BandSessionApplicationManageScreen() {
 
       {query.isLoading ? (
         <View style={styles.state}>
-          <Text style={styles.stateText}>내 지원서를 불러오고 있어요</Text>
+          <ApiSkeleton label="내 지원서를 불러오고 있어요" />
         </View>
       ) : query.isError ? (
         <View style={styles.state}>
@@ -443,9 +445,9 @@ export function BandSessionApplicationManageScreen() {
                       setIsEditingNickname(true);
                     }}
                   >
-                    <Text numberOfLines={1} style={styles.nickname}>
+                    <MarqueeText style={styles.nickname}>
                       {summary?.nickname ?? "닉네임 없음"}
-                    </Text>
+                    </MarqueeText>
                     <Image
                       source={PROFILE_PENCIL_ICON}
                       contentFit="contain"

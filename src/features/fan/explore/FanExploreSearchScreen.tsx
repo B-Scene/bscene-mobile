@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -119,9 +120,9 @@ export function FanExploreSearchScreen() {
                     style={styles.recentKeyword}
                     onPress={() => search(recentSearch.keyword)}
                   >
-                    <Text numberOfLines={1} style={styles.recentText}>
+                    <MarqueeText style={styles.recentText}>
                       {recentSearch.keyword}
-                    </Text>
+                    </MarqueeText>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"

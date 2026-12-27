@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import {
@@ -196,9 +197,9 @@ export function BandApplicationDetailScreen() {
               <ProfileImage imageUrl={detail.profileImageUrl} size={96} />
 
               <View style={styles.profileText}>
-                <Text numberOfLines={1} style={styles.nickname}>
+                <MarqueeText style={styles.nickname}>
                   {detail.nickname}
-                </Text>
+                </MarqueeText>
 
                 <View style={styles.profileMetaRow}>
                   <Text numberOfLines={1} style={styles.profileMeta}>
@@ -337,9 +338,9 @@ export function BandApplicationDetailScreen() {
                     <Text style={styles.portfolioTitle}>
                       {link.title ?? link.url}
                     </Text>
-                    <Text numberOfLines={1} style={styles.portfolioUrl}>
+                    <MarqueeText style={styles.portfolioUrl}>
                       {link.url}
-                    </Text>
+                    </MarqueeText>
                   </View>
                 </Pressable>
               ))

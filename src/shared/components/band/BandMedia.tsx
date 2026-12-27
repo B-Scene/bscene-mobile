@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -67,9 +68,9 @@ function SelectedFile({
           )}
         </View>
         <View style={styles.info}>
-          <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle">
+          <MarqueeText style={styles.title} ellipsizeMode="middle">
             {file.name}
-          </Text>
+          </MarqueeText>
           {!!file.status && <Text style={styles.hint}>{file.status}</Text>}
         </View>
       </Pressable>

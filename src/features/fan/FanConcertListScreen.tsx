@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,7 +13,7 @@ import {
 } from "@/hooks/api/fan/useFanHome";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { AppIcon } from "@/shared/components/AppIcon";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { Screen } from "@/shared/components/Screen";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
 import { colors } from "@/shared/constants/theme";
@@ -120,7 +121,7 @@ export function FanConcertListScreen() {
         contentContainerStyle={styles.list}
         ListEmptyComponent={
           isLoading ? (
-            <Text style={styles.message}>공연을 불러오는 중이에요</Text>
+            <ApiSkeleton label="공연을 불러오는 중이에요" />
           ) : query.isError ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>공연을 불러오지 못했어요</Text>
@@ -160,7 +161,7 @@ export function FanConcertListScreen() {
       >
         <View style={styles.sheet}>
           <View style={styles.sheetHandleArea}>
-            <View style={styles.sheetHandle} />
+            <BottomSheetHandle style={styles.sheetHandle} />
           </View>
           <View style={styles.sheetOptions}>
             {sortOptions.map((option) => {

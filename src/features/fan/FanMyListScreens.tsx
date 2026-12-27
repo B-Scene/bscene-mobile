@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router, type Href } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import {
@@ -189,12 +190,12 @@ function FollowedBandRow({
       <ProfileImage imageUrl={imageUrl} size={42} variant="band" />
 
       <View style={styles.bandText}>
-        <Text numberOfLines={1} style={styles.bandName}>
+        <MarqueeText style={styles.bandName}>
           {name}
-        </Text>
-        <Text numberOfLines={1} style={styles.bandMeta}>
+        </MarqueeText>
+        <MarqueeText style={styles.bandMeta}>
           {`${genre} · ${region} · 팔로워 ${followerCount.toLocaleString()}명`}
-        </Text>
+        </MarqueeText>
       </View>
 
       <Pressable
@@ -514,14 +515,14 @@ function PerformanceRow({
 
         <View style={styles.performanceText}>
           <View>
-            <Text numberOfLines={1} style={styles.performanceTitle}>
+            <MarqueeText style={styles.performanceTitle}>
               {item.title}
-            </Text>
+            </MarqueeText>
             <View style={styles.venueRow}>
               <AppIcon name="location" size={14} />
-              <Text numberOfLines={1} style={styles.venueText}>
+              <MarqueeText style={styles.venueText}>
                 {item.venue}
-              </Text>
+              </MarqueeText>
             </View>
           </View>
 

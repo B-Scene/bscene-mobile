@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MyHeader } from "@/features/my/MyHeader";
@@ -23,9 +25,9 @@ export function BandFollowersScreen() {
         renderItem={({ item }) => (
           <View style={styles.row}>
             <ProfileImage imageUrl={item.fanProfileImageUrl} size={35} />
-            <Text numberOfLines={1} style={styles.nickname}>
+            <MarqueeText style={styles.nickname}>
               {item.nickname}
-            </Text>
+            </MarqueeText>
           </View>
         )}
         onEndReached={() => {
@@ -36,7 +38,7 @@ export function BandFollowersScreen() {
         onEndReachedThreshold={0.35}
         ListEmptyComponent={
           query.isLoading ? (
-            <Text style={styles.status}>팔로워를 불러오고 있어요</Text>
+            <ApiSkeleton label="팔로워를 불러오고 있어요" variant="profile" />
           ) : query.isError ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>

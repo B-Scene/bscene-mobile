@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { Fragment, type ReactNode } from "react";
 import {
   Pressable,
@@ -31,12 +32,12 @@ export function ProfileSummary({
       <View style={styles.profileMain}>
         <ProfileImage imageUrl={profileImageUrl} size={62} variant={variant} />
         <View style={styles.profileText}>
-          <Text numberOfLines={1} style={styles.name}>
+          <MarqueeText style={styles.name}>
             {name}
-          </Text>
-          <Text numberOfLines={1} style={styles.subtitle}>
+          </MarqueeText>
+          <MarqueeText style={styles.subtitle}>
             {subtitle}
-          </Text>
+          </MarqueeText>
         </View>
       </View>
 

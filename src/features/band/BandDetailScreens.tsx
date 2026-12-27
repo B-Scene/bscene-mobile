@@ -11,7 +11,7 @@ import {
   formatConcertDateTime,
 } from "@/features/concert/ConcertDetailParts";
 import { FanContentDetailScreen } from "@/features/fan/FanContentDetailScreen";
-import { PulseView } from "@/features/post/PostDetailParts";
+import { PulseView } from "@/shared/components/ApiSkeleton";
 import { useBandPerformanceQuery } from "@/hooks/api/band/useBand";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";

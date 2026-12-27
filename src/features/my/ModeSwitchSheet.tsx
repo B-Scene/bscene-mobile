@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router, usePathname, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -6,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useChangeUserMode, useToggleUserMode } from "@/hooks/api/user/useMode";
 import { useMyProfilesQuery } from "@/hooks/api/user/useMyProfiles";
 import { AppIcon } from "@/shared/components/AppIcon";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Toast } from "@/shared/components/Toast";
 import {
@@ -51,16 +52,14 @@ function AccountRow({
       <View style={styles.accountMain}>
         {avatar}
         <View style={styles.accountText}>
-          <Text
-            numberOfLines={1}
-            style={[styles.accountName, !subtitle && styles.accountNameMuted]}
-          >
+          <MarqueeText
+            style={[styles.accountName, !subtitle && styles.accountNameMuted]}>
             {name}
-          </Text>
+          </MarqueeText>
           {subtitle ? (
-            <Text numberOfLines={1} style={styles.accountSubtitle}>
+            <MarqueeText style={styles.accountSubtitle}>
               {subtitle}
-            </Text>
+            </MarqueeText>
           ) : null}
         </View>
       </View>
@@ -237,7 +236,7 @@ export function ModeSwitchSheet({
       <View
         style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 50) }]}
       >
-        <View style={styles.handle} />
+        <BottomSheetHandle style={styles.handle} />
         <Text style={styles.title}>모드 전환</Text>
 
         <ScrollView

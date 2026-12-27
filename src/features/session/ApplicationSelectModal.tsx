@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useState } from "react";
 import {
   Modal,
@@ -131,7 +132,7 @@ export function ApplicationSelectModal({
           >
             {summaryQuery.isLoading ? (
               <View style={styles.state}>
-                <Text style={styles.stateText}>지원서를 불러오고 있어요</Text>
+                <ApiSkeleton label="지원서를 불러오고 있어요" />
               </View>
             ) : summaryQuery.isError ? (
               <View style={styles.state}>

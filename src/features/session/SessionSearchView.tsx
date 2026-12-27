@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import {
@@ -133,7 +134,7 @@ function RecruitmentSearchResults({
   if (query.isLoading) {
     return (
       <View style={styles.recruitmentState}>
-        <SessionStateBox text="검색 결과를 불러오고 있어요" />
+        <ApiSkeleton label="검색 결과를 불러오고 있어요" />
       </View>
     );
   }
@@ -200,10 +201,7 @@ function CandidateSearchResults({
   if (query.isLoading) {
     return (
       <View style={styles.findState}>
-        <SessionStateBox
-          variant="find"
-          text="세션 뮤지션 검색 결과를 불러오고 있어요"
-        />
+        <ApiSkeleton label="세션 뮤지션 검색 결과를 불러오고 있어요" variant="profile" />
       </View>
     );
   }
@@ -401,9 +399,7 @@ export function SessionSearchView({
         <Text style={styles.recentTitle}>최근 검색어</Text>
 
         {historyQuery.isLoading ? (
-          <Text style={styles.recentMessage}>
-            최근 검색어를 불러오고 있어요
-          </Text>
+          <ApiSkeleton label="최근 검색어를 불러오고 있어요" variant="text" />
         ) : historyQuery.isError ? (
           <Text style={styles.recentMessage}>
             최근 검색어를 불러오지 못했어요

@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   router,
@@ -771,7 +772,7 @@ export function BandSessionChatRoomScreen() {
 
       {query.isLoading ? (
         <View style={styles.stateWrap}>
-          <Text style={styles.stateText}>쪽지를 불러오고 있어요</Text>
+          <ApiSkeleton label="쪽지를 불러오고 있어요" variant="profile" />
         </View>
       ) : query.isError || !room ? (
         <View style={styles.stateWrap}>

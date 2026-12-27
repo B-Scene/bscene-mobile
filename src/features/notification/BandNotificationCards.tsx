@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { useState, type ReactNode } from "react";
 import {
   Image,
@@ -162,9 +163,9 @@ export function BandInviteCard({
         <Image source={INVITE_ALERT_IMAGE} style={styles.inviteIcon} />
 
         <View style={styles.inviteTexts}>
-          <Text numberOfLines={2} style={styles.title}>
+          <MarqueeText style={styles.title}>
             {notification.title || `${bandName}에서 멤버 초대를 보냈어요`}
-          </Text>
+          </MarqueeText>
           {notification.body || position ? (
             <Text style={styles.inviteCaption}>
               {notification.body || `${position} 포지션으로 함께 활동해 주세요`}
@@ -185,9 +186,9 @@ export function BandInviteCard({
         <View style={styles.bandTexts}>
           <Text style={styles.bandName}>{bandName}</Text>
           {bandTag ? (
-            <Text numberOfLines={1} style={styles.inviteCaption}>
+            <MarqueeText style={styles.inviteCaption}>
               {bandTag}
-            </Text>
+            </MarqueeText>
           ) : null}
         </View>
       </View>
@@ -229,9 +230,9 @@ export function ActionNotificationCard({
 
         <View style={styles.actionCardTexts}>
           <View style={styles.actionTitleRow}>
-            <Text numberOfLines={2} style={[styles.title, styles.actionTitle]}>
+            <MarqueeText style={[styles.title, styles.actionTitle]}>
               {notification.title}
-            </Text>
+            </MarqueeText>
             {!notification.isRead ? <UnreadDot /> : null}
           </View>
           {notification.body ? (

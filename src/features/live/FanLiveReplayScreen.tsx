@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { isAxiosError } from "axios";
 import {
   setAudioModeAsync,
@@ -367,9 +368,9 @@ export function FanLiveReplayScreen() {
           <View style={styles.replayBadge}>
             <Text style={styles.replayBadgeText}>REPLAY</Text>
           </View>
-          <Text numberOfLines={1} style={styles.headerTitle}>
+          <MarqueeText style={styles.headerTitle}>
             {replay.title}
-          </Text>
+          </MarqueeText>
           <View style={styles.headerListeners}>
             <AppIcon name="headsetDark" size={16} />
             <Text style={styles.headerText}>

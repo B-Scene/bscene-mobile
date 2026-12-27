@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
@@ -23,7 +25,7 @@ import { getLiveMembers } from "@/api/live/live";
 import { LiveMemberProfileCard } from "@/features/live/LiveMemberProfileCard";
 import { LiveWaveform } from "@/features/live/LiveWaveform";
 import { AppIcon } from "@/shared/components/AppIcon";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { getPartLabel } from "@/shared/constants/bandLabels";
 import { colors, shadows, textStyles } from "@/shared/constants/theme";
@@ -202,14 +204,14 @@ export function LiveRoomStage({
 
       <View style={styles.heroText}>
         <View style={styles.bandRow}>
-          <Text numberOfLines={1} style={styles.bandName}>
+          <MarqueeText style={styles.bandName}>
             {bandName}
-          </Text>
+          </MarqueeText>
           <AppIcon name="verifiedBadge" />
         </View>
-        <Text numberOfLines={1} style={styles.title}>
+        <MarqueeText style={styles.title}>
           {title}
-        </Text>
+        </MarqueeText>
         {description ? (
           <Text numberOfLines={1} style={styles.description}>
             {description}
@@ -712,7 +714,7 @@ export function LiveRoomMessageActions({
   return (
     <BottomSheetModal open={open} maxHeight="48%" onClose={onClose}>
       <View style={styles.messageActionSheet}>
-        <View style={styles.sheetHandle} />
+        <BottomSheetHandle style={styles.sheetHandle} />
         <View style={styles.messageActionGroup}>
           <Pressable style={styles.messageAction} onPress={onReport}>
             <Text style={styles.reportActionText}>댓글 신고하기</Text>
@@ -975,11 +977,11 @@ export function LiveRoomMemberSheet({
   return (
     <BottomSheetModal open={open} maxHeight="72%" onClose={onClose}>
       <View style={styles.sheet}>
-        <View style={styles.sheetHandle} />
+        <BottomSheetHandle style={styles.sheetHandle} />
         <Text style={styles.sheetTitle}>멤버</Text>
 
         {!isDesignPreview && query.isLoading ? (
-          <Text style={styles.sheetMessage}>멤버를 불러오는 중이에요.</Text>
+          <ApiSkeleton label="멤버를 불러오는 중이에요." variant="profile" />
         ) : !isDesignPreview && query.isError ? (
           <Text style={styles.sheetMessage}>멤버를 불러오지 못했어요.</Text>
         ) : members.length === 0 ? (
@@ -1209,6 +1211,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     paddingTop: 8,
+    minHeight: 36,
   },
   chatHandle: {
     width: 44,

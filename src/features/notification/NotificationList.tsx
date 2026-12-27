@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import type { ReactElement, ReactNode } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -74,9 +76,9 @@ function NotificationCard({
 
       <View style={styles.cardText}>
         <View style={styles.titleRow}>
-          <Text numberOfLines={2} style={[styles.title, tone === "fan" && fanDesignText.body1]}>
+          <MarqueeText style={[styles.title, tone === "fan" && fanDesignText.body1]}>
             {notification.title}
-          </Text>
+          </MarqueeText>
           {!notification.isRead ? (
             <View
               accessibilityLabel="읽지 않은 알림"
@@ -139,9 +141,7 @@ export function NotificationList({
 
       {query.isLoading ? (
         <View style={[styles.list, tone === "fan" && styles.fanList]}>
-          {[0, 1, 2].map((item) => (
-            <View key={item} style={styles.loadingCard} />
-          ))}
+          <ApiSkeleton label="알림을 불러오는 중이에요" variant="profile" />
         </View>
       ) : query.isError ? (
         <View style={styles.errorState}>

@@ -1,3 +1,4 @@
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
@@ -201,7 +202,7 @@ export function BandSessionScreen() {
           <SessionFindContent values={findFilters} />
         ) : query.isLoading || isFillingFilteredPosts ? (
           <View style={styles.stateArea}>
-            <SessionStateBox text="모집 공고를 불러오고 있어요" />
+            <ApiSkeleton label="모집 공고를 불러오고 있어요" />
           </View>
         ) : hasInitialError ? (
           <View style={styles.stateArea}>

@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useState } from "react";
 import {
   Modal,
@@ -149,9 +151,7 @@ export function LiveCoHostSelector({
             }
           >
             {isLoading ? (
-              <Text style={styles.message}>
-                공동 진행자를 불러오는 중이에요.
-              </Text>
+              <ApiSkeleton label="공동 진행자를 불러오는 중이에요." variant="profile" />
             ) : errorMessage ? (
               <Text style={styles.errorMessage}>
                 {errorMessage}
@@ -166,7 +166,7 @@ export function LiveCoHostSelector({
                   <View style={styles.bandCard}>
                     <ProfileImage imageUrl={bandImageUrl} size={32} variant="band" />
                     <View style={styles.bandInfo}>
-                      <Text numberOfLines={1} style={styles.bandName}>{bandName}</Text>
+                      <MarqueeText style={styles.bandName}>{bandName}</MarqueeText>
                       <Text style={styles.bandCount}>멤버 {candidates.length}명</Text>
                     </View>
                     <Pressable

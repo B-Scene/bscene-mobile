@@ -1,4 +1,5 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ApiSkeleton } from "./ApiSkeleton";
+import { StyleSheet, Text, View } from "react-native";
 
 import { AppButton } from "@/shared/components/AppButton";
 import { colors, spacing, textStyles } from "@/shared/constants/theme";
@@ -18,9 +19,10 @@ export function AppState({
   onAction,
   loading,
 }: AppStateProps) {
+  if (loading) return <ApiSkeleton label={title} />;
+
   return (
     <View style={styles.container}>
-      {loading ? <ActivityIndicator color={colors.primary500} /> : null}
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
       {actionLabel && onAction ? (

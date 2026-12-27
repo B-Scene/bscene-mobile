@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router, type Href } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import {
@@ -21,7 +22,7 @@ import {
   useUnfollowExploreBand,
 } from "@/hooks/api/fan/useFanExplore";
 import { AppIcon } from "@/shared/components/AppIcon";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Toast } from "@/shared/components/Toast";
@@ -321,7 +322,7 @@ export function ExploreOptionSheet<T extends string>({
       onClose={onClose}
     >
       <View style={styles.sortSheet}>
-        <View style={styles.sheetHandle} />
+        <BottomSheetHandle style={styles.sheetHandle} />
         <View style={styles.sortOptions}>
         {options.map((option) => {
           const isSelected = selected === option;
@@ -472,7 +473,7 @@ function ExploreFilterSheetBody({
         { paddingBottom: Math.max(insets.bottom, 34) },
       ]}
     >
-      <View style={styles.sheetHandle} />
+      <BottomSheetHandle style={styles.sheetHandle} />
       <View style={styles.filterSheetHeader}>
         <Text style={styles.sheetTitle}>필터</Text>
       </View>
@@ -596,12 +597,12 @@ export function ExploreBandCard({
         )}
 
         <View style={styles.flexText}>
-          <Text numberOfLines={1} style={styles.bandName}>
+          <MarqueeText style={styles.bandName}>
             {band.name}
-          </Text>
-          <Text numberOfLines={1} style={styles.bandMeta}>
+          </MarqueeText>
+          <MarqueeText style={styles.bandMeta}>
             {subtitle}
-          </Text>
+          </MarqueeText>
           {band.description ? (
             <Text numberOfLines={2} style={styles.bandDescription}>
               {band.description}
@@ -803,14 +804,14 @@ export function ExploreConcertCard({
 
       <View style={styles.concertText}>
         <View style={styles.concertTitleGroup}>
-          <Text numberOfLines={1} style={styles.concertTitle}>
+          <MarqueeText style={styles.concertTitle}>
             {title}
-          </Text>
+          </MarqueeText>
           <View style={styles.concertLocation}>
             <FanDesignIcon name="location" />
-            <Text numberOfLines={1} style={styles.concertVenue}>
+            <MarqueeText style={styles.concertVenue}>
               {location}
-            </Text>
+            </MarqueeText>
           </View>
         </View>
         <View style={styles.concertMeta}>
@@ -900,9 +901,9 @@ export function FollowedNewsCard({
       <View style={styles.newsHeader}>
         <ProfileImage imageUrl={profileImageUrl} size={36} variant="band" />
         <View style={styles.flexText}>
-          <Text numberOfLines={1} style={styles.newsBandName}>
+          <MarqueeText style={styles.newsBandName}>
             {bandName}
-          </Text>
+          </MarqueeText>
           <Text numberOfLines={1} style={styles.newsMeta}>
             {meta}
           </Text>

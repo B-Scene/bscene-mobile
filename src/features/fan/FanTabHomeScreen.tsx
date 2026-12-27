@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { useCallback, useMemo, useState } from "react";
 import { router } from "expo-router";
 import {
@@ -31,7 +32,7 @@ import { FanDesignIcon } from "@/features/fan/FanDesignIcon";
 import { fanDesignText as textStyles } from "@/features/fan/fanDesignText";
 import { BSceneLogo } from "@/features/onboarding/BSceneBrandAssets";
 import { ModeSwitchSheet } from "@/features/my/ModeSwitchSheet";
-import { PulseView } from "@/features/post/PostDetailParts";
+import { PulseView } from "@/shared/components/ApiSkeleton";
 import { ConfirmModal } from "@/shared/components/ConfirmModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import { Screen } from "@/shared/components/Screen";
@@ -916,9 +917,9 @@ function NewsCard({ item }: { item: NewsCardItem }) {
       <View style={styles.newsHeader}>
         <ProfileImage imageUrl={item.profileImageUrl} size={32} variant="band" />
         <View style={styles.newsTitleGroup}>
-          <Text numberOfLines={1} style={styles.newsBandName}>
+          <MarqueeText style={styles.newsBandName}>
             {item.bandName}
-          </Text>
+          </MarqueeText>
           <Text numberOfLines={1} style={styles.newsMeta}>
             {item.meta}
           </Text>
@@ -1051,12 +1052,12 @@ function BandRecommendationStrip({
                 }}
               >
                 <ProfileImage imageUrl={band.imageUrl} size={52} variant="band" />
-                <Text numberOfLines={1} style={styles.recommendBandName}>
+                <MarqueeText style={styles.recommendBandName}>
                   {band.name}
-                </Text>
-                <Text numberOfLines={1} style={styles.recommendBandMeta}>
+                </MarqueeText>
+                <MarqueeText style={styles.recommendBandMeta}>
                   {band.meta}
-                </Text>
+                </MarqueeText>
               </Pressable>
 
               <Pressable
@@ -1124,14 +1125,14 @@ function ConcertCard({ item, preview }: { item: ConcertCardItem; preview: boolea
 
       <View style={styles.concertText}>
         <View style={styles.concertTitleGroup}>
-          <Text numberOfLines={1} style={styles.concertTitle}>
+          <MarqueeText style={styles.concertTitle}>
             {item.title}
-          </Text>
+          </MarqueeText>
           <View style={styles.concertLocation}>
             <FanDesignIcon name="location" />
-            <Text numberOfLines={1} style={styles.concertVenue}>
+            <MarqueeText style={styles.concertVenue}>
               {item.location}
-            </Text>
+            </MarqueeText>
           </View>
         </View>
         <View style={styles.concertMeta}>

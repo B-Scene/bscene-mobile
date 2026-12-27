@@ -1,8 +1,8 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router } from "expo-router";
 import {
   Pressable,
   StyleSheet,
-  Text,
   View,
   type TextStyle,
   type ViewStyle,
@@ -51,9 +51,9 @@ export function AppHeader({
         ) : null}
       </View>
 
-      <Text numberOfLines={1} style={[styles.title, titleStyle]}>
+      <MarqueeText style={[styles.title, titleStyle]}>
         {title}
-      </Text>
+      </MarqueeText>
 
       <View style={[styles.side, styles.rightSide]}>{rightContent}</View>
     </View>

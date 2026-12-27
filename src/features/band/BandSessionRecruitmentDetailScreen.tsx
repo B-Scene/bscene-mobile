@@ -1,3 +1,5 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
+import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image as ExpoImage } from "expo-image";
 import { useState, type ReactNode } from "react";
@@ -213,9 +215,7 @@ export function BandSessionRecruitmentDetailScreen() {
 
       {query.isLoading ? (
         <View style={styles.state}>
-          <Text style={styles.stateText}>
-            모집 공고 상세 정보를 불러오고 있어요
-          </Text>
+          <ApiSkeleton label="모집 공고 상세 정보를 불러오고 있어요" variant="detail" />
         </View>
       ) : query.isError || !detail ? (
         <View style={styles.state}>
@@ -390,14 +390,14 @@ function RecruitmentDetailContent({
               variant="band"
             />
             <View style={styles.bandText}>
-              <Text numberOfLines={1} style={styles.bandName}>
+              <MarqueeText style={styles.bandName}>
                 {detail.bandName}
-              </Text>
-              <Text numberOfLines={1} style={styles.bandMeta}>
+              </MarqueeText>
+              <MarqueeText style={styles.bandMeta}>
                 {[formatSessionBandGenres(detail), shortLocation]
                   .filter(Boolean)
                   .join(" · ")}
-              </Text>
+              </MarqueeText>
             </View>
           </View>
         </DetailSection>

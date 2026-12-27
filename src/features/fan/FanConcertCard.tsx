@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
@@ -106,14 +107,14 @@ export function FanConcertCard({
 
         <View style={styles.text}>
           <View style={styles.titleGroup}>
-            <Text numberOfLines={1} style={styles.title}>
+            <MarqueeText style={styles.title}>
               {item.title}
-            </Text>
+            </MarqueeText>
             <View style={styles.location}>
               <FanDesignIcon name="location" />
-              <Text numberOfLines={1} style={styles.venue}>
+              <MarqueeText style={styles.venue}>
                 {item.location}
-              </Text>
+              </MarqueeText>
             </View>
           </View>
           <View style={styles.meta}>

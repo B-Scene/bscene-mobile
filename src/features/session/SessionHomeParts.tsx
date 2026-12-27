@@ -1,3 +1,4 @@
+import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image } from "expo-image";
@@ -19,7 +20,7 @@ import {
   useRemoveSessionRecruitmentInterest,
 } from "@/hooks/api/session/useSessionRecruitment";
 import { FilterChip } from "@/shared/components/band/BandOptions";
-import { BottomSheetModal } from "@/shared/components/BottomSheetModal";
+import { BottomSheetHandle, BottomSheetModal } from "@/shared/components/BottomSheetModal";
 import { ProfileImage } from "@/shared/components/ProfileImage";
 import type { FanGuideAnchor } from "@/features/fan/FanEntryGuide";
 import {
@@ -525,7 +526,7 @@ export function SessionFilterSheet({
     >
       <View style={styles.filterSheet}>
         <View style={styles.filterSheetHeader}>
-          <View style={styles.filterSheetHandle} />
+          <BottomSheetHandle style={styles.filterSheetHandle} />
           <Text style={styles.filterSheetTitle}>필터</Text>
         </View>
 
@@ -773,12 +774,12 @@ export function RecruitmentPostCard({
         <StarIcon active={item.isInterested} />
       </Pressable>
 
-      <Text numberOfLines={1} style={styles.postTitle}>
+      <MarqueeText style={styles.postTitle}>
         {item.recruitmentTitle}
-      </Text>
+      </MarqueeText>
 
       <View style={styles.postMeta}>
-        <Text numberOfLines={1} style={styles.postMetaText}>
+        <MarqueeText style={styles.postMetaText}>
           {[
             item.bandName,
             formatSessionBandGenres(item),
@@ -786,7 +787,7 @@ export function RecruitmentPostCard({
           ]
             .filter(Boolean)
             .join(" · ")}
-        </Text>
+        </MarqueeText>
 
         {postedAgoLabel ? (
           <>
