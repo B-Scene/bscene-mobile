@@ -15,7 +15,7 @@
 
 | # | 우선순위 | 내용 | 근거 | 담당 |
 |---|---|---|---|---|
-| B1 | 높음 | 게시글·댓글·사용자 **신고와 차단** 기능이 앱에 없어요. 라이브 채팅 신고만 있어요. Apple 1.2, Google UGC 정책 모두 필수예요. | 앱: `src/api/live/live.ts` `reportLiveChat`만 있음. 사용자 차단은 `LiveRoomScreen.tsx` 2047, 2070에서 안내 팝업만 띄움 / 서버 dev: `ContentReportController`(게시글·댓글 신고), `UserBlockController`(차단) 있음 | 프론트 + 서버 main 반영 |
+| B1 | 높음 | **사용자 차단** 기능이 앱에 없어요. Apple 1.2, Google UGC 정책 모두 필수예요. 게시글·댓글 신고는 연결했어요(2026-12-29, `feat/post-comment-report`). | 신고: `src/api/fan/reports.ts`, `PostReportModal.tsx`, `PostCommentSheet.tsx` / 차단: 앱은 `LiveRoomScreen.tsx` 2047, 2070에서 안내 팝업만 띄움. 서버는 `POST`·`DELETE /users/blocks`만 있고 차단 목록 조회 API는 없음. 백엔드 답변: 차단한 사용자의 댓글은 서버가 빼고 주고, 게시글은 필터링 없음 | 프론트 + 디자인(차단 화면 요청함) + 서버(목록 API) |
 | B2 | 높음 | **개인정보처리방침 공개 URL**이 없어요. 앱 안에도 링크가 없어요. 두 스토어 모두 필수이고, 앱 안과 스토어 양쪽에 링크해야 해요. | `src` 전체에 처리방침 URL 없음. 동의 화면 문구만 있음(`src/features/onboarding/agreementData.ts`) | 기획 + 프론트 |
 | B3 | 높음 | **고객 문의 연락처**가 앱과 지원 URL에 없어요. Apple 1.2(UGC 앱), 1.5(지원 URL) 요구 사항이에요. | `src`에 문의 이메일·링크 없음 | 기획 |
 | B4 | 높음 | Google Play는 **웹에서 계정 삭제를 요청하는 페이지**가 따로 있어야 해요. 앱 안 탈퇴만으로는 부족해요. | 앱 탈퇴는 있음: `src/features/my/WithdrawScreen.tsx`, `DELETE /users/me`(`src/api/user/withdraw.ts`). 웹 삭제 요청 페이지 없음 | 기획 + 웹 |
@@ -23,7 +23,7 @@
 | B6 | 중간 | 약관 부칙 시행일이 `____년 __월 __일`로 비어 있어요. | `agreementData.ts` 서비스 약관 부칙 | 기획 |
 | B7 | 중간 | 동의서의 수집 항목(휴대폰번호)과 실제 화면이 달라요. 스토어 개인정보 신고와 처리방침도 실제 수집 항목에 맞춰야 해요. | 회원가입 화면은 이메일·비밀번호·이름·생년월일·성별 코드만 받음(`src/features/auth/SignupScreen.tsx` 199~300). 휴대폰 인증 API(`src/api/auth/auth.ts` 61, 71)는 화면에서 쓰지 않음 | 기획 |
 | B8 | 중간 | Google Play 개인 개발자 계정이면 **테스터 12명 이상이 14일 연속** 비공개 테스트에 참여해야 프로덕션을 신청할 수 있어요. 일정에 최소 3주를 잡아야 해요. | Play 정책(아래 3-2) / 계정 종류는 미확인 | 팀 |
-| B9 | 낮음 | Apple 로그인 사용자가 탈퇴하면 Apple 토큰을 철회해야 해요. 서버 main·dev 모두 철회 코드가 있어요. 카카오 연결 끊기는 dev에만 있어요. | 서버 `AppleCredentialService.revoke` (main·dev), `OauthUserWithdrawalListener`의 `kakaoUnlinkClient.unlink` (dev만) | 서버 확인 |
+| B9 | 낮음 | Apple 로그인 사용자가 탈퇴하면 Apple 토큰을 철회해야 해요. 서버 main·dev 모두 철회 코드가 있어요. 카카오 연결 끊기도 있어요. 백엔드 답변: dev가 운영 배포 브랜치예요. | 서버 `AppleCredentialService.revoke`, `OauthUserWithdrawalListener`의 `kakaoUnlinkClient.unlink` (dev) | 확인됨 |
 
 ---
 
@@ -186,7 +186,7 @@ Apple 5.1.1(ii)는 문구가 데이터 사용 목적을 "명확하고 완전하�
 
 ## 7. 팀 결정 사항
 
-1. 신고·차단(B1)을 출시 전에 구현할지: 서버 dev API를 main에 반영하는 일정과 함께 결정
+1. 사용자 차단(B1) 범위: 차단 목록·해제 화면을 출시 전에 넣을지 (서버 목록 API, 디자인 추가 필요)
 2. 개인정보처리방침·이용약관·계정 삭제·고객지원 웹페이지를 어디에 올릴지(웹 프론트, 노션 공개 페이지 등)
 3. 백그라운드 오디오(B5): 라이브·다시보기를 백그라운드에서 들을 수 있게 할지, `audio` 모드를 뺄지
 4. `SYSTEM_ALERT_WINDOW` 권한을 뺄지
@@ -204,7 +204,6 @@ Apple 5.1.1(ii)는 문구가 데이터 사용 목적을 "명확하고 완전하�
 | EAS 빌드 이미지의 Xcode 26 사용 여부 | EAS 빌드 로그 |
 | iOS 아이콘 투명 영역 | 이미지 편집기에서 알파 확인 |
 | 서버가 추가로 수집하는 항목(IP, 로그 보관 기간) | 백엔드 확인 |
-| 운영 서버 카카오 연결 끊기(dev에만 있음) 배포 여부 | 백엔드 확인 |
 | Play 계정 종류와 생성일 | Play Console |
 | `BLUETOOTH_CONNECT` 필요 여부 | Android 12 이상 실기기에서 블루투스 이어폰으로 라이브 |
 
@@ -215,10 +214,11 @@ Apple 5.1.1(ii)는 문구가 데이터 사용 목적을 "명확하고 완전하�
 | 권한 문구·불필요 권한 정리(app.json) | 1~2h | 빌드 1회 포함 확인 필요 |
 | 알림 권한 요청 시점 이동 | 3~4h | 알림 QA와 겹침 |
 | 처리방침·약관·삭제·지원 페이지 링크(앱 안) | 2~3h | 웹페이지 제작은 별도 |
-| 게시글·댓글 신고, 사용자 차단(프론트) | 10~14h | 서버 API main 반영이 전제 |
+| 게시글·댓글 신고(프론트) | 완료 | 실기기 미검증 |
+| 사용자 차단(프론트) | 6~8h | 디자인과 차단 목록 API가 전제 |
 | 스토어 문구·스크린샷·그래픽 | 6~8h | 디자인 협업 |
 | 개인정보 라벨·Data safety·등급 설문 작성 | 2~3h | 처리방침 확정이 전제 |
-| **합계** | **24~34h** | 비공개 테스트 14일, 심사 대기 별도 |
+| **남은 합계** | **20~28h** | 게시글·댓글 신고 완료분 제외. 비공개 테스트 14일, 심사 대기 별도 |
 
 ## 참고 문서
 

@@ -21,12 +21,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import type { PostTone } from "@/features/post/PostDetailParts";
+import { COMMENT_REPORT_REASONS } from "@/features/post/postReportReasons";
+import { ReportRadio, ReportWarningIcon } from "@/features/post/ReportParts";
 import { AppIcon } from "@/shared/components/AppIcon";
 import { ProfileImage } from "@/shared/components/ProfileImage";
+import { Toast } from "@/shared/components/Toast";
 import { colors, textStyles } from "@/shared/constants/theme";
 import { formatRelativeTime } from "@/shared/utils/formatRelativeTime";
 
 import type { NormalizedFanExplorePostComment } from "@/types/fan/explore";
+import type { CommentReportType } from "@/types/fan/report";
 
 export type PostCommentSheetItem = {
   comment: NormalizedFanExplorePostComment;
@@ -55,6 +59,12 @@ type PostCommentSheetProps = {
   onStartEdit: (comment: NormalizedFanExplorePostComment) => void;
   onCancelEdit: () => void;
   onDelete: (commentId: number) => void;
+  // 다른 사람 댓글 신고. 없으면 신고 메뉴를 보여 주지 않는다.
+  // 실패하면 throw 한다. 오류 안내는 호출하는 쪽에서 한다.
+  onReport?: (
+    commentId: number,
+    reportType: CommentReportType,
+  ) => Promise<void>;
 };
 
 const TONE_ACCENT = {
@@ -97,6 +107,7 @@ export function PostCommentSheet({
   onStartEdit,
   onCancelEdit,
   onDelete,
+  onReport,
 }: PostCommentSheetProps) {
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -126,6 +137,11 @@ export function PostCommentSheet({
   const listTop = useRef(0);
   const scrollY = useRef(0);
   const rowTops = useRef(new Map<number, number>());
+  const [reportCommentId, setReportCommentId] = useState<number | null>(null);
+  const [reportType, setReportType] = useState<CommentReportType | null>(null);
+  const [isReporting, setIsReporting] = useState(false);
+  const reportPending = useRef(false);
+  const [isReportToastOpen, setIsReportToastOpen] = useState(false);
 
   if (open && !rendered) setRendered(true);
 
@@ -258,9 +274,45 @@ export function PostCommentSheet({
 
   if (!rendered) return null;
 
+  const closeReport = () => {
+    if (reportPending.current) return;
+    setReportCommentId(null);
+    setReportType(null);
+  };
+
   const requestClose = () => {
+    if (reportCommentId != null) {
+      closeReport();
+      return;
+    }
     setMenuCommentId(null);
+    setIsReportToastOpen(false);
     onClose();
+  };
+
+  const submitReport = async () => {
+    if (
+      !onReport ||
+      reportCommentId == null ||
+      !reportType ||
+      reportPending.current
+    ) {
+      return;
+    }
+    reportPending.current = true;
+    setIsReporting(true);
+
+    try {
+      await onReport(reportCommentId, reportType);
+      setReportCommentId(null);
+      setReportType(null);
+      setIsReportToastOpen(true);
+    } catch {
+      // 호출하는 쪽에서 안내한다. 선택한 사유는 그대로 둔다.
+    } finally {
+      reportPending.current = false;
+      setIsReporting(false);
+    }
   };
 
   const isEditing = editingCommentId != null;
@@ -416,7 +468,7 @@ export function PostCommentSheet({
                         <Text style={styles.content}>{comment.content}</Text>
                       </View>
 
-                      {isMine && commentId != null ? (
+                      {commentId != null && (isMine || onReport) ? (
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel="댓글 메뉴"
@@ -506,7 +558,31 @@ export function PostCommentSheet({
               </View>
             </View>
 
-            {menuItem && menuItem.comment.commentId != null ? (
+            {menuItem && menuItem.comment.commentId != null && !menuItem.isMine ? (
+              <>
+                <Pressable
+                  accessibilityLabel="메뉴 닫기"
+                  style={StyleSheet.absoluteFill}
+                  onPress={() => setMenuCommentId(null)}
+                />
+                <View style={[styles.menu, { top: menuTop }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.menuItem}
+                    onPress={() => {
+                      setMenuCommentId(null);
+                      setReportType(null);
+                      setReportCommentId(menuItem.comment.commentId);
+                    }}
+                  >
+                    <ReportWarningIcon />
+                    <Text style={[styles.menuText, styles.menuDanger]}>
+                      신고하기
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : menuItem && menuItem.comment.commentId != null ? (
               <>
                 <Pressable
                   accessibilityLabel="메뉴 닫기"
@@ -542,8 +618,74 @@ export function PostCommentSheet({
                 </View>
               </>
             ) : null}
+            <Toast
+              open={isReportToastOpen}
+              message="신고가 접수됐어요"
+              bottomOffset={Math.max(insets.bottom, 12) + 76}
+              onClose={() => setIsReportToastOpen(false)}
+            />
           </Animated.View>
         </Animated.View>
+
+        {reportCommentId != null ? (
+          <View style={StyleSheet.absoluteFill}>
+            <Pressable
+              accessibilityLabel="댓글 신고 닫기"
+              style={[styles.fill, styles.backdrop]}
+              onPress={closeReport}
+            />
+            <View
+              style={[
+                styles.reportSheet,
+                { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+              ]}
+            >
+              <View style={styles.reportHandle} />
+              <Text style={styles.reportTitle}>댓글 신고</Text>
+              <Text style={styles.reportCaption}>신고 사유를 선택해 주세요</Text>
+
+              <View style={styles.reportReasons}>
+                {COMMENT_REPORT_REASONS.map(({ type, title }) => {
+                  const selected = reportType === type;
+
+                  return (
+                    <Pressable
+                      key={type}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      style={styles.reportReason}
+                      onPress={() => setReportType(type)}
+                    >
+                      <ReportRadio selected={selected} accent={accent} />
+                      <Text style={styles.reportReasonText}>{title}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.reportNotice}>
+                허위 신고가 반복되면 서비스 이용이 제한될 수 있어요.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !reportType || isReporting }}
+                disabled={!reportType || isReporting}
+                style={[
+                  styles.reportSubmit,
+                  {
+                    backgroundColor:
+                      reportType && !isReporting ? accent : colors.neutral400,
+                  },
+                ]}
+                onPress={() => void submitReport()}
+              >
+                <Text style={styles.reportSubmitText}>
+                  {isReporting ? "접수 중…" : "신고하기"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
       </View>
     </Modal>
   );
@@ -784,5 +926,61 @@ const styles = StyleSheet.create({
   },
   menuDanger: {
     color: colors.error,
+  },
+  reportSheet: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
+  },
+  reportHandle: {
+    alignSelf: "center",
+    width: 44,
+    height: 4,
+    borderRadius: 4,
+    backgroundColor: colors.neutral300,
+  },
+  reportTitle: {
+    ...textStyles.label2,
+    marginTop: 16,
+    textAlign: "center",
+    color: colors.neutral900,
+  },
+  reportCaption: {
+    ...textStyles.caption2,
+    marginTop: 4,
+    textAlign: "center",
+    color: colors.neutral600,
+  },
+  reportReasons: {
+    marginTop: 20,
+    gap: 4,
+  },
+  reportReason: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 10,
+  },
+  reportReasonText: {
+    ...textStyles.body1,
+    color: colors.neutral900,
+  },
+  reportNotice: {
+    ...textStyles.caption2,
+    marginTop: 20,
+    color: colors.neutral500,
+  },
+  reportSubmit: {
+    height: 52,
+    marginTop: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+  },
+  reportSubmitText: {
+    ...textStyles.label2,
+    color: colors.white,
   },
 });

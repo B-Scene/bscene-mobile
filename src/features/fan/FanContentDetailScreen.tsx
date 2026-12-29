@@ -8,9 +8,14 @@ import {
 } from "react";
 import {
   Alert,
+  Modal,
+  Pressable,
   StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle } from "react-native-svg";
 
 import {
   useFanExplorePostCommentsInfiniteQuery,
@@ -40,12 +45,25 @@ import {
   PostStats,
   type PostTone,
 } from "@/features/post/PostDetailParts";
+import { PostReportModal } from "@/features/post/PostReportModal";
+import { ReportWarningIcon } from "@/features/post/ReportParts";
+import {
+  useReportPost,
+  useReportPostComment,
+} from "@/hooks/api/fan/useFanReport";
 import { useMyProfilesQuery } from "@/hooks/api/user/useMyProfiles";
 import { AppHeader } from "@/shared/components/AppHeader";
 import { Screen } from "@/shared/components/Screen";
+import { Toast } from "@/shared/components/Toast";
+import { colors, textStyles } from "@/shared/constants/theme";
+import { getApiErrorMessage } from "@/shared/utils/getApiErrorMessage";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 import type { FanExplorePostDetail } from "@/types/fan/explore";
+import type {
+  CommentReportType,
+  PostReportType,
+} from "@/types/fan/report";
 
 const parseRouteId = (
   value?: string | string[],
@@ -177,6 +195,27 @@ export function FanContentDetailScreen({
   const [
     isCommentSheetOpen,
     setIsCommentSheetOpen,
+  ] = useState(false);
+
+  const reportPostMutation =
+    useReportPost(postId);
+
+  const reportCommentMutation =
+    useReportPostComment(postId);
+
+  const [
+    isPostMenuOpen,
+    setIsPostMenuOpen,
+  ] = useState(false);
+
+  const [
+    isPostReportOpen,
+    setIsPostReportOpen,
+  ] = useState(false);
+
+  const [
+    isPostReportToastOpen,
+    setIsPostReportToastOpen,
   ] = useState(false);
 
   const myProfilesQuery =
@@ -565,7 +604,57 @@ export function FanContentDetailScreen({
     setCommentErrorMessage("");
   };
 
+  // 밴드 모드 상세는 자기 밴드 글이라 신고 메뉴를 두지 않는다.
+  const canReportPost =
+    tone === "fan" && post != null;
+
+  const submitPostReport = async (
+    reportType: PostReportType,
+    detail: string,
+  ) => {
+    try {
+      await reportPostMutation.mutateAsync({
+        reportType,
+        detail: detail || undefined,
+      });
+    } catch (error) {
+      Alert.alert(
+        "신고하지 못했어요",
+        getApiErrorMessage(
+          error,
+          "잠시 후 다시 시도해 주세요.",
+        ),
+      );
+      throw error;
+    }
+
+    setIsPostReportOpen(false);
+    setIsPostReportToastOpen(true);
+  };
+
+  const submitCommentReport = async (
+    commentId: number,
+    reportType: CommentReportType,
+  ) => {
+    try {
+      await reportCommentMutation.mutateAsync({
+        commentId,
+        reportType,
+      });
+    } catch (error) {
+      Alert.alert(
+        "신고하지 못했어요",
+        getApiErrorMessage(
+          error,
+          "잠시 후 다시 시도해 주세요.",
+        ),
+      );
+      throw error;
+    }
+  };
+
   return (
+    <View style={styles.root}>
     <Screen
       edges={[
         "top",
@@ -583,6 +672,20 @@ export function FanContentDetailScreen({
       <AppHeader
         title=""
         style={styles.header}
+        rightContent={
+          canReportPost ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="게시글 메뉴"
+              hitSlop={12}
+              onPress={() =>
+                setIsPostMenuOpen(true)
+              }
+            >
+              <VerticalMoreIcon />
+            </Pressable>
+          ) : undefined
+        }
       />
 
       {postQuery.isLoading ? (
@@ -728,15 +831,119 @@ export function FanContentDetailScreen({
             }
             onCancelEdit={cancelEdit}
             onDelete={deleteComment}
+            onReport={submitCommentReport}
           />
         </>
       )}
     </Screen>
+
+      <Modal
+        visible={isPostMenuOpen}
+        transparent
+        statusBarTranslucent
+        animationType="none"
+        onRequestClose={() =>
+          setIsPostMenuOpen(false)
+        }
+      >
+        <Pressable
+          accessibilityLabel="메뉴 닫기"
+          style={styles.menuBackdrop}
+          onPress={() =>
+            setIsPostMenuOpen(false)
+          }
+        />
+        <View
+          style={[
+            styles.menu,
+            { top: insets.top + 48 },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            style={styles.menuItem}
+            onPress={() => {
+              setIsPostMenuOpen(false);
+              setIsPostReportOpen(true);
+            }}
+          >
+            <ReportWarningIcon />
+            <Text style={styles.menuText}>
+              신고하기
+            </Text>
+          </Pressable>
+        </View>
+      </Modal>
+
+      <PostReportModal
+        open={isPostReportOpen}
+        onClose={() =>
+          setIsPostReportOpen(false)
+        }
+        onSubmit={submitPostReport}
+      />
+
+      <Toast
+        open={isPostReportToastOpen}
+        message="신고가 접수됐어요"
+        bottomOffset={insets.bottom + 28}
+        onClose={() =>
+          setIsPostReportToastOpen(false)
+        }
+      />
+    </View>
+  );
+}
+
+function VerticalMoreIcon() {
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={5.5} r={1.6} fill={colors.neutral700} />
+      <Circle cx={12} cy={12} r={1.6} fill={colors.neutral700} />
+      <Circle cx={12} cy={18.5} r={1.6} fill={colors.neutral700} />
+    </Svg>
   );
 }
 
 const styles =
   StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+
+    menuBackdrop: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    },
+
+    menu: {
+      position: "absolute",
+      right: 20,
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderRadius: 20,
+      backgroundColor: colors.white,
+      shadowColor: "#000000",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.12,
+      shadowRadius: 24,
+      elevation: 12,
+    },
+
+    menuItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+
+    menuText: {
+      ...textStyles.body2,
+      color: colors.error,
+    },
+
     container: {
       paddingHorizontal: 0,
       paddingTop: 0,
