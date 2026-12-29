@@ -370,6 +370,7 @@ export function LoginScreen() {
 
         <Text
           allowFontScaling={false}
+          adjustsFontSizeToFit
           numberOfLines={1}
           style={styles.brandHeadline}
         >
@@ -386,6 +387,7 @@ export function LoginScreen() {
           />
           <Text
             allowFontScaling={false}
+            adjustsFontSizeToFit
             numberOfLines={1}
             style={styles.socialTitle}
           >
@@ -403,7 +405,7 @@ export function LoginScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="카카오로 로그인"
+          accessibilityLabel="카카오 로그인"
           disabled={pendingProvider !== null}
           style={({ pressed }) => [
             styles.kakaoButton,
@@ -413,10 +415,13 @@ export function LoginScreen() {
           onPress={() => void handleKakaoLogin()}
         >
           <Image
-            source={require("../../../assets/images/auth/kakao-login-button.svg")}
-            contentFit="fill"
-            style={styles.loginButtonImage}
+            source={require("../../../assets/images/auth/kakao-login-mark.svg")}
+            contentFit="contain"
+            style={styles.kakaoMark}
           />
+          <Text style={styles.kakaoLabel} maxFontSizeMultiplier={1.5}>
+            카카오 로그인
+          </Text>
         </Pressable>
 
         <Pressable
@@ -431,8 +436,8 @@ export function LoginScreen() {
           onPress={() => void handleAppleLogin()}
         >
           <Image
-            source={require("../../../assets/images/auth/apple-login-button.png")}
-            contentFit="fill"
+            source={require("../../../assets/images/auth/apple-login-button-square.png")}
+            contentFit="contain"
             style={styles.loginButtonImage}
           />
         </Pressable>
@@ -654,7 +659,7 @@ const styles = StyleSheet.create({
     marginLeft: 5,
   },
   socialTitle: {
-    flexShrink: 0,
+    flexShrink: 1,
     color: "#737373",
     fontFamily: "Pretendard-Medium",
     fontSize: 14,
@@ -671,8 +676,23 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 52,
-    borderRadius: 26,
+    borderRadius: 12,
     overflow: "hidden",
+    backgroundColor: "#FEE500",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+  },
+  kakaoMark: {
+    width: 18,
+    height: 18,
+  },
+  kakaoLabel: {
+    color: "rgba(0, 0, 0, 0.85)",
+    fontFamily: "Pretendard-SemiBold",
+    fontSize: 15,
   },
   appleButton: {
     position: "absolute",
@@ -680,8 +700,9 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 52,
-    borderRadius: 26,
+    borderRadius: 4,
     overflow: "hidden",
+    backgroundColor: "#000000",
   },
   loginButtonImage: {
     width: "100%",
