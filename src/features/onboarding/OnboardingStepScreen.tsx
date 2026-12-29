@@ -1,9 +1,10 @@
-import { router } from "expo-router";
+import { router, useNavigationContainerRef } from "expo-router";
 import { Image } from "expo-image";
-import { AlertCircle, ChevronLeft } from "lucide-react-native";
+import { AlertCircle } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
   Alert,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -25,6 +26,7 @@ import {
   AGREEMENTS,
   type AgreementKey,
 } from "@/features/onboarding/agreementData";
+import { getSignupBirthDateStatus } from "@/features/onboarding/signupBirthDate";
 import {
   useCheckFanNickname,
   useGenres,
@@ -102,8 +104,9 @@ const fallbackRegions = [
 
 const genreRows = [
   ["인디", "팝", "팝록", "재즈", "블루스"],
-  ["얼터너티브록", "사이키델릭록", "일렉트로닉록"],
-  ["포크록", "펑크록", "하드록", "메탈", "etc"],
+  ["얼터너티브록", "사이키델릭록", "하드록"],
+  ["일렉트로닉록", "포크록", "펑크록", "메탈"],
+  ["etc."],
 ];
 
 const modeOptions: {
@@ -149,8 +152,8 @@ const getInitialMode = (mode: ModeOption): ModeCode => {
 };
 
 export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
-  const { height: viewportHeight, width: viewportWidth } =
-    useWindowDimensions();
+  const navigation = useNavigationContainerRef();
+  const { height: viewportHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const draft = useOnboardingDraftStore();
   const setSession = useAuthStore((state) => state.setSession);
@@ -190,10 +193,19 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   const requiredAgreementAccepted = AGREEMENTS.filter(
     (agreement) => agreement.required
   ).every((agreement) => acceptedAgreements[agreement.key]);
+  const birthDateStatus = getSignupBirthDateStatus(
+    draft.birthDatePrefix,
+    draft.genderCode,
+  );
+  const birthDateError =
+    birthDateStatus === "underage"
+      ? "만 14세 이상 가입할 수 있어요"
+      : birthDateStatus === "invalid"
+        ? "올바른 생년월일을 입력해 주세요"
+        : null;
   const additionalInfoComplete =
     draft.name.trim().length > 0 &&
-    draft.birthDatePrefix.length === 6 &&
-    /^[1-4]$/.test(draft.genderCode);
+    birthDateStatus === "eligible";
 
   const handleBack = () => {
     const isFanStepReentry =
@@ -323,11 +335,19 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
       await completeOnboarding(result.currentMode, result.completed);
       draft.reset();
-      router.replace(
-        getHomePathForMode(result.currentMode) as Parameters<
-          typeof router.replace
-        >[0]
-      );
+      navigation.dispatch({
+        type: "RESET",
+        target: navigation.getRootState().key,
+        payload: {
+          index: 0,
+          routes: [
+            {
+              name: result.currentMode === "BAND" ? "band" : "fan",
+              state: { routes: [{ name: "home/index" }] },
+            },
+          ],
+        },
+      });
     } catch (error) {
       Alert.alert(
         "온보딩 저장 실패",
@@ -421,6 +441,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                     styles.additionalInputFilled,
                   focusedAdditionalField === "birthDatePrefix" &&
                     styles.additionalInputFocused,
+                  birthDateError && styles.additionalInputError,
                 ]}
                 onBlur={() => setFocusedAdditionalField(null)}
                 onChangeText={(value) =>
@@ -459,15 +480,28 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                 ))}
               </View>
             </View>
+            {birthDateError ? (
+              <View
+                style={styles.birthErrorRow}
+                accessibilityLiveRegion="polite"
+              >
+                <AlertCircle size={14} color={colors.error} />
+                <Text style={styles.errorText}>{birthDateError}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
+        <View style={styles.agreementDivider} />
         <Text style={styles.termsHeading}>서비스 이용약관 동의</Text>
 
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: allAgreementsAccepted }}
-          style={styles.allAgreementRow}
+          style={[
+            styles.allAgreementRow,
+            allAgreementsAccepted && styles.allAgreementRowChecked,
+          ]}
           onPress={toggleAllAgreements}
         >
           <AgreementCheckIcon checked={allAgreementsAccepted} circle />
@@ -494,6 +528,9 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
                   </Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${agreement.label} 보기`}
+                  style={styles.agreementViewButton}
                   onPress={() => setSelectedAgreementKey(agreement.key)}
                 >
                   <Text style={styles.viewLink}>보기</Text>
@@ -613,7 +650,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
           {isDuplicate ? (
             <View style={styles.errorRow}>
               <AlertCircle size={14} color={colors.error} />
-              <Text style={styles.errorText}>이미 존재하는 닉네임입니다.</Text>
+              <Text style={styles.errorText}>사용 중인 닉네임이에요</Text>
             </View>
           ) : null}
         </View>
@@ -622,11 +659,16 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
   }
 
   if (step === "genre") {
-    const genreScale = Math.min(1, Math.max(0.8, (viewportWidth - 40) / 352));
     const orderedRows = genreRows
       .map((row) =>
         row
-          .map((name) => genreOptions.find((genre) => genre.name === name))
+          .map((name) =>
+            genreOptions.find(
+              (genre) =>
+                genre.name === name ||
+                (name === "etc." && genre.name === "etc"),
+            ),
+          )
           .filter((genre) => genre !== undefined)
       )
       .filter((row) => row.length > 0);
@@ -648,15 +690,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         }
       >
         <StepTitle title="관심 장르를 선택하세요" description="최대 3개" />
-        <View
-          style={[
-            styles.pillRows,
-            genreScale < 1 && {
-              transform: [{ scale: genreScale }],
-              transformOrigin: "top center",
-            },
-          ]}
-        >
+        <View style={styles.pillRows}>
           {orderedRows.map((row, rowIndex) => (
             <View key={rowIndex} style={styles.pillRow}>
               {row.map((genre) => (
@@ -773,8 +807,15 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         style={styles.notificationRoot}
         contentContainerStyle={[
           styles.notificationContainer,
-          viewportHeight < 760 && styles.notificationContainerCompact,
-          { paddingBottom: Math.max(insets.bottom + 32, 56) },
+          {
+            paddingTop: Math.max(
+              insets.top + 24,
+              Math.min(232, Math.round(viewportHeight * (232 / 852))),
+            ),
+            paddingBottom: Math.max(insets.bottom + 16, 58),
+            paddingLeft: insets.left + 20,
+            paddingRight: insets.right + 20,
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -787,33 +828,14 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
             중요한 소식을{"\n"}놓치지 마세요
           </Text>
           <Text style={styles.notificationDescription}>
-            밴드 초대, 세션 지원 결과, 새로운 쪽지와{"\n"}
-            팔로우한 밴드의 공연, 라이브 소식을 바로 알려드려요.
+            밴드 초대, 세션 지원 결과, 새로운 쪽지와 팔로우한 밴드의 공연,
+            라이브 소식을 바로 알려드려요
           </Text>
-          <View style={styles.nativeNoticeCard}>
-            <View style={styles.nativeNoticeHeader}>
-              <Image
-                source={require("../../../assets/images/onboarding/iphone.svg")}
-                style={styles.iphoneIcon}
-              />
-              <Text style={styles.nativeNoticeTitle}>
-                {Platform.OS === "web"
-                  ? "iPhone 사용자 안내"
-                  : "모바일 알림 안내"}
-              </Text>
-            </View>
-            <Text
-              lineBreakStrategyIOS="hangul-word"
-              textBreakStrategy="balanced"
-              style={styles.nativeNoticeText}
-            >
-              {Platform.OS === "web"
-                ? "iPhone에서는 B:Scene을 홈 화면에 추가해야 알림을 받을 수 있어요.\nSafari 공유 버튼 → 홈 화면에 추가"
-                : "기기 알림 권한을 허용하면 B:Scene 앱에서 공연, 라\u2060이\u2060브, 세션 소식을 받을 수 있어요."}
-            </Text>
-          </View>
         </View>
         <View style={styles.notificationFooter}>
+          <Text style={styles.notificationHint}>
+            알림 설정은 마이페이지에서 언제든 변경할 수 있어요
+          </Text>
           <PrimaryButton
             label={
               registerPushTokenMutation.isPending
@@ -824,43 +846,49 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
             onPress={() => void requestNotificationPermission()}
           />
           <Pressable
+            accessibilityRole="button"
             disabled={registerPushTokenMutation.isPending}
             style={styles.laterButton}
             onPress={() => router.push("/onboarding/complete")}
           >
             <Text style={styles.laterText}>나중에 하기</Text>
           </Pressable>
-          <Text style={styles.notificationHint}>
-            알림 설정은 마이페이지에서 언제든 변경할 수 있어요.
-          </Text>
         </View>
       </ScrollView>
     );
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={styles.completeRoot}>
-      <View style={styles.completeBody}>
-        <View style={styles.completeLogoFrame}>
-          <Image
-            source={require("../../../assets/images/onboarding/complete-logo.svg")}
-            style={styles.completeLogo}
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.completeRoot}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.completeScroll,
+          { paddingBottom: Math.max(insets.bottom + 16, 50) },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.completeBody}>
+          <View style={styles.completeLogoFrame}>
+            <Image
+              source={require("../../../assets/images/onboarding/complete-logo.svg")}
+              style={styles.completeLogo}
+            />
+          </View>
+          <Text style={styles.completeTitle}>설정이 완료됐어요</Text>
+          <Text style={styles.completeDescription}>
+            지금 바로 B:Scene을{"\n"}시작해보세요
+          </Text>
+        </View>
+        <View style={styles.completeFooter}>
+          <PrimaryButton
+            label={
+              saveOnboardingMutation.isPending ? "저장 중..." : "B:Scene 시작하기"
+            }
+            disabled={saveOnboardingMutation.isPending}
+            onPress={handleSaveOnboarding}
           />
         </View>
-        <Text style={styles.completeTitle}>설정이 완료됐어요</Text>
-        <Text style={styles.completeDescription}>
-          지금 바로 B:Scene을{"\n"}시작해보세요
-        </Text>
-      </View>
-      <View style={styles.completeFooter}>
-        <PrimaryButton
-          label={
-            saveOnboardingMutation.isPending ? "저장 중..." : "B:Scene 시작하기"
-          }
-          disabled={saveOnboardingMutation.isPending}
-          onPress={handleSaveOnboarding}
-        />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -881,39 +909,45 @@ function OnboardingFrame({
   const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.frameRoot}>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="뒤로가기"
-          hitSlop={12}
-          style={styles.backButton}
-          onPress={onBack}
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.frameRoot}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.frameRoot}
+      >
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="뒤로가기"
+            style={styles.backButton}
+            onPress={onBack}
+          >
+            <Image
+              source={require("../../../assets/images/band/session/search-back.svg")}
+              contentFit="contain"
+              style={styles.backIcon}
+            />
+          </Pressable>
+          {showCenteredTitle ? (
+            <Text style={styles.topBarTitle}>{title}</Text>
+          ) : null}
+          <View style={styles.backButton} />
+        </View>
+        <ScrollView
+          contentContainerStyle={styles.frameContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <ChevronLeft size={24} color={colors.neutral900} />
-        </Pressable>
-        {showCenteredTitle ? (
-          <Text style={styles.topBarTitle}>{title}</Text>
-        ) : null}
-        <View style={styles.backButton} />
-      </View>
-      <ScrollView
-        contentContainerStyle={[
-          styles.frameContent,
-          { paddingBottom: insets.bottom + 156 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
-      <View
-        style={[
-          styles.frameFooter,
-          { bottom: Math.max(insets.bottom + 46, 58) },
-        ]}
-      >
-        {footer}
-      </View>
+          {children}
+        </ScrollView>
+        <View
+          style={[
+            styles.frameFooter,
+            { paddingBottom: Math.max(insets.bottom + 16, 50) },
+          ]}
+        >
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -1034,7 +1068,6 @@ function Pill({
       onPress={onPress}
     >
       <Text
-        numberOfLines={1}
         style={[
           styles.pillText,
           selected ? styles.pillTextSelected : styles.pillTextIdle,
@@ -1105,13 +1138,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 5,
   },
   backButton: {
-    width: 24,
-    height: 24,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backIcon: {
+    width: 10.0276,
+    height: 20.0314,
   },
   topBarTitle: {
     color: colors.neutral900,
@@ -1122,12 +1159,11 @@ const styles = StyleSheet.create({
   frameContent: {
     paddingHorizontal: 20,
     paddingTop: 32,
-    paddingBottom: 156,
+    paddingBottom: 24,
   },
   frameFooter: {
-    position: "absolute",
-    left: 20,
-    right: 20,
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   stepTitleBlock: {
     marginLeft: 8,
@@ -1147,7 +1183,9 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     width: "100%",
-    height: 52,
+    minHeight: 52,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -1163,6 +1201,7 @@ const styles = StyleSheet.create({
     fontFamily: "Pretendard-Bold",
     fontSize: 18,
     lineHeight: 20,
+    textAlign: "center",
   },
   primaryButtonTextEnabled: {
     color: colors.white,
@@ -1178,8 +1217,8 @@ const styles = StyleSheet.create({
   agreementHeading: {
     color: colors.neutral900,
     fontFamily: "Pretendard-Bold",
-    fontSize: 24,
-    lineHeight: 38,
+    fontSize: 20,
+    lineHeight: 24,
   },
   additionalField: {
     gap: 8,
@@ -1221,6 +1260,20 @@ const styles = StyleSheet.create({
     borderColor: "#F04579",
     borderWidth: 2,
   },
+  additionalInputError: {
+    borderColor: colors.error,
+  },
+  birthErrorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  agreementDivider: {
+    height: 8,
+    marginHorizontal: -20,
+    marginTop: 24,
+    backgroundColor: colors.neutral300,
+  },
   birthRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1246,85 +1299,99 @@ const styles = StyleSheet.create({
   maskDots: {
     flexShrink: 0,
     flexDirection: "row",
-    gap: 8,
+    gap: 5,
   },
   maskDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: colors.neutral600,
   },
   termsHeading: {
     color: colors.neutral900,
     fontFamily: "Pretendard-Bold",
-    fontSize: 24,
-    lineHeight: 38,
-    marginHorizontal: 5,
-    marginTop: 38,
+    fontSize: 20,
+    lineHeight: 24,
+    marginTop: 20,
   },
   allAgreementRow: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.neutral300,
+    minHeight: 48,
+    borderRadius: 8,
+    backgroundColor: colors.neutral200,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginHorizontal: 5,
+    gap: 10,
     marginTop: 16,
-    paddingBottom: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  allAgreementRowChecked: {
+    backgroundColor: colors.primary0,
   },
   allAgreementText: {
+    flexShrink: 1,
     color: colors.neutral900,
     fontFamily: "Pretendard-SemiBold",
     fontSize: 15,
     lineHeight: 20,
   },
   agreementRows: {
-    gap: 12,
-    marginHorizontal: 5,
-    marginTop: 16,
+    marginTop: 8,
   },
   agreementRow: {
+    minHeight: 44,
+    paddingLeft: 18,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   agreementToggle: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
+  },
+  agreementViewButton: {
+    width: 53,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   agreementLabel: {
+    flexShrink: 1,
     color: colors.neutral900,
     fontFamily: "Pretendard-Medium",
     fontSize: 14,
     lineHeight: 20,
   },
   viewLink: {
-    color: colors.neutral500,
+    color: colors.neutral600,
     fontFamily: "Pretendard-Medium",
     fontSize: 12,
     lineHeight: 18,
   },
   modeList: {
-    gap: 20,
+    gap: 12,
     marginTop: 78,
   },
   modeCard: {
-    height: 79,
+    minHeight: 79,
     borderWidth: 1,
     borderColor: colors.neutral400,
     borderRadius: 12,
     backgroundColor: colors.white,
     justifyContent: "center",
     paddingHorizontal: 25,
+    paddingVertical: 17,
   },
   modeCardSelected: {
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.primary400,
+    backgroundColor: colors.primary0,
   },
   modeTitle: {
-    color: colors.neutral400,
+    color: colors.neutral900,
     fontSize: 18,
     fontWeight: "700",
     lineHeight: 20,
@@ -1333,7 +1400,7 @@ const styles = StyleSheet.create({
     color: colors.primary400,
   },
   modeDescription: {
-    color: colors.neutral400,
+    color: colors.neutral600,
     fontSize: 14,
     fontWeight: "500",
     lineHeight: 20,
@@ -1343,21 +1410,22 @@ const styles = StyleSheet.create({
     color: colors.neutral600,
   },
   nicknameBlock: {
-    marginTop: 48,
+    marginTop: 32,
   },
   nicknameInput: {
-    height: 72,
+    minHeight: 48,
     borderWidth: 1.5,
     borderColor: colors.primary400,
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: colors.white,
     color: colors.neutral900,
     fontFamily: "Pretendard-SemiBold",
-    fontSize: 18,
+    fontSize: 15,
     lineHeight: 20,
     outlineColor: "transparent",
     outlineWidth: 0,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   nicknameInputFocused: {
     borderColor: "#F04579",
@@ -1375,25 +1443,25 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   errorText: {
+    flexShrink: 1,
     color: colors.error,
     fontSize: 12,
     fontWeight: "500",
     lineHeight: 18,
   },
   pillRows: {
-    width: 352,
-    alignSelf: "center",
-    gap: 16,
+    gap: 12,
     marginTop: 32,
   },
   pillRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
   },
   regionRows: {
     alignItems: "center",
-    gap: 16,
+    gap: 12,
     marginTop: 32,
   },
   regionRow: {
@@ -1404,25 +1472,28 @@ const styles = StyleSheet.create({
   },
   pill: {
     alignItems: "center",
-    borderRadius: 100,
-    flexShrink: 0,
+    borderRadius: 18,
+    minHeight: 36,
+    maxWidth: "100%",
     justifyContent: "center",
-    paddingHorizontal: 15,
+    paddingHorizontal: 18,
     paddingVertical: 4,
   },
   pillSelected: {
-    backgroundColor: colors.primary400,
+    backgroundColor: "#FFE5ED",
   },
   pillIdle: {
-    backgroundColor: colors.neutral200,
+    backgroundColor: colors.neutral300,
   },
   pillText: {
-    fontFamily: "Pretendard-SemiBold",
+    fontFamily: "Pretendard-Medium",
     fontSize: 15,
     lineHeight: 20,
+    textAlign: "center",
   },
   pillTextSelected: {
-    color: colors.white,
+    color: colors.primary400,
+    fontFamily: "Pretendard-Bold",
   },
   pillTextIdle: {
     color: colors.neutral600,
@@ -1433,13 +1504,6 @@ const styles = StyleSheet.create({
   },
   notificationContainer: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 142,
-    paddingBottom: 84,
-  },
-  notificationContainerCompact: {
-    paddingTop: 72,
-    paddingBottom: 32,
   },
   notificationContent: {
     alignItems: "center",
@@ -1450,7 +1514,7 @@ const styles = StyleSheet.create({
   },
   notificationTitle: {
     color: colors.neutral900,
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: "700",
     lineHeight: 38,
     marginTop: 24,
@@ -1462,50 +1526,21 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 20,
     marginTop: 12,
+    maxWidth: 328,
     textAlign: "center",
-  },
-  nativeNoticeCard: {
-    width: 330,
-    minHeight: 100,
-    borderWidth: 1,
-    borderColor: "#FCD7E2",
-    borderRadius: 12,
-    backgroundColor: "#FFF6F8",
-    gap: 10,
-    marginTop: 48,
-    padding: 16,
-  },
-  nativeNoticeHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  iphoneIcon: {
-    width: 18,
-    height: 20,
-  },
-  nativeNoticeTitle: {
-    color: colors.neutral900,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
-  },
-  nativeNoticeText: {
-    color: colors.neutral600,
-    fontSize: 12,
-    fontWeight: "500",
-    lineHeight: 18,
   },
   notificationFooter: {
     width: "100%",
-    marginTop: 52,
+    marginTop: "auto",
+    paddingTop: 32,
     alignItems: "center",
   },
   laterButton: {
-    height: 20,
+    minHeight: 44,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 24,
+    marginTop: 8,
   },
   laterText: {
     color: colors.neutral600,
@@ -1514,24 +1549,27 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   notificationHint: {
-    color: colors.neutral400,
+    color: colors.neutral600,
     fontSize: 12,
     fontWeight: "500",
     lineHeight: 18,
-    marginTop: 52,
+    marginBottom: 12,
     textAlign: "center",
   },
   completeRoot: {
     flex: 1,
     backgroundColor: colors.white,
+  },
+  completeScroll: {
+    flexGrow: 1,
     paddingHorizontal: 20,
-    paddingBottom: 46,
   },
   completeBody: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingBottom: 96,
+    paddingTop: 24,
   },
   completeLogoFrame: {
     width: 82,
