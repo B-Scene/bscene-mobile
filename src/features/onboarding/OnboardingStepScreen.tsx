@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useNavigationContainerRef } from "expo-router";
 import { Image } from "expo-image";
 import { AlertCircle } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -152,6 +152,7 @@ const getInitialMode = (mode: ModeOption): ModeCode => {
 };
 
 export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
+  const navigation = useNavigationContainerRef();
   const { height: viewportHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const draft = useOnboardingDraftStore();
@@ -334,11 +335,19 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
 
       await completeOnboarding(result.currentMode, result.completed);
       draft.reset();
-      router.replace(
-        getHomePathForMode(result.currentMode) as Parameters<
-          typeof router.replace
-        >[0]
-      );
+      navigation.dispatch({
+        type: "RESET",
+        target: navigation.getRootState().key,
+        payload: {
+          index: 0,
+          routes: [
+            {
+              name: result.currentMode === "BAND" ? "band" : "fan",
+              state: { routes: [{ name: "home/index" }] },
+            },
+          ],
+        },
+      });
     } catch (error) {
       Alert.alert(
         "온보딩 저장 실패",

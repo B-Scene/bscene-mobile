@@ -42,6 +42,9 @@ export function OAuthCallbackScreen() {
             : null;
 
         if (data.isNewUser) {
+          if (useAuthStore.getState().status === "authenticated") {
+            await useAuthStore.getState().clearSession();
+          }
           setOAuthSignup({
             signupToken: data.signupToken,
             socialEmail: data.email,
