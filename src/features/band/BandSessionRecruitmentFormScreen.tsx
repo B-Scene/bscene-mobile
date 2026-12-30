@@ -8,7 +8,6 @@ import {
   formatDeadlineDate,
   getTodayDateKey,
   SessionChips,
-  SessionCheckboxSelectSheet,
   SessionDatePickerSheet,
   SessionFormTopBar,
   SessionSelectSheet,
@@ -85,14 +84,6 @@ const FORM_STEP_1_COMPLETE_ICON = require("../../../assets/images/band/session/f
 const FORM_STEP_2_ACTIVE_ICON = require("../../../assets/images/band/session/form-step-2-active.svg");
 const FORM_STEP_2_IDLE_ICON = require("../../../assets/images/band/session/form-step-2-idle.svg");
 const FORM_TIME_ICON = require("../../../assets/images/band/session/form-time.svg");
-
-const splitSelectedParts = (value?: string) =>
-  value
-    ? value
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean)
-    : [];
 
 const parseRouteId = (value?: string | string[]) => {
   const rawValue = Array.isArray(value) ? value[0] : value;
@@ -182,9 +173,7 @@ function RecruitmentForm({
   const [title, setTitle] = useState(initialValue?.recruitmentTitle ?? "");
   const [summary, setSummary] = useState(initialValue?.summary ?? "");
   const [content, setContent] = useState(initialValue?.content ?? "");
-  const [parts, setParts] = useState<string[]>(() =>
-    splitSelectedParts(initialValue?.part),
-  );
+  const [part, setPart] = useState(initialValue?.part ?? "");
   const [skillLevel, setSkillLevel] = useState(initialValue?.skillLevel ?? "중급");
   const [genre, setGenre] = useState(initialValue?.genre ?? "");
   const [region, setRegion] = useState(initialValue?.region ?? "");
@@ -208,7 +197,7 @@ function RecruitmentForm({
   const [created, setCreated] = useState<CreateSessionRecruitmentResponse | null>(null);
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
   const hasStep1Error =
-    parts.length === 0 ||
+    !PART_OPTIONS.includes(part) ||
     [title, summary, content, skillLevel, genre].some((value) => !value.trim());
   const hasStep2Error = [
     region,
@@ -230,7 +219,7 @@ function RecruitmentForm({
       recruitmentTitle: title.trim(),
       summary: summary.trim(),
       content: content.trim(),
-      part: parts.join(", "),
+      part,
       skillLevel: skillLevel.trim(),
       genre: genre.trim(),
       region: region.trim(),
@@ -288,7 +277,7 @@ function RecruitmentForm({
       <RecruitmentCreatedScreen
         rows={[
           ["공고 제목", created.recruitmentTitle ?? title.trim()],
-          ["모집 파트", created.part ?? parts.join(", ")],
+          ["모집 파트", created.part ?? part],
           ["실력대", created.skillLevel ?? skillLevel],
           ["장르", created.genre ?? genre],
           ["활동 지역", created.region ?? region],
@@ -388,12 +377,12 @@ function RecruitmentForm({
                 <Field
                   label="모집 파트"
                   required
-                  error={showErrors && parts.length === 0 ? "파트를 선택해주세요" : ""}
+                  error={showErrors && !PART_OPTIONS.includes(part) ? "파트를 선택해주세요" : ""}
                 >
                   <BandPickerButton
-                    value={parts.join(", ")}
+                    value={part}
                     placeholder="모집할 파트를 선택해주세요"
-                    error={showErrors && parts.length === 0}
+                    error={showErrors && !PART_OPTIONS.includes(part)}
                     open={isPartSheetOpen}
                     onPress={() => setIsPartSheetOpen(true)}
                   />
@@ -568,12 +557,12 @@ function RecruitmentForm({
         onClose={() => setIsRegionSheetOpen(false)}
       />
 
-      <SessionCheckboxSelectSheet
+      <SessionSelectSheet
         open={isPartSheetOpen}
         title="모집 파트"
         options={PART_OPTIONS}
-        selectedValues={parts}
-        onApply={setParts}
+        selectedValue={part}
+        onSelect={setPart}
         onClose={() => setIsPartSheetOpen(false)}
       />
 

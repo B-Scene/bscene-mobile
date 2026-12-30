@@ -1,3 +1,4 @@
+import { matchesFilterOption } from "./sessionFilterRules";
 import { MarqueeText } from "@/shared/components/MarqueeText";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -134,22 +135,17 @@ export const INITIAL_SESSION_FILTERS: SessionFilterValues = {
   region: "전체",
 };
 
-export const getFilterParam = (value: string) => {
-  if (value === "전체") return undefined;
-  if (value.toLowerCase() === "etc.") return "etc";
-
-  return value;
-};
+export { getFilterParam } from "./sessionFilterRules";
 
 export const matchesRecruitmentFilters = (
   post: SessionRecruitmentListItem,
   filters: SessionFilterValues,
 ) =>
-  (filters.part === "전체" || post.part === filters.part) &&
+  matchesFilterOption(post.part ?? "", filters.part) &&
   (filters.skill === "전체" || post.skillLevel === filters.skill) &&
   (filters.genre === "전체" ||
     getSessionBandGenreLabels(post).some((genre) =>
-      genre.includes(filters.genre),
+      matchesFilterOption(genre, filters.genre),
     )) &&
   (filters.region === "전체" ||
     getSessionBandRegionLabels(post).some((region) =>

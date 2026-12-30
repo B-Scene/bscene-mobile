@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   enterLive,
   reportLiveChat,
+  setLiveChatBlock,
   resolveLiveMediaUrl,
 } from "@/api/live/live";
 
@@ -1533,6 +1534,45 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
   const [reportTarget, setReportTarget] = useState<LiveChatMessage | null>(
     null,
   );
+  const [blockedInRoom, setBlockedInRoom] = useState<Set<string>>(() => new Set());
+  const blockPending = useRef(false);
+
+  const confirmBlock = (target: LiveChatMessage | null) => {
+    if (!target || !currentUserId || target.senderId === currentUserId ||
+        target.senderId <= 0 || target.liveId !== liveId || isDesignPreview) return;
+    const key = [currentUserId, liveId, target.senderId].join(":");
+    const changeBlock = async (blocked: boolean) => {
+      if (blockPending.current) return;
+      blockPending.current = true;
+      try {
+        await setLiveChatBlock(target.liveId, target.senderId, blocked);
+      } catch (error) {
+        if (getApiErrorCode(error) !== (blocked ? "USER409_1" : "USER404_3")) {
+          Alert.alert("라이브 채팅", "처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+          return;
+        }
+      } finally {
+        blockPending.current = false;
+      }
+      setBlockedInRoom((previous) => {
+        const next = new Set(previous);
+        if (blocked) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+      if (blocked) {
+        Alert.alert("사용자를 차단했어요", "이 라이브에서 해당 사용자의 메시지를 숨겼어요.", [
+          { text: "차단 해제", onPress: () => void changeBlock(false) },
+          { text: "확인" },
+        ]);
+      }
+    };
+    Alert.alert("사용자를 차단할까요?", "이 라이브에서 해당 사용자의 채팅이 보이지 않아요.", [
+      { text: "취소", style: "cancel" },
+      { text: "차단", style: "destructive", onPress: () => void changeBlock(true) },
+    ]);
+  };
+
   const [isReportOpen, setIsReportOpen] = useState(false);
 
   useEffect(() => {
@@ -1752,10 +1792,12 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
 
   const sortedMessages = useMemo(
     () =>
-      [...messages].sort(
+      messages.filter((message) =>
+        !blockedInRoom.has([currentUserId, message.liveId, message.senderId].join(":")),
+      ).sort(
         (a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime(),
       ),
-    [messages],
+    [blockedInRoom, currentUserId, messages],
   );
 
   if (endSummary) {
@@ -2042,10 +2084,7 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
           }}
           onBlock={() => {
             setSelectedMessage(null);
-            Alert.alert(
-              "사용자 차단",
-              "차단 화면 디자인은 반영됐어요. 실제 차단은 서버 차단 API 연결 후 사용할 수 있어요.",
-            );
+            confirmBlock(selectedMessage);
           }}
         />
 
@@ -2064,12 +2103,7 @@ export function LiveRoomScreen({ mode }: { mode: "fan" | "band" }) {
                 comment: comment || undefined,
               });
             }}
-            onBlock={() => {
-              Alert.alert(
-                "사용자 차단",
-                "실제 차단은 서버 차단 API 연결 후 사용할 수 있어요.",
-              );
-            }}
+            onBlock={() => confirmBlock(reportTarget)}
           />
         )}
 
