@@ -29,16 +29,7 @@ export function NativeNotificationBridge() {
   const response = Notifications.useLastNotificationResponse();
   const handledRef = useRef(new Set<string>());
 
-  useEffect(() => {
-    if (Platform.OS === "web") {
-      return;
-    }
-
-    void Notifications.requestPermissionsAsync().catch((error: unknown) => {
-      console.warn("알림 권한을 확인하지 못했어요.", error);
-    });
-  }, []);
-
+  // 알림 권한은 앱 실행 시가 아니라 온보딩 알림 단계나 마이 > 알림 설정에서만 요청한다.
   useEffect(() => {
     if (Platform.OS === "web" || status !== "authenticated") {
       return;

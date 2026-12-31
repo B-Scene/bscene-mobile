@@ -53,7 +53,9 @@ function createBridge() {
       receivedListeners.add(listener);
       return { remove: () => receivedListeners.delete(listener) };
     },
-    requestPermissionsAsync: async () => ({}),
+    requestPermissionsAsync: async () => {
+      assert.fail('the bridge must not prompt for notification permission on launch');
+    },
     useLastNotificationResponse: () => state.response,
     clearLastNotificationResponse() { clears++; state.response = null; },
   };
@@ -194,6 +196,19 @@ test('web and unknown payloads do not navigate', () => {
   bridge.render({ platform: 'ios', response: response('unknown', {}) });
   assert.deepEqual(bridge.pushes, []);
   assert.equal(bridge.clears, 0);
+});
+
+test('deep links outside fan/band screens are ignored and fall back by type or inbox', () => {
+  assert.equal(getNotificationDeepLink({ deepLink: 'https://example.com/fan/home', type: 'PERFORMANCE', referenceId: 3 }, 'fan'), '/fan/home/concerts/3');
+  assert.equal(getNotificationDeepLink({ deepLink: '/login' }, 'fan'), '/fan/home/notifications');
+  assert.equal(getNotificationDeepLink({ deepLink: '/fan/../login' }, 'band'), '/band/notifications');
+  assert.equal(getNotificationDeepLink({ type: 'BAND_VERIFY' }, 'band'), '/band/notifications');
+  assert.equal(getNotificationDeepLink({}, 'fan'), null);
+});
+
+test('session deadline link without a recruitment id opens the band inbox', () => {
+  assert.equal(getNotificationDeepLink({ deepLink: '/band/profile/postings', referenceId: 9 }, 'band'), '/band/session/recruitments/9');
+  assert.equal(getNotificationDeepLink({ deepLink: '/band/profile/postings' }, 'band'), '/band/notifications');
 });
 
 

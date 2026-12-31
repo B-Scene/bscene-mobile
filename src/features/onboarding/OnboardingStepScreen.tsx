@@ -4,7 +4,6 @@ import { AlertCircle, ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -774,7 +773,7 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
         contentContainerStyle={[
           styles.notificationContainer,
           viewportHeight < 760 && styles.notificationContainerCompact,
-          { paddingBottom: Math.max(insets.bottom + 32, 56) },
+          { paddingBottom: Math.max(insets.bottom + 24, 58) },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -788,32 +787,13 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
           </Text>
           <Text style={styles.notificationDescription}>
             밴드 초대, 세션 지원 결과, 새로운 쪽지와{"\n"}
-            팔로우한 밴드의 공연, 라이브 소식을 바로 알려드려요.
+            팔로우한 밴드의 공연, 라이브 소식을 바로 알려드려요
           </Text>
-          <View style={styles.nativeNoticeCard}>
-            <View style={styles.nativeNoticeHeader}>
-              <Image
-                source={require("../../../assets/images/onboarding/iphone.svg")}
-                style={styles.iphoneIcon}
-              />
-              <Text style={styles.nativeNoticeTitle}>
-                {Platform.OS === "web"
-                  ? "iPhone 사용자 안내"
-                  : "모바일 알림 안내"}
-              </Text>
-            </View>
-            <Text
-              lineBreakStrategyIOS="hangul-word"
-              textBreakStrategy="balanced"
-              style={styles.nativeNoticeText}
-            >
-              {Platform.OS === "web"
-                ? "iPhone에서는 B:Scene을 홈 화면에 추가해야 알림을 받을 수 있어요.\nSafari 공유 버튼 → 홈 화면에 추가"
-                : "기기 알림 권한을 허용하면 B:Scene 앱에서 공연, 라\u2060이\u2060브, 세션 소식을 받을 수 있어요."}
-            </Text>
-          </View>
         </View>
         <View style={styles.notificationFooter}>
+          <Text style={styles.notificationHint}>
+            알림 설정은 마이페이지에서 언제든 변경할 수 있어요
+          </Text>
           <PrimaryButton
             label={
               registerPushTokenMutation.isPending
@@ -830,9 +810,6 @@ export function OnboardingStepScreen({ step }: OnboardingStepScreenProps) {
           >
             <Text style={styles.laterText}>나중에 하기</Text>
           </Pressable>
-          <Text style={styles.notificationHint}>
-            알림 설정은 마이페이지에서 언제든 변경할 수 있어요.
-          </Text>
         </View>
       </ScrollView>
     );
@@ -1383,7 +1360,7 @@ const styles = StyleSheet.create({
   pillRows: {
     width: 352,
     alignSelf: "center",
-    gap: 16,
+    gap: 12,
     marginTop: 32,
   },
   pillRow: {
@@ -1393,7 +1370,7 @@ const styles = StyleSheet.create({
   },
   regionRows: {
     alignItems: "center",
-    gap: 16,
+    gap: 12,
     marginTop: 32,
   },
   regionRow: {
@@ -1407,11 +1384,11 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     flexShrink: 0,
     justifyContent: "center",
+    height: 36,
     paddingHorizontal: 15,
-    paddingVertical: 4,
   },
   pillSelected: {
-    backgroundColor: colors.primary400,
+    backgroundColor: colors.primary50,
   },
   pillIdle: {
     backgroundColor: colors.neutral200,
@@ -1422,7 +1399,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   pillTextSelected: {
-    color: colors.white,
+    color: colors.primary400,
   },
   pillTextIdle: {
     color: colors.neutral600,
@@ -1434,11 +1411,11 @@ const styles = StyleSheet.create({
   notificationContainer: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 142,
+    paddingTop: 232,
     paddingBottom: 84,
   },
   notificationContainerCompact: {
-    paddingTop: 72,
+    paddingTop: 120,
     paddingBottom: 32,
   },
   notificationContent: {
@@ -1450,7 +1427,7 @@ const styles = StyleSheet.create({
   },
   notificationTitle: {
     color: colors.neutral900,
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: "700",
     lineHeight: 38,
     marginTop: 24,
@@ -1464,48 +1441,18 @@ const styles = StyleSheet.create({
     marginTop: 12,
     textAlign: "center",
   },
-  nativeNoticeCard: {
-    width: 330,
-    minHeight: 100,
-    borderWidth: 1,
-    borderColor: "#FCD7E2",
-    borderRadius: 12,
-    backgroundColor: "#FFF6F8",
-    gap: 10,
-    marginTop: 48,
-    padding: 16,
-  },
-  nativeNoticeHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  iphoneIcon: {
-    width: 18,
-    height: 20,
-  },
-  nativeNoticeTitle: {
-    color: colors.neutral900,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
-  },
-  nativeNoticeText: {
-    color: colors.neutral600,
-    fontSize: 12,
-    fontWeight: "500",
-    lineHeight: 18,
-  },
   notificationFooter: {
     width: "100%",
-    marginTop: 52,
+    marginTop: "auto",
+    paddingTop: 40,
     alignItems: "center",
   },
   laterButton: {
-    height: 20,
+    height: 44,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 24,
+    marginTop: 8,
   },
   laterText: {
     color: colors.neutral600,
@@ -1518,14 +1465,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
     lineHeight: 18,
-    marginTop: 52,
+    marginBottom: 12,
     textAlign: "center",
   },
   completeRoot: {
     flex: 1,
     backgroundColor: colors.white,
     paddingHorizontal: 20,
-    paddingBottom: 46,
+    paddingBottom: 16,
   },
   completeBody: {
     flex: 1,
