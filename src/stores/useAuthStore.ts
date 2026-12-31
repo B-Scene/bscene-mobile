@@ -13,6 +13,7 @@ import {
   getFanMyPage,
 } from "@/api/user/myPage";
 
+import { revokeRefreshToken } from "@/shared/utils/revokeRefreshToken";
 import { unregisterPushToken } from "@/shared/utils/unregisterPushToken";
 import {
   secureTokenStorage,
@@ -148,7 +149,7 @@ type AuthState = {
 
   clearSession: () => Promise<void>;
 
-  // 사용자가 직접 로그아웃할 때 사용한다. 이 기기의 푸시 토큰을 지운 뒤 세션을 정리한다.
+  // 사용자가 직접 로그아웃할 때 사용한다. 이 기기의 푸시 토큰과 서버 리프레시 토큰을 지운 뒤 세션을 정리한다.
   signOut: () => Promise<void>;
 
   restoreSession: () => Promise<void>;
@@ -209,7 +210,8 @@ export const useAuthStore =
       clearSession,
 
       async signOut() {
-        await unregisterPushToken();
+        // 둘 다 실패해도 로그아웃은 진행하고, 각각 최대 3초만 기다린다.
+        await Promise.all([unregisterPushToken(), revokeRefreshToken()]);
         await clearSession();
       },
 

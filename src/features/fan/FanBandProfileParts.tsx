@@ -111,7 +111,7 @@ export function ProfileTabs<T extends string>({
             key={tab}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
-            style={styles.tab}
+            style={[styles.tab, fullWidth && styles.tabFullWidth]}
             onPress={() => onChange(tab)}
           >
             <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
@@ -415,13 +415,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  // 피그마: 탭 폭 116 고정, 간격 2, 가운데 정렬. 핑크선은 탭 안쪽 114.
   tabs: {
     flexDirection: "row",
-    paddingLeft: 21,
-    paddingRight: 20,
+    justifyContent: "center",
+    gap: 2,
   },
   tabsFullWidth: {
-    paddingHorizontal: 0,
+    gap: 0,
   },
   tabsLine: {
     position: "absolute",
@@ -432,9 +433,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral400,
   },
   tab: {
-    flex: 1,
+    width: 116,
     alignItems: "center",
     paddingBottom: 10,
+  },
+  tabFullWidth: {
+    flex: 1,
+    width: undefined,
   },
   tabText: {
     ...textStyles.body1,
@@ -443,20 +448,19 @@ const styles = StyleSheet.create({
   tabTextActive: {
     color: colors.primary400,
   },
+  // 퍼센트 위치 대신 좌우 1씩 띄워 모든 탭에서 같은 길이(114)가 되게 한다.
   tabIndicator: {
     position: "absolute",
-    left: "50%",
+    left: 1,
+    right: 1,
     bottom: 0,
-    width: 114,
     height: 2,
-    marginLeft: -57,
     borderRadius: 1,
     backgroundColor: colors.primary400,
   },
   tabIndicatorFullWidth: {
     left: 0,
-    width: "100%",
-    marginLeft: 0,
+    right: 0,
   },
   empty: {
     minHeight: 444,

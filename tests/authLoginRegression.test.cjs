@@ -231,6 +231,7 @@ test("onboarding completion persists server-confirmed mode and clears account dr
     "@/api/user/myPage": { getFanMyPage: async () => ({}) },
     "@/shared/utils/secureTokenStorage": { secureTokenStorage: storage },
     "@/shared/utils/unregisterPushToken": { unregisterPushToken: async () => {} },
+    "@/shared/utils/revokeRefreshToken": { revokeRefreshToken: async () => {} },
     "@/stores/useModeStore": { useModeStore: { getState: () => ({ setModeFromUserMode: (next) => { mode = next; } }) } },
     "@/stores/useExplorePreferenceStore": { useExplorePreferenceStore: { getState: () => ({ reset: () => { explorePreferenceReset = true; } }) } },
     "@/stores/useOAuthSignupStore": { useOAuthSignupStore: { getState: () => ({ clearOAuthSignup: () => { signupCleared = true; } }) } },

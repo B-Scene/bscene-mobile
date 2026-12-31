@@ -79,6 +79,13 @@ const getReferenceId =
     return null;
   };
 
+// 앱 안 팬/밴드 화면 경로만 따라간다. 형식이 이상하거나 다른 영역(로그인, 외부 주소 등)을
+// 가리키는 링크는 무시하고 알림 종류로 경로를 다시 찾는다.
+const APP_PATH_PATTERN = /^\/(fan|band)(\/[A-Za-z0-9_-]+)*\/?$/;
+
+const getNotificationInboxPath = (mode: AppMode) =>
+  mode === "fan" ? "/fan/home/notifications" : "/band/notifications";
+
 export const getNotificationDeepLink =
   (
     data:
@@ -101,8 +108,10 @@ export const getNotificationDeepLink =
         ),
       );
 
-    if (explicit) {
-      const pathname = explicit.split(/[?#]/)[0];
+    const explicitPathname = explicit?.split(/[?#]/)[0] ?? "";
+
+    if (explicit && APP_PATH_PATTERN.test(explicitPathname)) {
+      const pathname = explicitPathname;
 
       if (pathname === "/band/profile/postings") {
         const recruitmentId = getReferenceId(
@@ -115,6 +124,9 @@ export const getNotificationDeepLink =
         if (recruitmentId) {
           return `/band/session/recruitments/${recruitmentId}${explicit.slice(pathname.length)}`;
         }
+
+        // 앱에는 이 경로의 화면이 없어 모집글 ID가 없으면 알림함으로 보낸다.
+        return "/band/notifications";
       }
 
       return explicit;
@@ -293,6 +305,11 @@ export const getNotificationDeepLink =
       return mode === "fan"
         ? `/fan/bands/${bandId}`
         : "/band/home";
+    }
+
+    // 알림이긴 하지만 열 화면을 찾지 못하면 알림함을 연다.
+    if (type || explicit) {
+      return getNotificationInboxPath(mode);
     }
 
     return null;

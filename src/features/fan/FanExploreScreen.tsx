@@ -1,12 +1,10 @@
 import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { router, type Href } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
   type ExploreFilterSection,
-  DEFAULT_APPLIED_FILTERS,
-  type AppliedExploreFilters,
   ExploreBandCard,
   ExploreFilterBar,
   ExploreFilterSheet,
@@ -28,10 +26,16 @@ import {
 } from "@/shared/constants/bandLabels";
 import { colors } from "@/shared/constants/theme";
 import { useDesignPreviewStore } from "@/stores/useDesignPreviewStore";
-import { useExplorePreferenceStore } from "@/stores/useExplorePreferenceStore";
+import {
+  EXPLORE_SORT_OPTIONS as SORT_OPTIONS,
+  useExplorePreferenceStore,
+} from "@/stores/useExplorePreferenceStore";
 
-const SORT_OPTIONS = ["추천순", "정확도순", "인기순"] as const;
-type ExploreSortOption = (typeof SORT_OPTIONS)[number];
+// 필터는 불러온 추천 밴드 안에서 거른다(키워드 없는 필터 검색 API가 없음).
+// 걸러진 밴드가 이 수보다 적으면 다음 페이지를 이어서 불러온다.
+const MIN_FILTERED_BANDS = 10;
+// 조건에 맞는 밴드가 거의 없을 때 끝없이 불러오지 않도록 자동으로 불러올 페이지 수를 제한한다.
+const MAX_AUTO_FETCH_PAGES = 5;
 
 const previewBandImage = require("../../../assets/images/fan/preview-band.png");
 const previewBands = Array.from({ length: 6 }, (_, index) => ({
@@ -52,9 +56,8 @@ export function FanExploreScreen() {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [filterSection, setFilterSection] =
     useState<ExploreFilterSection>("genre");
-  const [selectedSort, setSelectedSort] = useState<ExploreSortOption>("추천순");
   const [firstCardLaidOut, setFirstCardLaidOut] = useState(false);
-  // 탐색 첫 진입은 '등록 밴드만 보기' 해제 상태로 시작하고,
+  // 탐색 첫 진입은 '등록 밴드만 보기' 해제·추천순·필터 없음으로 시작하고,
   // 사용자가 바꾼 값은 화면을 다시 들어와도 유지한다.
   const registeredOnly = useExplorePreferenceStore(
     (state) => state.registeredOnly,
@@ -62,7 +65,12 @@ export function FanExploreScreen() {
   const setRegisteredOnly = useExplorePreferenceStore(
     (state) => state.setRegisteredOnly,
   );
-  const [appliedFilters, setAppliedFilters] = useState(DEFAULT_APPLIED_FILTERS);
+  const selectedSort = useExplorePreferenceStore((state) => state.sort);
+  const setSelectedSort = useExplorePreferenceStore((state) => state.setSort);
+  const appliedFilters = useExplorePreferenceStore((state) => state.filters);
+  const applyFilters = useExplorePreferenceStore(
+    (state) => state.applyFilters,
+  );
   const hasAppliedFilter = Object.values(appliedFilters).some(
     (value) => value !== "전체",
   );
@@ -142,14 +150,21 @@ export function FanExploreScreen() {
     ? bands.slice(0, previewCount)
     : query.isLoading || query.isError ? [] : bands;
 
-  const applyFilters = (filters: AppliedExploreFilters) => {
-    setAppliedFilters(filters);
-    const hasFilter = Object.values(filters).some((value) => value !== "전체");
-    setSelectedSort((sort) => {
-      if (!hasFilter) return "추천순";
-      return sort === "인기순" ? sort : "정확도순";
-    });
-  };
+  const loadedPageCount = query.data?.pages.length ?? 0;
+  const shouldAutoFetch =
+    !isDesignPreview &&
+    hasAppliedFilter &&
+    bands.length < MIN_FILTERED_BANDS &&
+    loadedPageCount > 0 &&
+    loadedPageCount < MAX_AUTO_FETCH_PAGES &&
+    !!query.hasNextPage &&
+    !query.isFetching &&
+    !query.isError;
+  const { fetchNextPage } = query;
+
+  useEffect(() => {
+    if (shouldAutoFetch) void fetchNextPage();
+  }, [fetchNextPage, loadedPageCount, shouldAutoFetch]);
 
   return (
     <Screen edges={["top", "left", "right"]} scroll={false} contentStyle={styles.container}>
@@ -216,7 +231,7 @@ export function FanExploreScreen() {
               actionLabel="추천 밴드 다시 불러오기"
               onAction={() => void query.refetch()}
             />
-          ) : (
+          ) : query.isFetchingNextPage ? undefined : (
             <ExploreMessage message="조건에 맞는 밴드가 없어요" />
           )
         }

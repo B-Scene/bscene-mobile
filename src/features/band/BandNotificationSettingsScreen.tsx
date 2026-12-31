@@ -1,14 +1,16 @@
+import { router, type Href } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { BandBanner } from "@/features/my/BandBanner";
 import { MyHeader } from "@/features/my/MyHeader";
+import { EmptyState } from "@/features/my/MyProfileParts";
 import {
   NotificationToggleList,
   type NotificationToggleItem,
 } from "@/features/my/NotificationToggleList";
 import { useNotificationSettingToggle } from "@/features/my/useNotificationSettingToggle";
-import { useBandQuery } from "@/hooks/api/band/useBand";
 import { useActiveBandId } from "@/hooks/api/user/useMyProfiles";
+import { AppState } from "@/shared/components/AppState";
 import { Screen } from "@/shared/components/Screen";
 import { colors, textStyles } from "@/shared/constants/theme";
 import type { NotificationSettingType } from "@/types/notification";
@@ -86,7 +88,7 @@ export function BandNotificationSettingsScreen({
 }) {
   const config = VARIANTS[variant];
   const activeBandQuery = useActiveBandId();
-  const bandQuery = useBandQuery(activeBandQuery.activeBandId);
+  const activeBand = activeBandQuery.activeBand;
   const { values, isDisabled, statusMessage, toggle } =
     useNotificationSettingToggle({
       mode: "BAND",
@@ -98,27 +100,49 @@ export function BandNotificationSettingsScreen({
     <Screen contentStyle={styles.container}>
       <MyHeader title={config.title} />
 
-      <View style={styles.content}>
-        <BandBanner
-          bandName={bandQuery.data?.name ?? ""}
-          description={config.bannerDescription}
-          profileImageUrl={bandQuery.data?.profileImageUrl}
+      {activeBand ? (
+        <View style={styles.content}>
+          <BandBanner
+            bandName={activeBand.bandName}
+            description={config.bannerDescription}
+            profileImageUrl={activeBand.profileImageUrl}
+          />
+
+          {statusMessage ? (
+            <Text style={styles.status}>{statusMessage}</Text>
+          ) : null}
+
+          <View style={styles.list}>
+            <NotificationToggleList
+              items={config.items}
+              values={values}
+              tone="secondary"
+              disabled={isDisabled}
+              onToggle={(id, checked) => void toggle(id, checked)}
+            />
+          </View>
+        </View>
+      ) : activeBandQuery.isLoading ? (
+        <AppState loading title="밴드 정보를 불러오는 중이에요" />
+      ) : activeBandQuery.isError ? (
+        <AppState
+          title="밴드 정보를 불러오지 못했어요"
+          description="잠시 후 다시 시도해 주세요."
+          actionLabel="다시 시도"
+          onAction={() => void activeBandQuery.refetch()}
         />
-
-        {statusMessage ? (
-          <Text style={styles.status}>{statusMessage}</Text>
-        ) : null}
-
-        <View style={styles.list}>
-          <NotificationToggleList
-            items={config.items}
-            values={values}
-            tone="secondary"
-            disabled={isDisabled}
-            onToggle={(id, checked) => void toggle(id, checked)}
+      ) : (
+        <View style={styles.empty}>
+          <EmptyState
+            title="등록된 밴드가 없어요"
+            description={
+              "밴드를 등록하면 콘텐츠, 공연, 라이브 등\n다양한 활동을 관리할 수 있어요"
+            }
+            actionLabel="밴드 등록하기"
+            onAction={() => router.push("/band/my/profile/new" as Href)}
           />
         </View>
-      </View>
+      )}
     </Screen>
   );
 }
@@ -133,6 +157,12 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 26,
+  },
+  empty: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 32,
   },
   status: {
     ...textStyles.caption2,
