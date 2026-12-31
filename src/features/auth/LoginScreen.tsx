@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -48,6 +49,7 @@ import type { MobileOAuthResponse } from "@/types/auth/auth";
 WebBrowser.maybeCompleteAuthSession();
 
 type OAuthProvider = RecentOAuthProvider;
+type LoginProvider = OAuthProvider | "local";
 
 const NATIVE_OAUTH_REDIRECT_ORIGIN = "bscenemobile://";
 const NATIVE_OAUTH_CALLBACK_URL = "bscenemobile://oauth/callback";
@@ -75,7 +77,8 @@ export function LoginScreen() {
   const [recentProvider, setRecentProvider] =
     useState<RecentOAuthProvider | null>(null);
   const [pendingProvider, setPendingProvider] =
-    useState<RecentOAuthProvider | null>(null);
+    useState<LoginProvider | null>(null);
+  const loginInFlight = useRef(false);
   const kakaoLoginMutation = useKakaoMobileLogin();
   const appleChallengeMutation = useAppleLoginChallenge();
   const appleLoginMutation = useAppleMobileLogin();
@@ -83,8 +86,8 @@ export function LoginScreen() {
   const [localLoginOpen, setLocalLoginOpen] = useState(false);
   const [localLoginId, setLocalLoginId] = useState("");
   const [localLoginPassword, setLocalLoginPassword] = useState("");
-  const [localLoginPending, setLocalLoginPending] = useState(false);
-  const localLoginInFlight = useRef(false);
+  const loginPending = pendingProvider !== null;
+  const localLoginPending = pendingProvider === "local";
   const setSession = useAuthStore((state) => state.setSession);
   const enableDesignPreview = useDesignPreviewStore((state) => state.enable);
   const disableDesignPreview = useDesignPreviewStore((state) => state.disable);
@@ -99,6 +102,19 @@ export function LoginScreen() {
       .then(setRecentProvider)
       .catch(() => setRecentProvider(null));
   }, []);
+
+  const runLogin = async (provider: LoginProvider, login: () => Promise<void>) => {
+    if (loginInFlight.current) return;
+
+    loginInFlight.current = true;
+    setPendingProvider(provider);
+    try {
+      await login();
+    } finally {
+      loginInFlight.current = false;
+      setPendingProvider(null);
+    }
+  };
 
   const openOAuth = async (provider: OAuthProvider) => {
     if (!config.apiBaseUrl) {
@@ -159,6 +175,9 @@ export function LoginScreen() {
         throw new Error("신규 가입 토큰을 받지 못했습니다.");
       }
 
+      if (useAuthStore.getState().status === "authenticated") {
+        await useAuthStore.getState().clearSession();
+      }
       setOAuthSignup({
         signupToken: data.signupToken,
         socialEmail: data.email,
@@ -188,7 +207,7 @@ export function LoginScreen() {
   };
 
   const handleLocalLogin = async () => {
-    if (!config.isDevelopmentApi || localLoginInFlight.current) return;
+    if (!config.isDevelopmentApi || loginInFlight.current) return;
 
     const loginId = localLoginId.trim();
     const password = localLoginPassword;
@@ -201,40 +220,37 @@ export function LoginScreen() {
       return;
     }
 
-    localLoginInFlight.current = true;
-    setLocalLoginPending(true);
-    logAuthQaStep("local-login");
+    await runLogin("local", async () => {
+      logAuthQaStep("local-login");
 
-    try {
-      const session = await localLoginMutation.mutateAsync({
-        loginId,
-        password,
-      });
+      try {
+        const session = await localLoginMutation.mutateAsync({
+          loginId,
+          password,
+        });
 
-      disableDesignPreview();
-      await setSession(session);
+        disableDesignPreview();
+        await setSession(session);
 
-      const nextPath = canUserEnterApp(session.user)
-        ? getHomePathForMode(session.user.currentMode)
-        : "/onboarding/agreement";
+        const nextPath = canUserEnterApp(session.user)
+          ? getHomePathForMode(session.user.currentMode)
+          : "/onboarding/agreement";
 
-      router.replace(nextPath as Parameters<typeof router.replace>[0]);
-    } catch (error) {
-      logAuthQaStep("local-login", getAuthFailureCodes(error));
-      const message = getSocialLoginErrorMessage(error, "로컬 계정");
+        router.replace(nextPath as Parameters<typeof router.replace>[0]);
+      } catch (error) {
+        logAuthQaStep("local-login", getAuthFailureCodes(error));
+        const message = getSocialLoginErrorMessage(error, "로컬 계정");
 
-      Alert.alert("QA 로그인 실패", message);
-    } finally {
-      localLoginInFlight.current = false;
-      setLocalLoginPending(false);
-    }
+        Alert.alert("QA 로그인 실패", message);
+      }
+    });
   };
 
   const handleKakaoLogin = async () => {
-    if (pendingProvider) return;
+    if (loginInFlight.current) return;
 
     if (Platform.OS === "web") {
-      await openOAuth("kakao");
+      await runLogin("kakao", () => openOAuth("kakao"));
       return;
     }
 
@@ -254,49 +270,48 @@ export function LoginScreen() {
       return;
     }
 
-    setPendingProvider("kakao");
-    const flow: { stage: AuthStage } = { stage: "sdk-init" };
-    logAuthQaStep(flow.stage);
+    await runLogin("kakao", async () => {
+      const flow: { stage: AuthStage } = { stage: "sdk-init" };
+      logAuthQaStep(flow.stage);
 
-    try {
-      const accessToken = await loginWithKakaoSdk(() => {
-        flow.stage = "sdk-login";
+      try {
+        const accessToken = await loginWithKakaoSdk(() => {
+          flow.stage = "sdk-login";
+          logAuthQaStep(flow.stage);
+        });
+        flow.stage = "token-received";
         logAuthQaStep(flow.stage);
-      });
-      flow.stage = "token-received";
-      logAuthQaStep(flow.stage);
-      flow.stage = "api-request";
-      logAuthQaStep(flow.stage);
-      const data = await kakaoLoginMutation.mutateAsync({ accessToken });
-      flow.stage = "api-response";
-      logAuthQaStep(flow.stage);
-      await completeMobileLogin(data, "kakao");
-    } catch (error) {
-      logAuthQaStep(flow.stage, getAuthFailureCodes(error));
-      if (!isSocialSdkCancellation(error)) {
-        const errorCode = getAuthFailureCodes(error).sdkCode;
-        const message = flow.stage === "sdk-init"
-          ? "카카오 SDK를 시작하지 못했어요. 앱 설정을 확인해 주세요."
-          : flow.stage === "sdk-login"
-            ? errorCode === "KOE009" || errorCode?.toLowerCase().includes("key_hash")
-              ? "카카오 Android 키 해시가 일치하지 않아요. APK 서명 키를 확인해 주세요."
-              : "카카오 인증을 완료하지 못했어요. 앱 설정과 네트워크를 확인해 주세요."
-            : getSocialLoginErrorMessage(error, "카카오");
-        Alert.alert(
-          "카카오 로그인 실패",
-          message,
-        );
+        flow.stage = "api-request";
+        logAuthQaStep(flow.stage);
+        const data = await kakaoLoginMutation.mutateAsync({ accessToken });
+        flow.stage = "api-response";
+        logAuthQaStep(flow.stage);
+        await completeMobileLogin(data, "kakao");
+      } catch (error) {
+        logAuthQaStep(flow.stage, getAuthFailureCodes(error));
+        if (!isSocialSdkCancellation(error)) {
+          const errorCode = getAuthFailureCodes(error).sdkCode;
+          const message = flow.stage === "sdk-init"
+            ? "카카오 SDK를 시작하지 못했어요. 앱 설정을 확인해 주세요."
+            : flow.stage === "sdk-login"
+              ? errorCode === "KOE009" || errorCode?.toLowerCase().includes("key_hash")
+                ? "카카오 Android 키 해시가 일치하지 않아요. APK 서명 키를 확인해 주세요."
+                : "카카오 인증을 완료하지 못했어요. 앱 설정과 네트워크를 확인해 주세요."
+              : getSocialLoginErrorMessage(error, "카카오");
+          Alert.alert(
+            "카카오 로그인 실패",
+            message,
+          );
+        }
       }
-    } finally {
-      setPendingProvider(null);
-    }
+    });
   };
 
   const handleAppleLogin = async () => {
-    if (pendingProvider) return;
+    if (loginInFlight.current) return;
 
     if (Platform.OS === "web") {
-      await openOAuth("apple");
+      await runLogin("apple", () => openOAuth("apple"));
       return;
     }
 
@@ -316,32 +331,30 @@ export function LoginScreen() {
       return;
     }
 
-    setPendingProvider("apple");
+    await runLogin("apple", async () => {
+      try {
+        const challenge = await appleChallengeMutation.mutateAsync();
 
-    try {
-      const challenge = await appleChallengeMutation.mutateAsync();
+        if (!challenge.challengeId || !challenge.nonce) {
+          throw new Error("Apple 로그인 요청 정보를 받지 못했습니다.");
+        }
 
-      if (!challenge.challengeId || !challenge.nonce) {
-        throw new Error("Apple 로그인 요청 정보를 받지 못했습니다.");
+        const credential = await loginWithAppleSdk(challenge.nonce);
+        const data = await appleLoginMutation.mutateAsync({
+          identityToken: credential.identityToken,
+          authorizationCode: credential.authorizationCode,
+          challengeId: challenge.challengeId,
+        });
+        await completeMobileLogin(data, "apple");
+      } catch (error) {
+        if (!isSocialSdkCancellation(error)) {
+          Alert.alert(
+            "Apple 로그인 실패",
+            getSocialLoginErrorMessage(error, "Apple"),
+          );
+        }
       }
-
-      const credential = await loginWithAppleSdk(challenge.nonce);
-      const data = await appleLoginMutation.mutateAsync({
-        identityToken: credential.identityToken,
-        authorizationCode: credential.authorizationCode,
-        challengeId: challenge.challengeId,
-      });
-      await completeMobileLogin(data, "apple");
-    } catch (error) {
-      if (!isSocialSdkCancellation(error)) {
-        Alert.alert(
-          "Apple 로그인 실패",
-          getSocialLoginErrorMessage(error, "Apple"),
-        );
-      }
-    } finally {
-      setPendingProvider(null);
-    }
+    });
   };
 
   return (
@@ -370,6 +383,7 @@ export function LoginScreen() {
 
         <Text
           allowFontScaling={false}
+          adjustsFontSizeToFit
           numberOfLines={1}
           style={styles.brandHeadline}
         >
@@ -379,13 +393,19 @@ export function LoginScreen() {
           당신이 무대가 되는 순간
         </Text>
 
-        <View style={styles.socialDivider}>
+        <View
+          style={[
+            styles.socialDivider,
+            recentProvider === "kakao" && styles.socialDividerAboveBubble,
+          ]}
+        >
           <Image
             source={require("../../../assets/images/auth/login-divider-left.svg")}
             style={styles.dividerLeft}
           />
           <Text
             allowFontScaling={false}
+            adjustsFontSizeToFit
             numberOfLines={1}
             style={styles.socialTitle}
           >
@@ -403,38 +423,55 @@ export function LoginScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="카카오로 로그인"
-          disabled={pendingProvider !== null}
+          accessibilityLabel="카카오 로그인"
+          disabled={loginPending}
+          accessibilityState={{ busy: pendingProvider === "kakao" }}
           style={({ pressed }) => [
             styles.kakaoButton,
             pressed && styles.pressed,
-            pendingProvider !== null && styles.disabled,
+            pendingProvider === "kakao" && styles.disabled,
           ]}
           onPress={() => void handleKakaoLogin()}
         >
-          <Image
-            source={require("../../../assets/images/auth/kakao-login-button.svg")}
-            contentFit="fill"
-            style={styles.loginButtonImage}
-          />
+          {pendingProvider === "kakao" ? (
+            <ActivityIndicator color={colors.neutral900} />
+          ) : (
+            <>
+              <Image
+                source={require("../../../assets/images/auth/kakao-login-mark.svg")}
+                contentFit="contain"
+                style={styles.kakaoMark}
+              />
+              <Text style={styles.kakaoLabel} maxFontSizeMultiplier={1.5}>
+                카카오 로그인
+              </Text>
+            </>
+          )}
         </Pressable>
 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Apple로 로그인"
-          disabled={pendingProvider !== null}
+          disabled={loginPending}
+          accessibilityState={{ busy: pendingProvider === "apple" }}
           style={({ pressed }) => [
             styles.appleButton,
             pressed && styles.pressed,
-            pendingProvider !== null && styles.disabled,
+            pendingProvider === "apple" && styles.disabled,
           ]}
           onPress={() => void handleAppleLogin()}
         >
-          <Image
-            source={require("../../../assets/images/auth/apple-login-button.png")}
-            contentFit="fill"
-            style={styles.loginButtonImage}
-          />
+          {pendingProvider === "apple" ? (
+            <View style={styles.appleLoading}>
+              <ActivityIndicator color={colors.white} />
+            </View>
+          ) : (
+            <Image
+              source={require("../../../assets/images/auth/apple-login-button-square.png")}
+              contentFit="contain"
+              style={styles.loginButtonImage}
+            />
+          )}
         </Pressable>
 
         {recentProvider === "apple" ? (
@@ -446,6 +483,7 @@ export function LoginScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="로컬 로그인 입력 열기"
+              disabled={loginPending}
               style={({ pressed }) => [
                 styles.localLoginToggle,
                 pressed && styles.pressed,
@@ -486,7 +524,8 @@ export function LoginScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="로컬 계정으로 로그인"
-                  disabled={localLoginPending}
+                  disabled={loginPending}
+                  accessibilityState={{ busy: localLoginPending }}
                   style={({ pressed }) => [
                     styles.localLoginSubmit,
                     pressed && styles.pressed,
@@ -569,14 +608,21 @@ function RecentLoginBubble({ provider }: { provider: RecentOAuthProvider }) {
         }
         style={styles.recentBubbleImage}
       />
-      <Text
+      <View
         style={[
-          styles.recentBubbleText,
-          isKakao ? styles.recentKakaoText : styles.recentAppleText,
+          styles.recentBubbleLabel,
+          !isKakao && styles.recentAppleLabel,
         ]}
       >
-        최근에 로그인했어요
-      </Text>
+        <Text
+          adjustsFontSizeToFit
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={styles.recentBubbleText}
+        >
+          최근에 로그인했어요
+        </Text>
+      </View>
     </View>
   );
 }
@@ -648,13 +694,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
+  socialDividerAboveBubble: {
+    top: 523,
+  },
   dividerLeft: {
     flex: 1,
     height: 1.2,
     marginLeft: 5,
   },
   socialTitle: {
-    flexShrink: 0,
+    flexShrink: 1,
     color: "#737373",
     fontFamily: "Pretendard-Medium",
     fontSize: 14,
@@ -671,8 +720,23 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 52,
-    borderRadius: 26,
+    borderRadius: 12,
     overflow: "hidden",
+    backgroundColor: "#FEE500",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+  },
+  kakaoMark: {
+    width: 18,
+    height: 18,
+  },
+  kakaoLabel: {
+    color: "rgba(0, 0, 0, 0.85)",
+    fontFamily: "Pretendard-SemiBold",
+    fontSize: 15,
   },
   appleButton: {
     position: "absolute",
@@ -680,12 +744,18 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 52,
-    borderRadius: 26,
+    borderRadius: 4,
     overflow: "hidden",
+    backgroundColor: "#000000",
   },
   loginButtonImage: {
     width: "100%",
     height: 52,
+  },
+  appleLoading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   localLoginSection: {
     position: "absolute",
@@ -800,21 +870,21 @@ const styles = StyleSheet.create({
     width: 106,
     height: 35,
   },
+  recentBubbleLabel: {
+    height: 28,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+  },
+  recentAppleLabel: {
+    marginTop: 7,
+  },
   recentBubbleText: {
-    position: "absolute",
-    left: 12,
-    width: 82,
     color: "#FFFFFF",
     fontFamily: "Pretendard-Medium",
     fontSize: 10,
     lineHeight: 12,
+    includeFontPadding: false,
     textAlign: "center",
-  },
-  recentKakaoText: {
-    top: 8,
-  },
-  recentAppleText: {
-    top: 15,
   },
   pressed: {
     opacity: 0.82,

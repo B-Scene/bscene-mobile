@@ -332,6 +332,8 @@ export function ModeSwitchSheet({
           onPress={switchMode}
         >
           <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
             style={[styles.submitText, isDisabled && styles.submitTextDisabled]}
           >
             모드 전환
@@ -456,11 +458,13 @@ const styles = StyleSheet.create({
   },
   submit: {
     alignSelf: "stretch",
-    height: 52,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
     marginHorizontal: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   submitDisabled: {
     backgroundColor: colors.neutral300,
@@ -473,7 +477,11 @@ const styles = StyleSheet.create({
   },
   submitText: {
     ...textStyles.label1,
+    alignSelf: "stretch",
     color: colors.white,
+    fontFamily: "Pretendard-Bold",
+    includeFontPadding: false,
+    textAlign: "center",
   },
   submitTextDisabled: {
     color: colors.neutral600,

@@ -152,6 +152,54 @@ test("protected API still refreshes an expired access token and retries", async 
   }
 });
 
+for (const lateRefreshSucceeds of [true, false]) {
+  test(`a late local refresh (${lateRefreshSucceeds ? "success" : "failure"}) preserves the Kakao session`, async () => {
+    const actualAxios = require("axios");
+    let tokens = { accessToken: "local", refreshToken: "local-refresh" };
+    let resolveRequest;
+    let rejectRequest;
+    let markRequested;
+    const requested = new Promise((resolve) => { markRequested = resolve; });
+    const axios = {
+      ...actualAxios,
+      post: () => {
+        markRequested();
+        return new Promise((resolve, reject) => {
+          resolveRequest = resolve;
+          rejectRequest = reject;
+        });
+      },
+    };
+    const { changeAuthSession, reissueAccessToken } = loadTypeScript(
+      "src/api/axiosInstance.ts",
+      {
+        axios,
+        "@/shared/constants/config": { config: { apiBaseUrl: "https://example.invalid/api" } },
+        "@/shared/utils/secureTokenStorage": {
+          secureTokenStorage: {
+            getRefreshToken: async () => tokens.refreshToken,
+            setTokens: async (next) => { tokens = next; },
+            clearTokens: async () => assert.fail("new session must not be cleared"),
+          },
+        },
+      },
+    );
+
+    const pending = reissueAccessToken();
+    await requested;
+    const kakao = { accessToken: "kakao", refreshToken: "kakao-refresh" };
+    await changeAuthSession(async () => { tokens = kakao; });
+    const canceled = assert.rejects(pending, { code: "ERR_CANCELED" });
+    if (lateRefreshSucceeds) {
+      resolveRequest({ data: { result: { accessToken: "late-local", refreshToken: "late-refresh" } } });
+    } else {
+      rejectRequest(new Error("local refresh expired"));
+    }
+    await canceled;
+    assert.deepEqual(tokens, kakao);
+  });
+}
+
 test("onboarding completion persists server-confirmed mode and clears account draft", async () => {
   const memory = { user: null, tokens: null };
   const storage = {
@@ -175,7 +223,10 @@ test("onboarding completion persists server-confirmed mode and clears account dr
   };
   loadTypeScript("src/stores/useAuthStore.ts", {
     zustand: { create },
-    "@/api/axiosInstance": { setUnauthorizedHandler: () => {} },
+    "@/api/axiosInstance": {
+      changeAuthSession: (write) => write(),
+      setUnauthorizedHandler: () => {},
+    },
     "@/api/onboarding/onboarding": { getOnboardingStatus: async () => ({ completed: true, currentMode: "BAND" }) },
     "@/api/user/myPage": { getFanMyPage: async () => ({}) },
     "@/shared/utils/secureTokenStorage": { secureTokenStorage: storage },

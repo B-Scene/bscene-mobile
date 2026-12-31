@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import {
+  changeAuthSession,
   setUnauthorizedHandler,
 } from "@/api/axiosInstance";
 
@@ -164,8 +165,8 @@ type AuthState = {
 
 export const useAuthStore =
   create<AuthState>((set, get) => {
-    const clearSession =
-      async () => {
+    const clearSession = () =>
+      changeAuthSession(async () => {
         await secureTokenStorage.clearTokens();
         useOAuthSignupStore.getState().clearOAuthSignup();
         useOnboardingDraftStore.getState().reset();
@@ -175,49 +176,34 @@ export const useAuthStore =
           status: "guest",
           user: null,
         });
-      };
+      });
 
-    setUnauthorizedHandler(() => {
-      void clearSession();
-    });
+    setUnauthorizedHandler(clearSession);
 
     return {
       status: "idle",
 
       user: null,
 
-      async setSession(
-        session,
-      ) {
-        await Promise.all([
-          secureTokenStorage.setTokens(
-            {
-              accessToken:
-                session.accessToken,
+      setSession(session) {
+        return changeAuthSession(async () => {
+          const previousUser = get().user;
+          await Promise.all([
+            secureTokenStorage.setTokens({
+              accessToken: session.accessToken,
+              refreshToken: session.refreshToken,
+            }),
+            secureTokenStorage.setUser(session.user),
+          ]);
 
-              refreshToken:
-                session.refreshToken,
-            },
-          ),
+          if (previousUser && previousUser.userId !== session.user.userId) {
+            useOAuthSignupStore.getState().clearOAuthSignup();
+            useOnboardingDraftStore.getState().reset();
+            useExplorePreferenceStore.getState().reset();
+          }
 
-          secureTokenStorage.setUser(
-            session.user,
-          ),
-        ]);
-
-        useModeStore
-          .getState()
-          .setModeFromUserMode(
-            session.user
-              .currentMode,
-          );
-
-        set({
-          status:
-            "authenticated",
-
-          user:
-            session.user,
+          useModeStore.getState().setModeFromUserMode(session.user.currentMode);
+          set({ status: "authenticated", user: session.user });
         });
       },
 
