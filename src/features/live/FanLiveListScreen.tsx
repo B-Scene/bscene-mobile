@@ -1,3 +1,4 @@
+import { replaySeconds } from "./liveRoomRules";
 import { MarqueeText } from "@/shared/components/MarqueeText";
 import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { Image as ExpoImage } from "expo-image";
@@ -416,6 +417,7 @@ function ScheduledLiveListCard({
 }
 
 function ReplayListCard({ replay }: { replay: LiveReplayItem }) {
+  const seconds = replaySeconds(replay);
   return (
     <Pressable
       accessibilityRole="button"
@@ -432,13 +434,13 @@ function ReplayListCard({ replay }: { replay: LiveReplayItem }) {
         ) : (
           <AppIcon name="bandDefaultProfile" size={110} />
         )}
-        <View style={styles.replayDuration}>
-          <Text style={styles.replayDurationText}>
-            {formatReplayDuration(
-              replay.durationSeconds ?? replay.durationSec ?? 0,
-            )}
-          </Text>
-        </View>
+        {seconds != null && (
+          <View style={styles.replayDuration}>
+            <Text style={styles.replayDurationText}>
+              {formatReplayDuration(seconds)}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.replayInfo}>

@@ -166,6 +166,18 @@ export const reportLiveChat = async (liveId: number, request: LiveReportRequest)
   return assertSuccess(response);
 };
 
+export const setLiveChatBlock = async (
+  liveId: number,
+  targetUserId: number,
+  blocked: boolean,
+) => {
+  const data = { liveId, targetUserId };
+  const response = blocked
+    ? await axiosInstance.post<LiveApiResponse<null>>("/users/blocks", data)
+    : await axiosInstance.delete<LiveApiResponse<null>>("/users/blocks", { data });
+  assertNullableSuccess(response);
+};
+
 export const getLiveMembers = async (liveId: number) => {
   const response = await axiosInstance.get<
     LiveApiResponse<LiveMembersResponse>

@@ -1,7 +1,9 @@
+import { MAX_CO_HOSTS } from "./coHostRules";
 import { MarqueeText } from "@/shared/components/MarqueeText";
 import { ApiSkeleton } from "@/shared/components/ApiSkeleton";
 import { useState } from "react";
 import {
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -55,12 +57,14 @@ export function LiveCoHostSelector({
   isLoading,
   errorMessage,
   onToggle,
+  onInviteAll,
 }: {
   bandName?: string;
   bandImageUrl?: string | null;
   candidates:
     LiveReservationCoHostCandidate[];
   selectedIds: number[];
+  onInviteAll: (ids: number[]) => void;
   isLoading: boolean;
   errorMessage: string;
   onToggle: (
@@ -173,7 +177,14 @@ export function LiveCoHostSelector({
                       accessibilityRole="button"
                       disabled={unselectedCandidates.length === 0}
                       style={[styles.inviteAllButton, unselectedCandidates.length === 0 && styles.inviteAllDisabled]}
-                      onPress={() => unselectedCandidates.forEach((candidate) => onToggle(candidate.bandMemberId))}
+                      onPress={() => {
+                        const ids = unselectedCandidates.map((item) => item.bandMemberId);
+                        if (new Set([...selectedIds, ...ids]).size > MAX_CO_HOSTS) {
+                          Alert.alert("공동 진행자", "모두 초대하면 10명을 넘어요. 최대 10명까지 직접 선택해 주세요.");
+                          return;
+                        }
+                        onInviteAll(ids);
+                      }}
                     >
                       <Text style={styles.inviteAllText}>모두 초대</Text>
                     </Pressable>

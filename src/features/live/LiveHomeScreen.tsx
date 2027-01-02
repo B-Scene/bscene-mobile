@@ -20,6 +20,7 @@ import {
   formatScheduledAt,
 } from "@/features/live/LiveCards";
 import {
+  findReplayDurations,
   replaySeconds,
   withReplayDurations,
 } from "@/features/live/liveRoomRules";
@@ -59,7 +60,7 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
   const data = isDesignPreview ? liveDesignPreviewHome : query.data;
   const pullToRefresh = usePullToRefresh([query]);
 
-  // 홈 응답에는 길이가 없다. 상세 조회는 조회수를 올리므로 최신 목록 한 번으로 보완한다.
+  // 홈 응답에는 길이가 없다. 상세 조회는 조회수를 올리므로 목록에서 필요한 항목만 찾는다.
   const missingIds =
     data?.replays
       .filter((item) => !replaySeconds(item))
@@ -67,7 +68,11 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
   const durations = useQuery({
     queryKey: ["live", "replays", "homeDurations", missingIds],
     enabled: mode === "fan" && !isDesignPreview && missingIds.length > 0,
-    queryFn: () => getReplayList({ filter: "all", sort: "LATEST" }),
+    queryFn: ({ signal }) => findReplayDurations(
+      missingIds,
+      (cursor) => getReplayList({ filter: "all", sort: "LATEST", size: 15, cursor }),
+      signal,
+    ),
     staleTime: 60_000,
     retry: false,
   });
@@ -90,7 +95,7 @@ export function LiveHomeScreen({ mode }: LiveHomeScreenProps) {
       data={
         data && {
           ...data,
-          replays: withReplayDurations(data.replays, durations.data?.items),
+          replays: withReplayDurations(data.replays, durations.data),
         }
       }
       isLoading={!isDesignPreview && query.isLoading}

@@ -1,3 +1,4 @@
+import { coHostUserIds, MAX_CO_HOSTS, selectCoHosts } from "./coHostRules";
 import { MarqueeText } from "@/shared/components/MarqueeText";
 import { isAxiosError } from "axios";
 import { Image } from "expo-image";
@@ -287,28 +288,15 @@ export function LiveCreateScreen() {
       ? "공동 진행 후보를 불러오지 못했어요."
       : "";
 
-  const getSubmitCoHostIds = () =>
-    selectedCoHostIds.flatMap((bandMemberId) => {
-      const candidate = coHostCandidates.find(
-        (item) => item.bandMemberId === bandMemberId,
-      );
-
-      return candidate && candidate.status !== "OWNER"
-        ? [
-            candidate.userId ??
-              bandMembersQuery.data?.find(
-                (member) => member.id === bandMemberId,
-              )?.userId ??
-              candidate.bandMemberProfileId,
-          ]
-        : [];
-    });
-
   const toggleCoHost = (bandMemberId: number) => {
+    if (!selectedCoHostIds.includes(bandMemberId) && selectedCoHostIds.length >= MAX_CO_HOSTS) {
+      Alert.alert("공동 진행자", "최대 10명까지 초대할 수 있어요.");
+      return;
+    }
     setSelectedCoHostIds((previous) =>
       previous.includes(bandMemberId)
         ? previous.filter((id) => id !== bandMemberId)
-        : [...previous, bandMemberId],
+        : selectCoHosts(previous, [bandMemberId]),
     );
   };
 
@@ -486,6 +474,14 @@ export function LiveCreateScreen() {
       return;
     }
 
+    const coHost = isEdit && isSameIds(selectedCoHostIds, initialCoHostIds)
+      ? undefined
+      : coHostUserIds(selectedCoHostIds, coHostCandidates, bandMembersQuery.data ?? []);
+    if (coHost === null) {
+      Alert.alert("공동 진행자", "선택한 멤버 정보를 확인할 수 없어요. 멤버를 다시 선택해 주세요.");
+      return;
+    }
+
     submittingRef.current = true;
     let requestStage: "thumbnail" | "create" | "update" = "thumbnail";
 
@@ -507,9 +503,7 @@ export function LiveCreateScreen() {
           body: {
             ...payload,
             scheduledAt: toScheduledAt(reservedDate, reservedTime),
-            coHost: isSameIds(selectedCoHostIds, initialCoHostIds)
-              ? null
-              : getSubmitCoHostIds(),
+            coHost,
           },
         });
 
@@ -530,7 +524,7 @@ export function LiveCreateScreen() {
             }
           : {}),
         ...(payload.scheduledAt ? { scheduledAt: payload.scheduledAt } : {}),
-        coHost: getSubmitCoHostIds(),
+        coHost: coHost ?? [],
       };
 
       requestStage = "create";
@@ -853,6 +847,7 @@ export function LiveCreateScreen() {
             !isEdit && (activeBandQuery.isLoading || bandMembersQuery.isLoading)
           }
           errorMessage={coHostErrorMessage}
+          onInviteAll={(ids) => setSelectedCoHostIds((prev) => selectCoHosts(prev, ids))}
           onToggle={toggleCoHost}
         />
 

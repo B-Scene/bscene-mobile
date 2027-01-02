@@ -121,7 +121,7 @@ export function ApplicationSelectModal({
           <Text style={styles.title}>지원서 선택</Text>
           <Text style={styles.description}>
             {
-              "지원할 지원서를 고르면 아래에 전체 내용이 표시돼요\n선택 즉시 지원이 완료돼요"
+              "지원할 지원서를 고르면 아래에 전체 내용이 표시돼요\n지원 버튼을 누르면 지원이 완료돼요"
             }
           </Text>
 
